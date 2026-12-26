@@ -14,6 +14,7 @@ UI は 5 言語対応：简体中文 / 繁體中文（HK）/ 繁體中文（TW�
 |---|---|---|
 | Windows | `小鱼陪你打游戏-x.x.x-安装版.exe` | ダブルクリックでインストール、デスクトップまたはスタートメニューから起動 |
 | Android | `小鱼陪你打游戏-vx.x.x.apk` | そのままインストール（上書きは同じ署名が必要） |
+> このリポジトリの Release は**ソース zip**（CI が自動生成）のみです。`.exe` / `.apk` のインストーラはプラグインリポジトリの Release にあります：https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/releases
 
 ## できること
 

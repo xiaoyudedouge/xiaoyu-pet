@@ -14,6 +14,7 @@ Grab it from [Releases](../../releases):
 |---|---|---|
 | Windows | `小鱼陪你打游戏-x.x.x-安装版.exe` | Double-click to install, then launch from the desktop or Start menu |
 | Android | `小鱼陪你打游戏-vx.x.x.apk` | Install directly (updates must be signed with the same key) |
+> Releases here only carry the **source zip** (built by CI). The `.exe` / `.apk` installers live in the plugin repo's releases: https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/releases
 
 ## What it does
 

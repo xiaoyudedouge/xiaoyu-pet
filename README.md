@@ -14,6 +14,7 @@
 |---|---|---|
 | Windows | `小鱼陪你打游戏-x.x.x-安装版.exe` | 双击安装，装完从桌面/开始菜单启动 |
 | 安卓 | `小鱼陪你打游戏-vx.x.x.apk` | 直接安装（覆盖装要同一个签名） |
+> 本仓库的 Release 只放**源码 zip**（CI 自动生成）；`.exe` / `.apk` 安装包在插件仓库的 Release：https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/releases
 
 ## 能干什么
 
