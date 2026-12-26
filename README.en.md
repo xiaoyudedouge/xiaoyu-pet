@@ -47,6 +47,9 @@ promo/          Tutorial / promo video project
 ```
 
 > `windows/www` is a copy of `shared/www`, synced by `npm run copy:www`.
+>
+> **This repo ships no large binaries**: the piper voice models under `windows/tts/` (~80 MB), the `.exe` / `.apk` installers and the promo `.mp4` are not committed. Character assets under `shared/www/assets/dshpet/` come from upstream dsh-pet via `npm run fetch:assets`.
+> `windows/www` and `android/app/assets/www` are build outputs and are not committed either; one run of `npm run copy:www` or `bash android/build-apk.sh` regenerates them.
 > **Edit UI and styles only in `shared/www`**, otherwise the next build overwrites them.
 
 ## Run from source
@@ -80,6 +83,12 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 - The spoken text itself is still read by the bundled piper engine (Windows) or the system TTS (Android)
 
 ## Changelog
+
+### 2.7.3 (plugin 2.3.5)
+- UI, runtime-built status lines, About-page credits and licence notes, the Windows tray and context menus, and Android toasts / notifications / browser error page all follow the selected language
+- TTS voice and model replies follow the language too (the system prompt tells the model to answer in the current UI language)
+- Only one character art set remains; the old artwork was removed, and the corner handle resizes the window
+- The endpoint chat popup can be collapsed, a wall of ping results folds itself, and the built-in search defaults to Baidu
 
 ### 2.7.2 (plugin 2.3.4)
 

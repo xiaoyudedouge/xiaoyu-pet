@@ -47,6 +47,9 @@ promo/          教學 / 宣傳片工程
 ```
 
 > `windows/www` 是 `shared/www` 的拷貝，由 `npm run copy:www` 同步。
+>
+> **這個倉庫不收大二進位檔**：`windows/tts/`（piper 語音模型，約 80MB）、安裝包 `.exe` / `.apk`、宣傳片 `.mp4` 都不入庫。角色素材 `shared/www/assets/dshpet/` 用 `npm run fetch:assets` 從上游 dsh-pet 取得。
+> `windows/www`、`android/app/assets/www` 是建置產物，也不入庫，跑一次 `npm run copy:www` 或 `bash android/build-apk.sh` 就會產生。
 > **改介面、樣式只改 `shared/www`**，否則下次打包會被覆蓋。
 
 ## 從原始碼跑
@@ -80,6 +83,12 @@ https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
 - 「說話」正文仍由內建 piper（Windows）或系統 TTS（安卓）朗讀
 
 ## 更新記錄
+
+### 2.7.3（配套外掛 2.3.5）
+- 介面、動態拼接的提示、關於頁的素材署名與授權、Windows 系統匣與右鍵選單、Android Toast / 通知 / 瀏覽器失敗頁全部跟隨所選語言
+- 朗讀音色與模型回覆也跟著語言走（系統提示寫明用當前介面語言回答）
+- 新形象只保留一套，舊立繪已刪；右下角手柄可改大小
+- 端點對話彈層可收起，滿屏的 ping 自動摺疊，內建搜尋預設百度
 
 ### 2.7.2（配套外掛 2.3.4）
 
