@@ -4,6 +4,39 @@
  * 素材署名：角色与动作来自 dsh-pet（PC2005-cloud），详见 assets/dshpet/CREDITS.md
  */
 (function () {
+
+  /* ---------- 搜索引擎（内置浏览器 / 设置里的搜索框 / Agent 联网搜索共用一份） ---------- */
+  const ENGINE_LIST = [
+    { id: 'baidu',      name: '百度',       home: 'https://www.baidu.com/',  search: 'https://www.baidu.com/s?wd=' },
+    { id: 'bing',       name: 'Bing',       home: 'https://cn.bing.com/',    search: 'https://cn.bing.com/search?q=' },
+    { id: 'google',     name: 'Google',     home: 'https://www.google.com/', search: 'https://www.google.com/search?q=' },
+    { id: 'duckduckgo', name: 'DuckDuckGo', home: 'https://duckduckgo.com/', search: 'https://duckduckgo.com/?q=' },
+  ];
+  const ENGINE_KEY = 'xy.engine';
+  window.XY_ENGINE = {
+    list: ENGINE_LIST,
+    id() {
+      try {
+        const cur = localStorage.getItem(ENGINE_KEY);
+        if (ENGINE_LIST.some((e) => e.id === cur)) return cur;
+      } catch { /* 忽略 */ }
+      return 'baidu';
+    },
+    set(id) {
+      try {
+        if (ENGINE_LIST.some((e) => e.id === id)) localStorage.setItem(ENGINE_KEY, id);
+      } catch { /* 忽略 */ }
+    },
+    get() {
+      const cur = this.id();
+      return ENGINE_LIST.find((e) => e.id === cur) || ENGINE_LIST[0];
+    },
+    searchUrl(q) { return this.get().search + encodeURIComponent(q || ''); },
+    next() {
+      const i = ENGINE_LIST.findIndex((e) => e.id === this.id());
+      return ENGINE_LIST[(i + 1) % ENGINE_LIST.length];
+    },
+  };
     // 中文原文 → English
   const DICT = {
     "小鱼陪你打游戏": "Xiaoyu — Your Desktop Buddy",
@@ -20,7 +53,7 @@
     "搜点什么，回车就用谷歌搜": "Search something, press Enter",
     "搜索": "Search",
     "开窗": "Open window",
-    "在 App 里开一个自带地址栏的浏览器窗口，搜索默认走百度；打不开可以点浏览器里的「引擎」换成必应 / 谷歌。": "Opens an in-app browser with an address bar. Search defaults to baidu.com; switch the engine inside if it does not load.",
+    "在 App 里开一个自带地址栏的浏览器窗口，搜索引擎自己选；打不开可以在浏览器里换一个。": "Opens an in-app browser with an address bar. Pick any search engine; switch it in the browser bar if a page fails.",
     "一键接入（点一下就自动配好）": "One-tap connect (auto-configured)",
     "DeepSeek 账号": "DeepSeek account",
     "识别手机 DSHA": "Find DSHA on this phone",
@@ -182,7 +215,7 @@
     "形象与全部动作动画来自开源桌宠 dsh-pet（原作者 PC2005-cloud），共 115 段透明动画。": "The character and every motion animation come from the open-source desktop pet dsh-pet (by PC2005-cloud) — 115 transparent animations in total.",
     "· 形象只有一套：dsh-pet 立绘 + 动画，旧立绘已移除": "· One look only: dsh-pet art + animations, the old art is gone",
     "· 对话下拉不再堆「ping」探活残留，弹层带「收起 ×」且不越出屏幕": "· The chat dropdown no longer piles up “ping” leftovers; the popup has a “Collapse ×” and never runs off screen",
-    "· 内置浏览器与 Agent 联网搜索默认走百度（可切必应 / 谷歌）": "· Built-in browser and Agent web search default to Baidu (Bing / Google switchable)",
+    "· 内置浏览器与 Agent 联网搜索用你选的引擎（百度 / Bing / Google / DuckDuckGo）": "· Built-in browser and Agent web search use the engine you pick (Baidu / Bing / Google / DuckDuckGo)",
     "· 桌面悬浮 / 应用内都能待着": "· Stays on your desktop or inside the app",
     "· 会走、会睡、会变大变小、会哈气、会说话": "· Walks, sleeps, grows and shrinks, yawns, talks",
     "· 麦克风免点击监听，说话就回": "· Hands-free mic listening — just speak",
@@ -215,14 +248,14 @@
     "不允许": "Don't allow",
     "后退": "Back",
     "前进": "Forward",
-    "百度搜索，或输入网址": "Search with Baidu, or enter a URL",
+    "搜索，或输入网址": "Search, or enter a URL",
     "搜索引擎": "Search engine",
     "百度": "Baidu",
     "必应": "Bing",
     "谷歌": "Google",
     "关闭": "Close",
     "这个页面打不开": "This page won't open",
-    "谷歌在中国大陆经常连不上（超时或被重置）。可以换必应 / 百度，或者确认一下网络代理。": "Google often fails in mainland China (timeouts or resets). Switch to Bing / Baidu, or check your proxy.",
+    "可能是网络或站点问题。换个引擎再搜一次，或者检查代理。": "Possibly a network or site problem. Try another engine, or check your proxy.",
     "用必应搜同一个词": "Search the same word on Bing",
     "用百度搜": "Search on Baidu",
     "重试谷歌": "Retry Google",
@@ -342,7 +375,7 @@
     "已打开": "Opened ",
     "记住了": "Noted.",
     "脑子空空的": "Brain's empty",
-    "已经在内置浏览器里百度搜索：": "Searched Baidu in the built-in browser: ",
+    "已经在内置浏览器里搜索：": "Searched in the built-in browser: ",
     "没有无障碍权限，点不了。让用户在「设置→大脑→Agent 操控权限」里开启。": "No accessibility permission, so I can't tap. Ask the user to enable it in Settings → Brain → Agent control permission.",
     "没有无障碍权限，按不动。": "No accessibility permission — can't press it.",
     "工具失败：": "Tool failed: ",
@@ -448,6 +481,9 @@
     "观众": "Viewer",
     "东张西望": "Looking around",
     "· 界面、动态提示、托盘菜单、安卓 Toast、朗读音色全部跟随所选语言（5 语）": "· UI, dynamic tips, tray menu, Android toasts and the reading voice all follow the chosen language (5 languages)",
+    "换个引擎再搜同一个词": "Try the same words on another engine",
+    "重试": "Retry",
+    "搜点什么，回车就用所选引擎搜": "Type something, press Enter to search with the chosen engine",
   };
 
   // 中文原文 → 繁體中文（台灣用語，OpenCC s2twp）
@@ -466,7 +502,7 @@
     "搜点什么，回车就用谷歌搜": "搜點什麼，回車就用谷歌搜",
     "搜索": "搜尋",
     "开窗": "開窗",
-    "在 App 里开一个自带地址栏的浏览器窗口，搜索默认走百度；打不开可以点浏览器里的「引擎」换成必应 / 谷歌。": "在 App 裡開一個自帶網址列的瀏覽器視窗，搜尋預設走百度；打不開可以點瀏覽器裡的「引擎」換成必應 / 百度。",
+    "在 App 里开一个自带地址栏的浏览器窗口，搜索引擎自己选；打不开可以在浏览器里换一个。": "在 App 裡開一個自帶網址列的瀏覽器視窗，搜尋引擎自己選；打不開可以在瀏覽器裡換一個。",
     "一键接入（点一下就自动配好）": "一鍵接入（點一下就自動配好）",
     "DeepSeek 账号": "DeepSeek 帳號",
     "识别手机 DSHA": "識別手機 DSHA",
@@ -628,7 +664,7 @@
     "形象与全部动作动画来自开源桌宠 dsh-pet（原作者 PC2005-cloud），共 115 段透明动画。": "形象與全部動作動畫來自開源桌寵 dsh-pet（原作者 PC2005-cloud），共 115 段透明動畫。",
     "· 形象只有一套：dsh-pet 立绘 + 动画，旧立绘已移除": "· 形象只有一套：dsh-pet 立繪 + 動畫，舊立繪已移除",
     "· 对话下拉不再堆「ping」探活残留，弹层带「收起 ×」且不越出屏幕": "· 對話下拉不再堆「ping」探活殘留，彈層帶「收起 ×」且不越出螢幕",
-    "· 内置浏览器与 Agent 联网搜索默认走百度（可切必应 / 谷歌）": "· 內建瀏覽器與 Agent 聯網搜尋預設走百度（可切必應 / 谷歌）",
+    "· 内置浏览器与 Agent 联网搜索用你选的引擎（百度 / Bing / Google / DuckDuckGo）": "· 內建瀏覽器與 Agent 聯網搜尋用你選的引擎（百度 / Bing / Google / DuckDuckGo）",
     "· 桌面悬浮 / 应用内都能待着": "· 桌面懸浮 / 應用內都能待著",
     "· 会走、会睡、会变大变小、会哈气、会说话": "· 會走、會睡、會變大變小、會哈氣、會說話",
     "· 麦克风免点击监听，说话就回": "· 麥克風免點選監聽，說話就回",
@@ -661,14 +697,14 @@
     "不允许": "不允許",
     "后退": "後退",
     "前进": "前進",
-    "百度搜索，或输入网址": "百度搜尋，或輸入網址",
+    "搜索，或输入网址": "搜尋，或輸入網址",
     "搜索引擎": "搜尋引擎",
     "百度": "百度",
     "必应": "必應",
     "谷歌": "谷歌",
     "关闭": "關閉",
     "这个页面打不开": "這個頁面打不開",
-    "谷歌在中国大陆经常连不上（超时或被重置）。可以换必应 / 百度，或者确认一下网络代理。": "谷歌在中國大陸經常連不上（超時或被重置）。可以換必應 / 百度，或者確認一下網路代理。",
+    "可能是网络或站点问题。换个引擎再搜一次，或者检查代理。": "可能是網路或網站問題。換個引擎再搜一次，或者檢查代理。",
     "用必应搜同一个词": "用必應搜同一個詞",
     "用百度搜": "用百度搜",
     "重试谷歌": "重試谷歌",
@@ -788,7 +824,7 @@
     "已打开": "已開啟",
     "记住了": "記住了",
     "脑子空空的": "腦子空空的",
-    "已经在内置浏览器里百度搜索：": "已經在內建瀏覽器裡百度搜尋：",
+    "已经在内置浏览器里搜索：": "已經在內建瀏覽器裡搜尋：",
     "没有无障碍权限，点不了。让用户在「设置→大脑→Agent 操控权限」里开启。": "沒有無障礙許可權，點不了。讓使用者在「設定→大腦→Agent 操控許可權」裡開啟。",
     "没有无障碍权限，按不动。": "沒有無障礙許可權，按不動。",
     "工具失败：": "工具失敗：",
@@ -894,6 +930,9 @@
     "观众": "觀眾",
     "东张西望": "東張西望",
     "· 界面、动态提示、托盘菜单、安卓 Toast、朗读音色全部跟随所选语言（5 语）": "· 介面、動態提示、托盤選單、安卓 Toast、朗讀音色全部跟隨所選語言（5 語）",
+    "换个引擎再搜同一个词": "換個引擎再搜同一個詞",
+    "重试": "重試",
+    "搜點什麼，按 Enter 就用所選引擎搜尋": "搜點什麼，按 Enter 就用所選引擎搜尋",
   };
 
   // 中文原文 → 日本語
@@ -912,7 +951,7 @@
     "搜点什么，回车就用谷歌搜": "検索ワードを入れて Enter",
     "搜索": "検索",
     "开窗": "ウィンドウを開く",
-    "在 App 里开一个自带地址栏的浏览器窗口，搜索默认走百度；打不开可以点浏览器里的「引擎」换成必应 / 谷歌。": "アドレスバー付きのブラウザをアプリ内で開きます。検索は既定で baidu.com。開けない場合はブラウザ内の「エンジン」で Bing / Google に切り替えられます。",
+    "在 App 里开一个自带地址栏的浏览器窗口，搜索引擎自己选；打不开可以在浏览器里换一个。": "アドレスバー付きのブラウザをアプリ内で開きます。検索エンジンは自由に選べます。開けないときはブラウザ内で切り替えてください。",
     "一键接入（点一下就自动配好）": "ワンタップ接続（自動で設定）",
     "DeepSeek 账号": "DeepSeek アカウント",
     "识别手机 DSHA": "このスマホの DSHA を探す",
@@ -1074,7 +1113,7 @@
     "形象与全部动作动画来自开源桌宠 dsh-pet（原作者 PC2005-cloud），共 115 段透明动画。": "キャラクターとすべてのモーションはオープンソースのデスクトップペット dsh-pet（作者 PC2005-cloud）由来で、透明アニメーションは全 115 本です。",
     "· 形象只有一套：dsh-pet 立绘 + 动画，旧立绘已移除": "· 見た目は 1 種類のみ：dsh-pet の立ち絵＋アニメ、旧立ち絵は削除済み",
     "· 对话下拉不再堆「ping」探活残留，弹层带「收起 ×」且不越出屏幕": "· 会話ドロップダウンに「ping」の残骸が溜まらず、ポップアップには「閉じる ×」があり画面外にはみ出しません",
-    "· 内置浏览器与 Agent 联网搜索默认走百度（可切必应 / 谷歌）": "· 内蔵ブラウザと Agent の Web 検索は既定で Baidu（Bing / Google に切替可）",
+    "· 内置浏览器与 Agent 联网搜索用你选的引擎（百度 / Bing / Google / DuckDuckGo）": "· 内蔵ブラウザと Agent の Web 検索は選んだエンジンを使用（Baidu / Bing / Google / DuckDuckGo）",
     "· 桌面悬浮 / 应用内都能待着": "· デスクトップにもアプリ内にも常駐",
     "· 会走、会睡、会变大变小、会哈气、会说话": "· 歩く・寝る・大小に変わる・あくび・しゃべる",
     "· 麦克风免点击监听，说话就回": "· マイクはクリック不要の常時聞き取り、話せば返事",
@@ -1107,14 +1146,14 @@
     "不允许": "許可しない",
     "后退": "戻る",
     "前进": "進む",
-    "百度搜索，或输入网址": "Baidu で検索、または URL を入力",
+    "搜索，或输入网址": "検索、または URL を入力",
     "搜索引擎": "検索エンジン",
     "百度": "Baidu",
     "必应": "Bing",
     "谷歌": "Google",
     "关闭": "閉じる",
     "这个页面打不开": "このページを開けません",
-    "谷歌在中国大陆经常连不上（超时或被重置）。可以换必应 / 百度，或者确认一下网络代理。": "中国大陸では Google がつながらないことがよくあります（タイムアウトやリセット）。Bing / Baidu に切り替えるか、プロキシを確認してください。",
+    "可能是网络或站点问题。换个引擎再搜一次，或者检查代理。": "ネットワークかサイトの問題かもしれません。別のエンジンで試すか、プロキシを確認してください。",
     "用必应搜同一个词": "同じ語を Bing で検索",
     "用百度搜": "Baidu で検索",
     "重试谷歌": "Google を再試行",
@@ -1234,7 +1273,7 @@
     "已打开": "開きました ",
     "记住了": "覚えました。",
     "脑子空空的": "頭脳が空っぽ",
-    "已经在内置浏览器里百度搜索：": "内蔵ブラウザで Baidu 検索しました：",
+    "已经在内置浏览器里搜索：": "内蔵ブラウザで検索しました：",
     "没有无障碍权限，点不了。让用户在「设置→大脑→Agent 操控权限」里开启。": "アクセシビリティ権限がないためタップできません。ユーザーに「設定 → 頭脳 → Agent 操作権限」で有効化してもらってください。",
     "没有无障碍权限，按不动。": "アクセシビリティ権限がなく、押せません。",
     "工具失败：": "ツール失敗：",
@@ -1340,6 +1379,9 @@
     "观众": "視聴者",
     "东张西望": "きょろきょろ",
     "· 界面、动态提示、托盘菜单、安卓 Toast、朗读音色全部跟随所选语言（5 语）": "· UI・動的通知・トレイメニュー・Android の Toast・読み上げ音声まですべて選択言語に追従（5 言語）",
+    "换个引擎再搜同一个词": "別のエンジンで同じ語を検索",
+    "重试": "再試行",
+    "何か入力して Enter で選択中のエンジンで検索": "何か入力して Enter で選択中のエンジンで検索",
   };
 
   const HK = {
@@ -1357,7 +1399,7 @@
     "搜点什么，回车就用谷歌搜": "搜點什麼，回車就用谷歌搜",
     "搜索": "搜索",
     "开窗": "開窗",
-    "在 App 里开一个自带地址栏的浏览器窗口，搜索默认走百度；打不开可以点浏览器里的「引擎」换成必应 / 谷歌。": "在 App 裏開一個自帶網址列的瀏覽器窗口，搜索預設走百度；打不開可以點瀏覽器裏的「引擎」換成必應 / 百度。",
+    "在 App 里开一个自带地址栏的浏览器窗口，搜索引擎自己选；打不开可以在浏览器里换一个。": "喺 App 入面開一個自帶網址列嘅瀏覽器視窗，搜尋引擎自己揀；打唔開可以喺瀏覽器度換一個。",
     "一键接入（点一下就自动配好）": "一鍵接入（點一下就自動配好）",
     "DeepSeek 账号": "DeepSeek 帳號",
     "识别手机 DSHA": "識別手機 DSHA",
@@ -1519,7 +1561,7 @@
     "形象与全部动作动画来自开源桌宠 dsh-pet（原作者 PC2005-cloud），共 115 段透明动画。": "形象與全部動作動畫來自開源桌寵 dsh-pet（原作者 PC2005-cloud），共 115 段透明動畫。",
     "· 形象只有一套：dsh-pet 立绘 + 动画，旧立绘已移除": "· 形象只有一套：dsh-pet 立繪 + 動畫，舊立繪已移除",
     "· 对话下拉不再堆「ping」探活残留，弹层带「收起 ×」且不越出屏幕": "· 對話下拉不再堆「ping」探活殘留，彈層帶「收起 ×」且不越出屏幕",
-    "· 内置浏览器与 Agent 联网搜索默认走百度（可切必应 / 谷歌）": "· 內置瀏覽器與 Agent 聯網搜索默認走百度（可切必應 / 谷歌）",
+    "· 内置浏览器与 Agent 联网搜索用你选的引擎（百度 / Bing / Google / DuckDuckGo）": "· 內建瀏覽器與 Agent 聯網搜尋用你揀嘅引擎（百度 / Bing / Google / DuckDuckGo）",
     "· 桌面悬浮 / 应用内都能待着": "· 桌面懸浮 / 應用內都能待着",
     "· 会走、会睡、会变大变小、会哈气、会说话": "· 會走、會睡、會變大變小、會哈氣、會説話",
     "· 麦克风免点击监听，说话就回": "· 麥克風免點擊監聽，説話就回",
@@ -1552,14 +1594,14 @@
     "不允许": "不允許",
     "后退": "後退",
     "前进": "前進",
-    "百度搜索，或输入网址": "百度搜索，或輸入網址",
+    "搜索，或输入网址": "搜尋，或輸入網址",
     "搜索引擎": "搜索引擎",
     "百度": "百度",
     "必应": "必應",
     "谷歌": "谷歌",
     "关闭": "關閉",
     "这个页面打不开": "這個頁面打不開",
-    "谷歌在中国大陆经常连不上（超时或被重置）。可以换必应 / 百度，或者确认一下网络代理。": "谷歌在中國大陸經常連不上（超時或被重置）。可以換必應 / 百度，或者確認一下網絡代理。",
+    "可能是网络或站点问题。换个引擎再搜一次，或者检查代理。": "可能係網絡或者網站問題。換第二個引擎再搜一次，或者檢查代理。",
     "用必应搜同一个词": "用必應搜同一個詞",
     "用百度搜": "用百度搜",
     "重试谷歌": "重試谷歌",
@@ -1679,7 +1721,7 @@
     "已打开": "已打開",
     "记住了": "記住了",
     "脑子空空的": "腦子空空的",
-    "已经在内置浏览器里百度搜索：": "已經在內置瀏覽器裏百度搜索：",
+    "已经在内置浏览器里搜索：": "已經喺內建瀏覽器度搜尋：",
     "没有无障碍权限，点不了。让用户在「设置→大脑→Agent 操控权限」里开启。": "沒有無障礙權限，點不了。讓用户在「設置→大腦→Agent 操控權限」裏開啓。",
     "没有无障碍权限，按不动。": "沒有無障礙權限，按不動。",
     "工具失败：": "工具失敗：",
@@ -1785,6 +1827,9 @@
     "观众": "觀眾",
     "东张西望": "東張西望",
     "· 界面、动态提示、托盘菜单、安卓 Toast、朗读音色全部跟随所选语言（5 语）": "· 界面、動態提示、托盤菜單、安卓 Toast、朗讀音色全部跟隨所選語言（5 語）",
+    "换个引擎再搜同一个词": "換個引擎再搜同一條詞",
+    "重试": "重試",
+    "搵啲嘢，撳 Enter 就用所選引擎搜尋": "搵啲嘢，撳 Enter 就用所選引擎搜尋",
   };
 
   const LANG_TAG = { zh: 'zh-CN', hk: 'zh-Hant-HK', tw: 'zh-Hant-TW', ja: 'ja', en: 'en' };

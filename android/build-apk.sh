@@ -27,7 +27,7 @@ mkdir -p build/gen build/classes build/dex
   -R ./build/res.zip \
   --java ./build/gen \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 43 --version-name 2.7.3 \
+  --version-code 44 --version-name 2.7.4 \
   -A ./assets \
   --auto-add-overlay
 
@@ -56,16 +56,16 @@ fi
 mkdir -p "$OUT"
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:xiaoyu123 --key-pass pass:xiaoyu123 \
   --ks-key-alias xiaoyu --v1-signing-enabled true --v2-signing-enabled true \
-  --out "$OUT/${NAME}-v2.7.3.apk" aligned.apk
-"$BT/apksigner" verify --print-certs "$OUT/${NAME}-v2.7.3.apk" | head -2
-ls -lh "$OUT/${NAME}-v2.7.3.apk"
+  --out "$OUT/${NAME}-v2.7.4.apk" aligned.apk
+"$BT/apksigner" verify --print-certs "$OUT/${NAME}-v2.7.4.apk" | head -2
+ls -lh "$OUT/${NAME}-v2.7.4.apk"
 
 # 7. 版本自检：aapt2 的 --version-name 在清单已声明时不会覆盖，
 #    所以真正生效的是 app/AndroidManifest.xml，这里强制核对，不一致就报错。
-BADGING=$("$BT/aapt2" dump badging "$OUT/${NAME}-v2.7.3.apk" 2>/dev/null | head -1)
+BADGING=$("$BT/aapt2" dump badging "$OUT/${NAME}-v2.7.4.apk" 2>/dev/null | head -1)
 echo "$BADGING"
-if ! echo "$BADGING" | grep -q "versionName='2.7.3'"; then
-  echo "!! 版本号不对：文件名是 2.7.3，但包内是上面这个。请改 app/AndroidManifest.xml 的 versionCode/versionName。" >&2
+if ! echo "$BADGING" | grep -q "versionName='2.7.4'"; then
+  echo "!! 版本号不对：文件名是 2.7.4，但包内是上面这个。请改 app/AndroidManifest.xml 的 versionCode/versionName。" >&2
   exit 1
 fi
-echo "版本自检通过：versionName 2.7.3"
+echo "版本自检通过：versionName 2.7.4"

@@ -41,12 +41,8 @@
     <button class="nav" id="back" title="后退">‹</button>
     <button class="nav" id="fwd" title="前进">›</button>
     <button class="nav" id="reload" title="刷新">⟳</button>
-    <input id="q" placeholder="百度搜索，或输入网址">
-    <select id="eng" title="搜索引擎">
-      <option value="baidu">百度</option>
-      <option value="bing">必应</option>
-      <option value="google">谷歌</option>
-    </select>
+    <input id="q" placeholder="搜索，或输入网址">
+    <select id="eng" title="搜索引擎"></select>
     <button id="go">搜索</button>
     <button class="nav" id="close" title="关闭">✕</button>
   </div>
@@ -55,27 +51,32 @@
     <webview id="wv" src="about:blank" allowpopups></webview>
     <div id="fallback">
       <h3 id="fbTitle">这个页面打不开</h3>
-      <p id="fbText">谷歌在中国大陆经常连不上（超时或被重置）。可以换必应 / 百度，或者确认一下网络代理。</p>
+      <p id="fbText">可能是网络或站点问题。换个引擎再搜一次，或者检查代理。</p>
       <div class="row">
-        <button class="pri" id="toBing">用必应搜同一个词</button>
-        <button id="toBaidu">用百度搜</button>
-        <button id="retry">重试谷歌</button>
+        <button class="pri" id="toAlt">换个引擎再搜同一个词</button>
+        <button id="retry">重试</button>
       </div>
     </div>
   </div>
+<script src="js/i18n.js"></script>
 <script>
   const wv = document.getElementById('wv');
   const q = document.getElementById('q');
   const eng = document.getElementById('eng');
   const fb = document.getElementById('fallback');
   const load = document.getElementById('load');
-  let lastQuery = '', lastUrl = 'https://www.baidu.com/';
+  const LIST = (window.XY_ENGINE ? XY_ENGINE.list : [{ id: 'baidu', name: '百度', home: 'https://www.baidu.com/', search: 'https://www.baidu.com/s?wd=' }]);
+  LIST.forEach((e) => {
+    const o = document.createElement('option');
+    o.value = e.id; o.textContent = e.name;
+    eng.appendChild(o);
+  });
+  eng.value = window.XY_ENGINE ? XY_ENGINE.id() : 'baidu';
 
-  const ENGINES = {
-    google: { home: 'https://www.google.com/', search: 'https://www.google.com/search?q=' },
-    bing:   { home: 'https://cn.bing.com/',   search: 'https://cn.bing.com/search?q=' },
-    baidu:  { home: 'https://www.baidu.com/', search: 'https://www.baidu.com/s?wd=' }
-  };
+  let lastQuery = '', lastUrl = (LIST.find((e) => e.id === eng.value) || LIST[0]).home;
+
+  const ENGINES = {};
+  LIST.forEach((e) => { ENGINES[e.id] = e; });
 
   function isUrl(t){ return /^[a-z]+:\/\//i.test(t) || /^[\w-]+(\.[\w-]+)+(\/|$)/.test(t); }
   function navigate(t){
@@ -104,7 +105,10 @@
   document.getElementById('fwd').onclick = () => { try { wv.goForward(); } catch(e){} };
   document.getElementById('reload').onclick = () => { try { wv.reload(); } catch(e){} };
   document.getElementById('close').onclick = () => window.close();
-  eng.onchange = () => { if (lastQuery) navigate(lastQuery); };
+  eng.onchange = () => {
+    if (window.XY_ENGINE) XY_ENGINE.set(eng.value);
+    if (lastQuery) navigate(lastQuery);
+  };
 
   wv.addEventListener('did-start-loading', () => { load.style.width = '22%'; });
   wv.addEventListener('did-stop-loading', () => { load.style.width = '100%'; setTimeout(() => { load.style.width = '0'; }, 240); });
@@ -114,18 +118,27 @@
     if (e.errorCode === -3) return;          // 用户主动中止，不算失败
     if (!/^https?:/.test(e.validatedURL || '')) return;
     fb.style.display = 'flex';
-    document.getElementById('fbTitle').textContent = '打不开 ' + (new URL(lastUrl).hostname || '');
-    document.getElementById('fbText').textContent = '错误码 ' + e.errorCode + '（' + (e.errorDescription || '') + '）。百度打不开时可以换必应 / 谷歌，或检查网络与代理。';
+    document.getElementById('fbTitle').textContent = '这个页面打不开';
+    document.getElementById('fbText').textContent = '可能是网络或站点问题。换个引擎再搜一次，或者检查代理。';
   });
 
-  document.getElementById('toBing').onclick = () => { eng.value = 'bing'; navigate(lastQuery || lastUrl); };
-  document.getElementById('toBaidu').onclick = () => { eng.value = 'baidu'; navigate(lastQuery || lastUrl); };
-  document.getElementById('retry').onclick = () => { eng.value = 'baidu'; loadUrl(lastUrl); };
+  document.getElementById('toAlt').onclick = () => {
+    const nx = window.XY_ENGINE ? XY_ENGINE.next() : { id: 'duckduckgo' };
+    eng.value = nx.id;
+    if (window.XY_ENGINE) XY_ENGINE.set(nx.id);
+    navigate(lastQuery || lastUrl);
+  };
+  document.getElementById('retry').onclick = () => loadUrl(lastUrl);
 
   // 初始地址：?url=...&q=...
   const p = new URLSearchParams(location.search);
-  if (p.get('q')) { q.value = p.get('q'); eng.value = p.get('eng') || 'baidu'; navigate(p.get('q')); }
-  else loadUrl(p.get('url') || ENGINES.baidu.home);
+  if (p.get('q')) {
+    q.value = p.get('q');
+    if (p.get('eng') && ENGINES[p.get('eng')]) eng.value = p.get('eng');
+    navigate(p.get('q'));
+  } else {
+    loadUrl(p.get('url') || (ENGINES[eng.value] || LIST[0]).home);
+  }
 </script>
 </body>
 </html>

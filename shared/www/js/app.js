@@ -336,13 +336,13 @@
     // 内置浏览器
     const goWeb = () => {
       const q = ($('#webQ').value || '').trim();
-      const url = q ? ('https://www.baidu.com/s?wd=' + encodeURIComponent(q))
-                    : 'https://www.baidu.com/';
+      const E = window.XY_ENGINE;
+      const url = q ? E.searchUrl(q) : E.get().home;
       Bridge.openBrowser(url);
       if (q) { $('#webQ').value = ''; }
     };
     $('#webGo').onclick = goWeb;
-    $('#webOpen').onclick = () => Bridge.openBrowser('https://www.baidu.com/');
+    $('#webOpen').onclick = () => Bridge.openBrowser(window.XY_ENGINE.get().home);
     $('#webQ').addEventListener('keydown', e => { if (e.key === 'Enter') goWeb(); });
 
     // 改名

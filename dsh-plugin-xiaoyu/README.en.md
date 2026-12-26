@@ -60,6 +60,7 @@ Plugin and app ship as a matched pair. The plugin declares the matching app vers
 
 | Plugin | Client | Notes |
 |---|---|---|
+| 2.3.6 | 2.7.4 | See the CHANGELOG entry for 2.3.6 |
 | 2.3.5 | 2.7.3 | Every UI string, dynamic status line, native tray menu / Android toast, TTS voice and model reply now follows the chosen language (zh / zh-Hant-HK / zh-Hant-TW / ja / en); no plugin API change |
 | 2.3.4 | 2.7.2 | Client collapses leftover probe sessions (a dozen `ping` rows become one), endpoint pop-over gains a "Collapse ×" header and a height cap; built-in browser and Agent search default to Baidu; plugin API unchanged |
 | 2.3.3 | 2.7.1 | Client keeps only one character set (dsh-pet art + animations); the old art and blink frames are gone from the package; plugin API unchanged |

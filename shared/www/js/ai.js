@@ -92,8 +92,8 @@
           }
           case 'recall': return (window.CFG.memory || []).slice(-20).join('；') || '脑子空空的';
           case 'web_search': {
-            const u = 'https://www.baidu.com/s?wd=' + encodeURIComponent(args.query || '');
-            Bridge.openBrowser(u); return '已经在内置浏览器里百度搜索：' + args.query;
+            const u = window.XY_ENGINE.searchUrl(args.query || '');
+            Bridge.openBrowser(u); return '已经在内置浏览器里搜索：' + args.query;
           }
           case 'ui_tap': {
             if (!Bridge.canAccess()) return '没有无障碍权限，点不了。让用户在「设置→大脑→Agent 操控权限」里开启。';
