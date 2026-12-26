@@ -12,9 +12,9 @@
 
 | 平台 | 檔案 | 怎麼用 |
 |---|---|---|
-| Windows | `小魚陪你打遊戲-x.x.x-安裝版.exe` | 雙擊安裝，裝完從桌面／開始選單啟動 |
-| 安卓 | `小魚陪你打遊戲-vx.x.x.apk` | 直接安裝（覆蓋安裝要同一個簽章） |
-> 本倉庫嘅 Release 只放**源碼 zip**（CI 自動生成）；`.exe` / `.apk` 安裝包喺外掛倉庫嘅 Release：https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/releases
+| Windows | `xiaoyu-pet-x.x.x-win-x64-setup.exe` | 雙擊安裝，裝完從桌面／開始選單啟動 |
+| 安卓 | `xiaoyu-pet-x.x.x-android.apk` | 直接安裝（覆蓋安裝要同一個簽章） |
+> 本倉庫 Release 同時放 Windows 安裝包、安卓 APK 同源碼 zip；DSH 外掛喺 [dsh-xiaoyu-plugin](https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/releases)。
 
 ## 能做什麼
 
@@ -84,6 +84,15 @@ https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
 - 「說話」正文仍由內建 piper（Windows）或系統 TTS（安卓）朗讀
 
 ## 更新記錄
+
+### 2.7.5（配套外掛 2.3.7）
+- 拖動改咗按立繪實際邊界計，四個方向都拖到螢幕邊（原本橫向被釘死喺 6px）
+- 刪咗舊版待機動畫影片層同 115 個 webm，立繪唔再重影；安卓包 60MB → 4.2MB
+- 氣泡台詞先翻譯再逐字打出，繁體介面唔再留簡體；視窗標題、帧率行、許可說明一齊補上
+
+### 2.7.4（配套外掛 2.3.6）
+- 搜尋引擎做成清單：百度 / Bing / Google / DuckDuckGo，邊個用邊個揀，選擇記喺本機
+- 內置瀏覽器接入語言系統，工具列、提示文字同失敗頁跟返所選語言；失敗頁可以換個引擎再搜
 
 ### 2.7.3（配套插件 2.3.5）
 - 介面、動態拼接嘅提示、關於頁嘅素材署名與授權、Windows 系統匣同右鍵選單、Android Toast / 通知 / 瀏覽器失敗頁全部跟隨所選語言

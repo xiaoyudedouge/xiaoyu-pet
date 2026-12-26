@@ -12,9 +12,9 @@ Grab it from [Releases](../../releases):
 
 | Platform | File | How to use |
 |---|---|---|
-| Windows | `小鱼陪你打游戏-x.x.x-安装版.exe` | Double-click to install, then launch from the desktop or Start menu |
-| Android | `小鱼陪你打游戏-vx.x.x.apk` | Install directly (updates must be signed with the same key) |
-> Releases here only carry the **source zip** (built by CI). The `.exe` / `.apk` installers live in the plugin repo's releases: https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/releases
+| Windows | `xiaoyu-pet-x.x.x-win-x64-setup.exe` | Double-click to install, then launch from the desktop or Start menu |
+| Android | `xiaoyu-pet-x.x.x-android.apk` | Install directly (updates must be signed with the same key) |
+> This repo's Releases carry the Windows installer, the Android APK and the source zip. The DSH plugin lives in [dsh-xiaoyu-plugin](https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/releases).
 
 ## What it does
 
@@ -84,6 +84,15 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 - The spoken text itself is still read by the bundled piper engine (Windows) or the system TTS (Android)
 
 ## Changelog
+
+### 2.7.5 (plugin 2.3.7)
+- Dragging now uses the sprite's real bounds, so all four directions reach the screen edge (horizontal used to be clamped to 6px)
+- Removed the legacy idle-animation video layer and 115 webm files; the double image is gone and the Android package drops from 60MB to 4.2MB
+- Bubble lines are translated before being typed out, so Traditional UI no longer shows Simplified text; window title, FPS line and license notes are covered too
+
+### 2.7.4 (plugin 2.3.6)
+- Search engines as a list: Baidu / Bing / Google / DuckDuckGo, pick your own and the choice is remembered locally
+- The built-in browser is now part of the language system: toolbar, placeholder and error page follow the selected language, and the error page can retry with another engine
 
 ### 2.7.3 (plugin 2.3.5)
 - UI, runtime-built status lines, About-page credits and licence notes, the Windows tray and context menus, and Android toasts / notifications / browser error page all follow the selected language
