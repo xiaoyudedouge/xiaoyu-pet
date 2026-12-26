@@ -1,0 +1,54 @@
+name: Source Release
+
+# 源码仓库：windows/package.json 的版本一变（或手动运行），就打一份源码 zip 挂到 Release。
+# 大二进制（tts 模型、exe、apk、宣传片）不进仓库，也不进这份 zip。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "windows/package.json"
+      - ".github/workflows/source-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 读版本号
+        id: v
+        run: |
+          V=$(node -p "require('./windows/package.json').version")
+          A=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' android/app/AndroidManifest.xml | head -1)
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          echo "a=$A" >> "$GITHUB_OUTPUT"
+          echo "客户端 $V（安卓 $A）"
+
+      - name: 打源码 zip
+        run: |
+          OUT="xiaoyu-pet-source-${{ steps.v.outputs.v }}.zip"
+          zip -r "$OUT" . -x \
+            ".git/*" "dist/*" "node_modules/*" "*/node_modules/*" \
+            "windows/tts/*" "*.exe" "*.apk" "*.zip" "*.mp4" "*.blockmap" \
+            ".tools/*" "**/__pycache__/*" "*.pyc" "config.json" "conversations.json"
+          ls -lh "$OUT"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+
+      - name: 发 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ steps.v.outputs.v }}"
+          TITLE="v${{ steps.v.outputs.v }} · Android ${{ steps.v.outputs.a }}"
+          BODY="源码快照 v${{ steps.v.outputs.v }}（安卓版 ${{ steps.v.outputs.a }}）。本仓库不含大二进制：tts 语音模型（windows/tts）、安装包 exe/apk、宣传片 mp4 均不在源码 zip 内；安装包请到插件仓库的 Release 取，或按 README 自行构建。"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$OUT" --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$BODY"
+          else
+            gh release create "$TAG" "$OUT" --target main --title "$TITLE" --notes "$BODY"
+          fi
+          echo "已发布：$TAG"
