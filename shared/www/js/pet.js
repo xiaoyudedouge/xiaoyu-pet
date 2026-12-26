@@ -37,7 +37,7 @@
     setName(n) {
       this.name = n || '小鱼';
       bWho.textContent = this.name + '：';
-      document.getElementById('phTitle').textContent = n + ' 陪你打游戏';
+      document.getElementById('phTitle').textContent = (window.I18N && I18N.t) ? I18N.t('{0} 陪你打游戏', n) : (n + ' 陪你打游戏');
     },
 
     /* 兼容老配置：造型只有一套（视频原图） */
@@ -107,7 +107,10 @@
       this.setState('talk');
       // 打字机
       let i = 0;
-      const full = String(text);
+      // 先翻成当前语言再打字：逐字写入的中间态永远匹配不到词表，
+      // 不先翻会出现「繁体界面里气泡还是简体」。
+      const raw = String(text);
+      const full = (window.I18N && I18N.tr) ? String(I18N.tr(raw)) : raw;
       const speed = full.length > 40 ? 22 : 38;
       const tick = () => {
         i += 1;
@@ -275,10 +278,13 @@
       let follow = null, flight = null;
       let ovSent = { x: 0, y: 0 };
 
+      // 边界按角色那张图算，不按 #petWrap 算：主界面里 wrap 是全屏宽的 flex 容器，
+      // 拿它的 rect 会让可移动的水平范围变成 0（表现就是「只能上下滑」）。
       const baseRect = () => {
+        const el = document.getElementById('pet') || wrap;
         const t = wrap.style.transform;
         wrap.style.transform = 'none';
-        const r = wrap.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
         wrap.style.transform = t;
         return r;
       };

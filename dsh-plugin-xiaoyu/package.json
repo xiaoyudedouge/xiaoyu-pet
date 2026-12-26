@@ -1,6 +1,6 @@
 {
   "name": "dsh-xiaoyu-plugin",
-  "version": "2.3.6",
+  "version": "2.3.7",
   "description": "把「小鱼陪你打游戏」桌宠接上 DSH / DeepSeek / Ollama：固定端口、自动发现、OpenAI 兼容。既是 DSH 组合包，也能单独 node index.js 跑。",
   "type": "module",
   "main": "index.js",
@@ -42,6 +42,6 @@
     "node": ">=18"
   },
   "xiaoyu": {
-    "clientVersion": "2.7.4"
+    "clientVersion": "2.7.5"
   }
 }

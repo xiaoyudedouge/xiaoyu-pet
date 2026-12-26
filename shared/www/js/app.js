@@ -1114,8 +1114,12 @@
         window.__fps = cur;
         window.__worst = Math.round(worst);
         const el = document.getElementById('fpsLine');
-        if (el) el.textContent = '帧率 ' + cur + ' fps · 最长单帧 ' + Math.round(worst) + 'ms' +
-          (cur >= 55 ? '（顺）' : cur >= 40 ? '（一般）' : '（卡）');
+        if (el) {
+          const grade = cur >= 55 ? '顺' : cur >= 40 ? '一般' : '卡';
+          el.textContent = (window.I18N && I18N.t)
+            ? I18N.t('帧率 {0} fps · 最长单帧 {1}ms（{2}）', cur, Math.round(worst), I18N.tr(grade))
+            : ('帧率 ' + cur + ' fps · 最长单帧 ' + Math.round(worst) + 'ms（' + grade + '）');
+        }
         frames = 0; last = t; worst = 0;
       }
       requestAnimationFrame(loop);

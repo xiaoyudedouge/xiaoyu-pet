@@ -4,7 +4,14 @@
  */
 (function () {
   const wrap = document.getElementById('petWrap');
-  const V = document.getElementById('petV');
+  /* 只保留一张静帧，视频层已移除；留个空壳让老的 play() 调用不报错、也不产生第二张图 */
+  const V = document.getElementById('petV') || {
+    style: {}, loop: false, muted: true, src: '',
+    classList: { add() {}, remove() {}, toggle() {} },
+    addEventListener() {},
+    play() { return { catch() {} }; },
+    pause() {}, load() {}, removeAttribute() {},
+  };
   const img = document.getElementById('pet');
   if (!wrap || !V) return;
 
