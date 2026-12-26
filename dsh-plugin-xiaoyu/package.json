@@ -1,0 +1,47 @@
+{
+  "name": "dsh-xiaoyu-plugin",
+  "version": "2.3.5",
+  "description": "把「小鱼陪你打游戏」桌宠接上 DSH / DeepSeek / Ollama：固定端口、自动发现、OpenAI 兼容。既是 DSH 组合包，也能单独 node index.js 跑。",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "lib/",
+    "cordis.patch.yml",
+    "config.example.json",
+    "README.md",
+    "README.zh-HK.md",
+    "README.zh-TW.md",
+    "README.en.md",
+    "README.ja.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node index.js",
+    "test": "node tests/smoke.mjs"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "deepseek",
+    "desktop-pet",
+    "openai-compatible",
+    "ollama"
+  ],
+  "license": "MIT",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "xiaoyu": {
+    "clientVersion": "2.7.3"
+  }
+}

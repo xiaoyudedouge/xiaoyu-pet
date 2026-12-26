@@ -1,0 +1,159 @@
+name: Auto Release
+
+# 推到 main 时：
+# - package.json 的版本还没打过 tag → 建 vX.Y.Z + 发 Release + 上传插件 zip
+# - tag 已经存在（比如只改了文档）→ 重新打包并 --clobber 覆盖附件，保证 zip 永远和 main 一致
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - ".github/workflows/auto-release.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 读版本号
+        id: v
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          CLIENT=$(node -p "require('./package.json').xiaoyu.clientVersion || ''")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "client=$CLIENT" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "版本 $VERSION，配套客户端 $CLIENT"
+
+      - name: 冒烟测试
+        run: node tests/smoke.mjs
+
+      - name: 准备 Release 说明（五语）
+        run: |
+          mkdir -p .ci
+          R="changelog.d/${{ steps.v.outputs.version }}.release.md"
+          F="changelog.d/${{ steps.v.outputs.version }}.md"
+          if [ -f "$R" ]; then
+            cp "$R" .ci/notes.md
+            echo "说明取自 $R"
+          elif [ -f "$F" ]; then
+            cp "$F" .ci/notes.md
+            echo "说明取自 $F"
+          else
+            python3 - <<'PY'
+          import re
+          s = open('CHANGELOG.md', encoding='utf-8').read()
+          m = re.search(r'^##\s*' + re.escape('${{ steps.v.outputs.version }}') + r'\b.*?(?=^##\s|\Z)', s, re.M | re.S)
+          open('.ci/notes.md', 'w', encoding='utf-8').write((m.group(0) if m else 'v${{ steps.v.outputs.version }}').strip() + '\n')
+          PY
+            echo "说明取自 CHANGELOG"
+          fi
+          wc -l .ci/notes.md
+
+      - name: 合并 changelog.d 增量
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, re
+          cl = 'CHANGELOG.md'
+          s = open(cl, encoding='utf-8').read()
+          files = sorted(f for f in glob.glob('changelog.d/*.md') if not f.endswith('.release.md'))
+          add = []
+          for f in files:
+              t = open(f, encoding='utf-8').read().strip()
+              if not t:
+                  os.remove(f); continue
+              m = re.match(r'^##\s*(\S+)', t)
+              ver = m.group(1) if m else None
+              if ver and re.search(r'^##\s*' + re.escape(ver) + r'\b', s, re.M):
+                  print(f, '已在 CHANGELOG，删掉增量'); os.remove(f); continue
+              add.append(t); os.remove(f)
+          if add:
+              head, _, body = s.partition('\n\n')
+              open(cl, 'w', encoding='utf-8').write(head + '\n\n' + '\n\n'.join(add) + '\n\n' + body)
+              print('CHANGELOG 并入', len(add), '条')
+          PY
+          if ! git diff --quiet -- CHANGELOG.md || [ -n "$(git status --porcelain changelog.d)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A CHANGELOG.md changelog.d
+            git commit -m "docs: 并入 changelog.d 增量" || true
+            git push
+          fi
+
+      - name: 同步 README 版本对照表
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          CLIENT: ${{ steps.v.outputs.client }}
+        run: |
+          python3 - "$VERSION" "$CLIENT" <<'PY'
+          import os, re, sys
+          v, c = sys.argv[1], sys.argv[2]
+          if not c or c == 'null':
+              print('没有 clientVersion，跳过'); sys.exit(0)
+          tpl = {
+              'README.md':       '见 CHANGELOG —— {v} 条目',
+              'README.zh-HK.md': '見 CHANGELOG —— {v} 條目',
+              'README.zh-TW.md': '見 CHANGELOG —— {v} 條目',
+              'README.en.md':    'See the CHANGELOG entry for {v}',
+              'README.ja.md':    'CHANGELOG の {v} を参照',
+          }
+          changed = []
+          for f, d in tpl.items():
+              if not os.path.exists(f):
+                  continue
+              s = open(f, encoding='utf-8').read()
+              if re.search(r'^\|\s*' + re.escape(v) + r'\s*\|', s, re.M):
+                  print(f, '已有', v, '行，跳过'); continue
+              row = '| %s | %s | %s |' % (v, c, d.format(v=v))
+              out, done = [], False
+              for ln in s.split('\n'):
+                  if not done and re.match(r'^\|\s*\d+\.\d+\.\d+\s*\|', ln):
+                      out.append(row); done = True
+                  out.append(ln)
+              if not done:
+                  print(f, '没找到版本表，跳过'); continue
+              open(f, 'w', encoding='utf-8').write('\n'.join(out)); changed.append(f)
+          print('更新了', changed)
+          open('/tmp/readme_changed', 'w').write('\n'.join(changed))
+          PY
+          if [ -s /tmp/readme_changed ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add README*.md
+            git commit -m "docs: 同步 README 版本对照表 $VERSION ↔ $CLIENT" || true
+            git push
+          fi
+
+      - name: 打插件 zip
+        run: |
+          OUT="dsh-xiaoyu-plugin-${{ steps.v.outputs.version }}.zip"
+          zip -r "$OUT" . \
+            -x ".git/*" "*/.git/*" "**/__pycache__/*" "*.pyc" \
+               "node_modules/*" "config.json" "conversations.json" \
+               "dist/*" "*.zip" ".venv/*" ".ci/*"
+          unzip -l "$OUT" | tail -3
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+
+      - name: 发 Release / 刷新附件
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.v.outputs.tag }}"
+          TITLE="v${{ steps.v.outputs.version }} · client ${{ steps.v.outputs.client }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG 已存在，覆盖附件并刷新说明"
+            gh release upload "$TAG" "$OUT" --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes-file .ci/notes.md
+          else
+            gh release create "$TAG" "$OUT" \
+              --target main \
+              --title "$TITLE" \
+              --notes-file .ci/notes.md
+            echo "已发布：$TAG"
+          fi

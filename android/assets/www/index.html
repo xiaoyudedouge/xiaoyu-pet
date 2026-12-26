@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>小鱼陪你打游戏</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="root">
+
+  <div id="stage">
+    <div id="bubble" class="bubble hidden"><span class="who"></span><span class="txt"></span></div>
+    <div id="petWrap">
+      <div id="fx"></div>
+      <img id="pet" src="assets/dshpet/idle.png" alt="小鱼" draggable="false">
+    </div>
+  </div>
+
+  <div id="listen" class="chip hidden"><span class="dot"></span><span id="listenText">正在倾听…</span><span class="cancel" id="listenCancel">取消</span></div>
+
+  <div id="bar">
+    <button id="btnMic"  title="说话（免点击，自动监听）">🎤</button>
+    <button id="btnChat" title="打字聊天">💬</button>
+    <button id="btnAct"  title="动作">✨</button>
+    <button id="btnLive" title="直播模式">📺</button>
+    <button id="btnSet"  title="设置">⚙️</button>
+    <button id="btnHide" title="最小化到托盘">➖</button>
+  </div>
+
+  <div id="panel" class="hidden">
+    <div class="ph"><h1 id="phTitle">小鱼陪你打游戏</h1><button class="x" id="panelClose">✕</button></div>
+    <div class="tabs">
+      <button class="on" data-tab="chat">对话</button>
+      <button data-tab="ai">大脑</button>
+      <button data-tab="voice">耳朵嘴巴</button>
+      <button data-tab="act">动作</button>
+      <button data-tab="live">直播</button>
+      <button data-tab="about">关于</button>
+    </div>
+    <div class="pbody">
+
+      <!-- 对话 -->
+      <div class="pane" data-pane="chat">
+        <div id="chatList"></div>
+        <div class="row" style="margin-top:8px">
+          <input id="chatInput" type="text" placeholder="跟小鱼说点什么…">
+          <button class="btn" id="chatSend">发送</button>
+        </div>
+        <div class="hint">也可以直接对着电脑说话：默认免点击自动监听，说完小鱼就回你。</div>
+      </div>
+
+      <!-- 大脑 -->
+      <div class="pane hidden" data-pane="ai">
+        <div class="sec">
+          <label>接入方（点一下自动填）</label>
+          <div class="pills" id="presetPills">
+            <div class="pill" data-preset="dsh">DSH 本机</div>
+            <div class="pill" data-preset="dsha">DSHA 本机</div>
+            <div class="pill" data-preset="deepseek">DeepSeek 官方</div>
+            <div class="pill" data-preset="ollama">Ollama</div>
+            <div class="pill" data-preset="custom">自定义</div>
+          </div>
+          <div class="hint">DSH / DSHA / Ollama 走本机 OpenAI 兼容接口（/v1/chat/completions），不用改它们的代码，填对端口就行。</div>
+        </div>
+        <div class="sec"><label>接口地址 Base URL</label><input id="apiBase" type="text" placeholder="http://127.0.0.1:8000/v1"></div>
+        <div class="sec"><label>模型名 Model</label><input id="apiModel" type="text" placeholder="deepseek-chat / qwen2.5:7b"></div>
+        <div class="sec"><label>API Key（本机接口可留空）</label><input id="apiKey" type="password" placeholder="sk-..."></div>
+        <div class="sec"><label>绑定 DSH 指定对话 ID（可选）</label><input id="dshConv" type="text" placeholder="留空=每次新对话"></div>
+        <div class="hint">绑定后请求会带 X-Conversation-Id 头并在 system 里声明会话，DSH 若支持会话复用就会接着那个对话聊。</div>
+        <div class="sec"><label>人格设定</label><textarea id="personaInput" rows="4"></textarea></div>
+        <div class="row"><button class="btn" id="aiTest">测试连接</button><button class="btn ghost" id="aiSave">保存</button></div>
+        <div class="hint" id="aiTestOut"></div>
+        <div class="switch"><span>Agent 能力（能自己开程序/开网页/记事/做动作）</span><div class="sw on" data-cfg="agentOn"></div></div>
+        <div class="switch"><span>回复后自动朗读（TTS）</span><div class="sw on" data-cfg="ttsOn"></div></div>
+      </div>
+
+      <!-- 耳朵嘴巴 -->
+      <div class="pane hidden" data-pane="voice">
+        <div class="switch"><span>免点击自动监听（一直竖着耳朵）</span><div class="sw on" data-cfg="autoListen"></div></div>
+        <div class="switch"><span>说话时显示"正在倾听…"</span><div class="sw on" data-cfg="showListen"></div></div>
+        <div class="sec" style="margin-top:12px">
+          <label>语音识别方式</label>
+          <select id="asrProvider">
+            <option value="auto">自动（优先系统自带）</option>
+            <option value="native">系统语音识别（Win SAPI / 安卓系统）</option>
+            <option value="whisper">Whisper 兼容接口（自填）</option>
+            <option value="off">不识别，只打字</option>
+          </select>
+          <div class="hint">免配置优先用系统语音识别；要更准就接 Whisper 接口（OpenAI 兼容 /v1/audio/transcriptions，本地 faster-whisper、DSH 都行）。</div>
+        </div>
+        <div class="sec"><label>Whisper 接口地址</label><input id="asrBase" type="text" placeholder="http://127.0.0.1:9000/v1"></div>
+        <div class="sec"><label>Whisper 模型</label><input id="asrModel" type="text" placeholder="whisper-1"></div>
+        <div class="sec"><label>Whisper API Key</label><input id="asrKey" type="password" placeholder="可留空"></div>
+        <div class="sec"><label>音量灵敏度 <span id="sensVal">1.0</span></label>
+          <input class="slider" id="sens" type="range" min="0.4" max="2.5" step="0.1" value="1"></div>
+        <div class="row"><button class="btn" id="voiceSave">保存</button><button class="btn ghost" id="micTest">试听 3 秒</button></div>
+        <div class="hint" id="micOut"></div>
+      </div>
+
+      <!-- 动作 -->
+      <div class="pane hidden" data-pane="act">
+        <div class="sec"><label>换名字（叫它什么都行）</label>
+          <div class="row"><input id="nameInput" type="text" maxlength="8" placeholder="小鱼"><button class="btn" id="nameSave">改名</button></div>
+        </div>
+        <div class="sec"><label>桌面大小</label><input class="slider" id="sizeRange" type="range" min="120" max="420" step="10" value="220"></div>
+        <div class="switch"><span>桌面自由漫游（像视频里那样到处走）</span><div class="sw on" data-cfg="roaming"></div></div>
+        <div class="switch"><span>置顶显示（盖在游戏上面）</span><div class="sw on" data-cfg="alwaysTop"></div></div>
+        <div class="switch"><span>闲置一会儿就睡觉</span><div class="sw on" data-cfg="autoSleep"></div></div>
+        <div class="sec" id="androidBox" style="display:none">
+          <div class="switch"><span>放到手机桌面（悬浮在其他 App 上面）</span><div class="sw" id="swOverlay"></div></div>
+          <div class="hint">需要「显示在其他应用上层」权限。开了之后这个页面可以退到后台，小鱼还留在桌面上陪你。</div>
+        </div>
+        <div class="sec" style="margin-top:14px"><label>点一下试试</label>
+          <div class="pills">
+            <div class="pill" data-act="walk">走两步</div>
+            <div class="pill" data-act="sleep">睡觉</div>
+            <div class="pill" data-act="wake">起床</div>
+            <div class="pill" data-act="big">变大八倍</div>
+            <div class="pill" data-act="small">变小</div>
+            <div class="pill" data-act="normal">恢复</div>
+            <div class="pill" data-act="hiss">哈气</div>
+            <div class="pill" data-act="dance">转圈</div>
+            <div class="pill" data-act="happy">蹦一下</div>
+            <div class="pill" data-act="back">躲角落</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 直播 -->
+      <div class="pane hidden" data-pane="live">
+        <div class="switch"><span>直播模式（自动读评论并回话）</span><div class="sw" data-cfg="liveOn"></div></div>
+        <div class="sec" style="margin-top:12px"><label>评论从哪来</label>
+          <select id="liveSource">
+            <option value="clipboard">剪贴板监听（弹幕工具把评论文本复制进来就行）</option>
+            <option value="bridge">本机桥接端口（POST /danmu）</option>
+            <option value="manual">手动粘贴</option>
+          </select>
+        </div>
+        <div class="sec"><label>桥接端口</label><input id="livePort" type="text" placeholder="47653"></div>
+        <div class="hint">桥接用法：直播弹幕工具/脚本往 http://127.0.0.1:47653/danmu POST {"text":"观众说的话","user":"昵称"} 即可，小鱼会自动念+回答。<br>也支持 GET /danmu?text=xxx</div>
+        <div class="switch"><span>念出评论（不然只回话）</span><div class="sw on" data-cfg="liveRead"></div></div>
+        <div class="switch"><span>只回和游戏/自己有关的，别的摆烂</span><div class="sw on" data-cfg="liveFilter"></div></div>
+        <div class="sec"><label>手动喂一条评论</label>
+          <div class="row"><input id="liveManual" type="text" placeholder="观众：小鱼你怎么又睡着了"><button class="btn" id="liveSend">喂给它</button></div>
+        </div>
+        <div class="row"><button class="btn ghost" id="liveSave">保存</button></div>
+      </div>
+
+      <!-- 关于 -->
+      <div class="pane hidden" data-pane="about">
+        <div class="sec">
+          <p style="font-size:13px;line-height:1.75;color:#3a4a68">
+          <b>小鱼陪你打游戏</b> v1.0<br>
+          形象取自你给的三角洲直播录像，逐帧抠出来的蓝大肥鱼，没有重画。<br><br>
+          · 桌面悬浮 / 应用内都能待着<br>
+          · 会走、会睡、会变大变小、会哈气、会说话<br>
+          · 麦克风免点击监听，说话就回<br>
+          · 能接 DSH / DSHA / DeepSeek / Ollama 当大脑<br>
+          · 有 Agent 能力：自己开网页、开程序、记事、做动作<br>
+          · 直播模式自动接评论回话
+          </p>
+        </div>
+        <div class="sec"><button class="btn gray" id="resetAll">恢复默认设置</button></div>
+        <div class="hint" id="envInfo"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="welcome" class="hidden">
+    <h2>大肥鱼上线了</h2>
+    <p>我是你的桌宠，叫什么都行。<br>点下面开始，剩下的在设置里慢慢调。</p>
+    <div class="row"><button class="btn" id="welcomeOk">开始养鱼</button></div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/pet.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/live.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

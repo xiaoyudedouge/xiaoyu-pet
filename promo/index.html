@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1080px; height:1920px; overflow:hidden; background:#070d21; }
+  body { font-family:"Noto Sans CJK SC","Source Han Sans SC","SimHei",sans-serif; color:#eaf2ff; }
+
+  /* ---------- 背景 ---------- */
+  #bg { position:absolute; inset:0; background:radial-gradient(120% 80% at 50% 0%, #16264f 0%, #0a1024 48%, #05070f 100%); }
+  .blob { position:absolute; border-radius:50%; filter:blur(90px); opacity:.5; }
+  #b1 { width:820px; height:820px; background:#2a6cff; left:-260px; top:-220px; }
+  #b2 { width:760px; height:760px; background:#12b3a6; right:-320px; top:620px; opacity:.4; }
+  #b3 { width:700px; height:700px; background:#8b5cf6; left:100px; bottom:-340px; opacity:.34; }
+  .grid { position:absolute; inset:0; background-image:linear-gradient(rgba(120,170,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,255,.05) 1px,transparent 1px); background-size:72px 72px; }
+
+  .scene { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 96px; }
+  #s1, #s6 { justify-content:center; padding-top:0; }
+
+  .eyebrow { font-size:28px; letter-spacing:.4em; color:#5fa8ff; font-weight:700; }
+  .h2 { font-size:82px; font-weight:900; line-height:1.24; letter-spacing:-1px; }
+  .h2s { font-size:70px; font-weight:900; line-height:1.26; letter-spacing:-1px; }
+  .sub { font-size:34px; color:#9db4d8; line-height:1.6; }
+  .grad { background:linear-gradient(100deg,#7fc4ff 8%,#4f8dff 45%,#9c7bff 92%);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .tag { display:inline-block; padding:12px 28px; border-radius:999px; font-size:28px; font-weight:700;
+    background:rgba(80,150,255,.14); border:1px solid rgba(120,180,255,.34); color:#a9ccff; }
+
+  .bullets { margin-top:34px; display:flex; flex-direction:column; gap:20px; align-items:flex-start; }
+  .bullet { display:flex; align-items:center; gap:18px; font-size:33px; color:#cddcf2; line-height:1.4; }
+  .dot { width:13px; height:13px; border-radius:50%; background:linear-gradient(135deg,#63c8ff,#5b7dff); flex:none;
+    box-shadow:0 0 18px rgba(90,150,255,.85); }
+
+  /* 手机截图 */
+  .shot { position:relative; border-radius:40px; overflow:hidden; flex:none;
+    box-shadow:0 36px 80px rgba(0,0,0,.6), 0 0 0 9px rgba(150,190,255,.09), 0 0 0 2px rgba(160,200,255,.2); }
+  .shot img { display:block; width:100%; height:100%; object-fit:cover; object-position:top center; }
+
+  /* ---------- S1 ---------- */
+  #heroImg { width:560px; filter:drop-shadow(0 30px 60px rgba(0,120,255,.45)); }
+  #s1 .txt { text-align:center; margin-top:26px; }
+  #s1 .title { font-size:108px; font-weight:900; letter-spacing:2px; }
+  #s1 .sub2 { margin-top:16px; font-size:36px; color:#b7cbe8; }
+  #s1 .line { margin-top:40px; display:flex; gap:18px; justify-content:center; }
+
+  /* ---------- S6 ---------- */
+  #s6_logo { width:480px; border-radius:110px; filter:drop-shadow(0 26px 54px rgba(0,120,255,.5)); }
+  #s6 .big { font-size:90px; font-weight:900; margin-top:14px; }
+  #s6 .url { margin-top:34px; font-size:25px; color:#8fa8c9; font-family:ui-monospace,Menlo,monospace;
+    padding:16px 26px; border-radius:14px; background:rgba(255,255,255,.05); border:1px solid rgba(140,180,255,.18); }
+  #s6 .qq { margin-top:20px; font-size:30px; color:#8fa8c9; }
+</style>
+</head>
+<body>
+<div id="bg"><div class="blob" id="b1"></div><div class="blob" id="b2"></div><div class="blob" id="b3"></div><div class="grid"></div></div>
+
+<!-- S1 开场 -->
+<div class="scene" id="s1">
+  <img id="heroImg" src="assets/dshpet/idle.png">
+  <div class="txt">
+    <div class="eyebrow" id="s1_eyebrow">DESKTOP PET + AI</div>
+    <div class="title grad" id="s1_title">小鱼陪你打游戏</div>
+    <div class="sub2" id="s1_sub">住在桌面上的 AI 搭子 · 会走会睡会说话</div>
+    <div class="line" id="s1_line">
+      <span class="tag">Windows</span><span class="tag">安卓</span><span class="tag">免费开源</span>
+    </div>
+  </div>
+</div>
+
+<!-- S2 桌面 -->
+<div class="scene" id="s2">
+  <div style="width:100%;text-align:left">
+    <div class="eyebrow" id="s2_eye">01 / 会动</div>
+    <div class="h2" id="s2_h" style="margin-top:16px">它不是壁纸<br><span class="grad">它是活的</span></div>
+    <div class="bullets" id="s2_b">
+      <div class="bullet"><i class="dot"></i>自己走、发呆、睡觉</div>
+      <div class="bullet"><i class="dot"></i>点一下就跟你说句话</div>
+      <div class="bullet"><i class="dot"></i>不挡操作，随时收起</div>
+    </div>
+  </div>
+  <div class="shot" id="s2_shot" style="width:530px;height:1050px;margin-top:38px"><img src="assets/shot_glass_pet.png"></div>
+</div>
+
+<!-- S3 接入 -->
+<div class="scene" id="s3">
+  <div style="width:100%;text-align:left">
+    <div class="eyebrow" id="s3_eye">02 / 脑子</div>
+    <div class="h2s" id="s3_h" style="margin-top:16px">接自己的模型<br><span class="grad">官方本机都能挂</span></div>
+    <div class="bullets" id="s3_b">
+      <div class="bullet"><i class="dot"></i>DeepSeek 账号直接登录</div>
+      <div class="bullet"><i class="dot"></i>手机本机 DSHA 自动识别</div>
+      <div class="bullet"><i class="dot"></i>电脑 DSH 同 Wi-Fi 就找到</div>
+    </div>
+  </div>
+  <div class="shot" id="s3_shot" style="width:530px;height:1050px;margin-top:38px"><img src="assets/shot_conn.png"></div>
+</div>
+
+<!-- S4 插件 -->
+<div class="scene" id="s4">
+  <div style="width:100%;text-align:left">
+    <div class="eyebrow" id="s4_eye">03 / 插件</div>
+    <div class="h2" id="s4_h" style="margin-top:16px">装个插件<br><span class="grad">它自己摸过来</span></div>
+    <div class="bullets" id="s4_b">
+      <div class="bullet"><i class="dot"></i>电脑跑一行 Python 就开</div>
+      <div class="bullet"><i class="dot"></i>手机点一下，地址自动填好</div>
+      <div class="bullet"><i class="dot"></i>开源免费，GitHub 直接拿</div>
+    </div>
+  </div>
+  <div id="s4_term" style="width:880px;margin-top:44px;border-radius:22px;overflow:hidden;
+    background:linear-gradient(180deg,rgba(16,26,44,.96),rgba(10,16,28,.96));
+    box-shadow:0 30px 70px rgba(0,0,0,.6),0 0 0 1.5px rgba(120,170,255,.22)">
+    <div style="display:flex;align-items:center;gap:10px;padding:18px 24px;background:rgba(255,255,255,.045)">
+      <i style="width:14px;height:14px;border-radius:50%;background:#ff5f57"></i>
+      <i style="width:14px;height:14px;border-radius:50%;background:#ffbd2e"></i>
+      <i style="width:14px;height:14px;border-radius:50%;background:#28c840"></i>
+      <span style="margin-left:14px;font-size:24px;color:#7d92b3;font-family:ui-monospace,Menlo,monospace">Windows PowerShell</span>
+    </div>
+    <div style="padding:34px 34px 40px;font-family:ui-monospace,Menlo,monospace;font-size:28px;line-height:1.95">
+      <div style="color:#cfe0f7"><span style="color:#5fd0ff">PS C:\&gt;</span> python -m xiaoyu_dsh</div>
+      <div style="color:#7fe0a8">[xiaoyu-dsh] v1.1.2  on  http://127.0.0.1:8000</div>
+      <div style="color:#7fe0a8">[xiaoyu-dsh] upstream  http://127.0.0.1:8080/v1</div>
+      <div style="color:#7fe0a8">[xiaoyu-dsh] model      deepseek-chat</div>
+      <div style="color:#9db4d8">[ok]  /pet/info  -&gt;  {"ok": true, "name": "dsh-xiaoyu-plugin"}</div>
+      <div style="color:#cfa8ff">[wait] 正在等手机连上来 …</div>
+      <div style="color:#7fe0a8">[ok]  192.168.1.90 已连接  /v1/chat/completions</div>
+    </div>
+  </div>
+
+  <div id="s4_pill" style="margin-top:38px;display:flex;align-items:center;gap:16px;padding:20px 34px;border-radius:999px;
+    background:rgba(70,220,160,.10);border:1px solid rgba(80,220,170,.4)">
+    <span style="font-size:30px;color:#7fe0a8;font-weight:700">✓ 手机已连上</span>
+    <span style="font-size:27px;color:#9fc4e0;font-family:ui-monospace,Menlo,monospace">http://192.168.1.90:8000/v1</span>
+  </div>
+</div>
+
+<!-- S5 记忆 -->
+<div class="scene" id="s5">
+  <div style="width:100%;text-align:left">
+    <div class="eyebrow" id="s5_eye">04 / 记性</div>
+    <div class="h2" id="s5_h" style="margin-top:16px">聊天有记忆<br><span class="grad">换端点不串台</span></div>
+    <div class="bullets" id="s5_b">
+      <div class="bullet"><i class="dot"></i>每个端点各存一份对话</div>
+      <div class="bullet"><i class="dot"></i>切回来还是刚才那段</div>
+      <div class="bullet"><i class="dot"></i>本地云端随时换</div>
+    </div>
+  </div>
+  <div class="shot" id="s5_shot" style="width:500px;height:1092px;margin-top:34px"><img src="assets/shot_eps.png"></div>
+</div>
+
+<!-- S6 收尾 -->
+<div class="scene" id="s6">
+  <img class="logo" id="s6_logo" src="assets/icon512.png">
+  <div class="big grad" id="s6_big">小鱼陪你打游戏</div>
+  <div class="sub" id="s6_sub" style="margin-top:10px">开源 · 免费 · 自己搭</div>
+  <div class="url" id="s6_url">github.com/17637973293cntw-wq/dsh-xiaoyu-plugin</div>
+  <div class="qq" id="s6_qq">QQ 群 477256988</div>
+</div>
+
+<script>
+const DUR = 26.0;
+const S = [
+  { el: 's1', a: 0.0,  b: 4.2 },
+  { el: 's2', a: 4.2,  b: 8.6 },
+  { el: 's3', a: 8.6,  b: 13.4 },
+  { el: 's4', a: 13.4, b: 18.2 },
+  { el: 's5', a: 18.2, b: 22.4 },
+  { el: 's6', a: 22.4, b: 26.0, hold: true },
+];
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeInOut = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+
+function rise(el, t, d, dist) {
+  if (!el) return;
+  const k = easeOut(clamp((t - d) / 0.58, 0, 1));
+  el.style.opacity = k;
+  el.style.transform = 'translateY(' + (1 - k) * (dist || 40) + 'px)';
+}
+
+function shotIn(el, lt, fromScale, ty) {
+  if (!el) return;
+  const k = easeOut(clamp(lt / 0.70, 0, 1));
+  el.style.opacity = k;
+  el.style.transform = 'translateY(' + ((1 - k) * (ty || 60)) + 'px) scale(' + (fromScale + (1 - fromScale) * k) + ')';
+}
+
+window.renderFrame = function(t) {
+  document.getElementById('b1').style.transform = 'translate(' + (Math.sin(t*0.35)*70) + 'px,' + (Math.cos(t*0.3)*60) + 'px)';
+  document.getElementById('b2').style.transform = 'translate(' + (Math.cos(t*0.28)*80) + 'px,' + (Math.sin(t*0.33)*70) + 'px)';
+  document.getElementById('b3').style.transform = 'translate(' + (Math.sin(t*0.24+1)*90) + 'px,' + (Math.cos(t*0.27+2)*60) + 'px)';
+
+  S.forEach(sc => {
+    const el = document.getElementById(sc.el);
+    let op, ty = 0, sc2 = 1;
+    if (t < sc.a || t >= sc.b) { op = 0; }
+    else {
+      const OUT = 0.20;
+      if (!sc.hold && t > sc.b - OUT) {
+        const k = clamp((t - (sc.b - OUT)) / OUT, 0, 1);
+        op = 1 - k * 0.9; ty = -k * 44; sc2 = 1 - 0.03 * k;
+      } else { op = 1; }
+    }
+    el.style.opacity = op;
+    el.style.transform = 'translateY(' + ty + 'px) scale(' + sc2 + ')';
+    el.style.visibility = op > 0.01 ? 'visible' : 'hidden';
+  });
+
+  // ---------- S1 开场（提前 0.45s 入场，首帧即成型） ----------
+  if (t < 4.45) {
+    const tt = t + 1.0;
+    const g = document.getElementById('heroImg');
+    const k = easeOut(clamp(tt / 1.0, 0, 1));
+    g.style.opacity = k;
+    g.style.transform = 'translateY(' + ((1-k)*20) + 'px) scale(' + (0.95 + 0.05*k) + ')';
+    rise(document.getElementById('s1_eyebrow'), tt, 0.18, 24);
+    rise(document.getElementById('s1_title'), tt, 0.32, 44);
+    rise(document.getElementById('s1_sub'), tt, 0.62, 32);
+    rise(document.getElementById('s1_line'), tt, 0.90, 26);
+  }
+
+  // ---------- S2 ----------
+  if (t >= 4.0 && t < 8.8) {
+    const lt = t - 4.2 + 0.45;
+    rise(document.getElementById('s2_eye'), lt, 0.0, 18);
+    rise(document.getElementById('s2_h'), lt, 0.05, 30);
+    rise(document.getElementById('s2_b'), lt, 0.14, 24);
+    shotIn(document.getElementById('s2_shot'), lt - 0.04, 1.04, 60);
+  }
+
+  // ---------- S3 ----------
+  if (t >= 8.4 && t < 13.6) {
+    const lt = t - 8.6 + 0.45;
+    rise(document.getElementById('s3_eye'), lt, 0.0, 18);
+    rise(document.getElementById('s3_h'), lt, 0.05, 30);
+    rise(document.getElementById('s3_b'), lt, 0.14, 24);
+    shotIn(document.getElementById('s3_shot'), lt - 0.04, 1.04, 60);
+  }
+
+  // ---------- S4 ----------
+  if (t >= 13.2 && t < 18.4) {
+    const lt = t - 13.4 + 0.45;
+    rise(document.getElementById('s4_eye'), lt, 0.0, 18);
+    rise(document.getElementById('s4_h'), lt, 0.05, 30);
+    rise(document.getElementById('s4_b'), lt, 0.14, 24);
+    shotIn(document.getElementById('s4_term'), lt - 0.04, 1.03, 56);
+    rise(document.getElementById('s4_pill'), lt, 0.62, 26);
+  }
+
+  // ---------- S5 ----------
+  if (t >= 18.0 && t < 22.6) {
+    const lt = t - 18.2 + 0.45;
+    rise(document.getElementById('s5_eye'), lt, 0.0, 18);
+    rise(document.getElementById('s5_h'), lt, 0.05, 30);
+    rise(document.getElementById('s5_b'), lt, 0.14, 24);
+    shotIn(document.getElementById('s5_shot'), lt - 0.04, 1.04, 56);
+  }
+
+  // ---------- S6 ----------
+  if (t >= 22.2) {
+    const lt = t - 22.4 + 0.36;
+    const lg = document.getElementById('s6_logo');
+    const k = easeOut(clamp((lt + 0.02) / 0.55, 0, 1));
+    lg.style.opacity = k;
+    lg.style.transform = 'translateY(' + ((1-k)*50) + 'px) scale(' + (0.9 + 0.1*k) + ')';
+    rise(document.getElementById('s6_big'), lt, 0.10, 38);
+    rise(document.getElementById('s6_sub'), lt, 0.24, 26);
+    rise(document.getElementById('s6_url'), lt, 0.38, 22);
+    rise(document.getElementById('s6_qq'), lt, 0.50, 22);
+  }
+};
+
+window.renderFrame(0);
+window.READY = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+const puppeteer = require('puppeteer');
+const path = require('path');
+(async () => {
+  const b = await puppeteer.launch({ args: ['--no-sandbox', '--allow-file-access-from-files'] });
+  const p = await b.newPage();
+  await p.setViewport({ width: 420, height: 540, deviceScaleFactor: 2 });
+  const errs = [];
+  p.on('pageerror', e => errs.push(String(e)));
+  p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await p.goto('file://' + path.join(__dirname, 'www', 'index.html'), { waitUntil: 'load' });
+  await p.evaluate(() => document.getElementById('welcomeOk')?.click());
+  await new Promise(r => setTimeout(r, 700));
+  await p.screenshot({ path: 'shot_eye.png' });
+  await p.evaluate(() => { document.getElementById('petWrap').classList.add('blinking'); });
+  await new Promise(r => setTimeout(r, 250));
+  await p.screenshot({ path: 'shot_blink.png' });
+  await p.evaluate(() => { document.getElementById('petWrap').classList.remove('blinking'); Pet.say('眼睛修好了，这样看着顺眼点。'); });
+  await new Promise(r => setTimeout(r, 1300));
+  await p.screenshot({ path: 'shot_talk.png' });
+  console.log(JSON.stringify(errs));
+  await b.close();
+})();

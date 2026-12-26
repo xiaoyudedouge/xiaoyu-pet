@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">小鱼陪你打游戏</string>
+    <string name="agent_label">小鱼 · Agent 操控</string>
+    <string name="agent_desc">只用于让桌宠小鱼替你在屏幕上点按钮、返回、回桌面。不做录屏，不上传任何内容。</string>
+</resources>

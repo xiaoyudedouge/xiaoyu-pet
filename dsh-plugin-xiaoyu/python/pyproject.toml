@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xiaoyu-dsh"
+version = "1.1.0"
+description = "「小鱼陪你打游戏」桌宠的 DSH 插件：零依赖、可自动发现、OpenAI 兼容"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "xiaoyu" }]
+keywords = ["dsh", "deepseek", "ollama", "desktop-pet", "openai-compatible"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+dependencies = []
+
+[project.scripts]
+xiaoyu-dsh = "xiaoyu_dsh.server:main"
+
+[project.urls]
+Homepage = "https://github.com/xiaoyu/xiaoyu-dsh"
+
+[tool.setuptools]
+packages = ["xiaoyu_dsh"]

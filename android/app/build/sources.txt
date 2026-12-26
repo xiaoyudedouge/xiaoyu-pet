@@ -1,0 +1,12 @@
+src/com/xiaoyu/gamepet/AccessUtil.java
+src/com/xiaoyu/gamepet/AgentService.java
+src/com/xiaoyu/gamepet/Bridge.java
+src/com/xiaoyu/gamepet/BrowserActivity.java
+src/com/xiaoyu/gamepet/DanmuServer.java
+src/com/xiaoyu/gamepet/DsLoginActivity.java
+src/com/xiaoyu/gamepet/GlassDialog.java
+src/com/xiaoyu/gamepet/L10n.java
+src/com/xiaoyu/gamepet/MainActivity.java
+src/com/xiaoyu/gamepet/PetService.java
+src/com/xiaoyu/gamepet/ServicePerm.java
+build/gen/com/xiaoyu/gamepet/R.java

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>内置浏览器 · 小鱼</title>
+<style>
+  :root{ --blur:18px; }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html,body{ height:100%; overflow:hidden; font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
+  body{ background:linear-gradient(160deg,#0d1b3a,#153a7d 55%,#1f6fd0); display:flex; flex-direction:column; }
+  #bar{ display:flex; align-items:center; gap:8px; padding:9px 10px;
+    background:rgba(255,255,255,.22); border-bottom:1px solid rgba(255,255,255,.35);
+    -webkit-backdrop-filter:blur(var(--blur)) saturate(170%); backdrop-filter:blur(var(--blur)) saturate(170%);
+    -webkit-app-region:drag; }
+  #bar > *{ -webkit-app-region:no-drag; }
+  .nav{ width:30px; height:30px; border:0; border-radius:9px; background:rgba(255,255,255,.28);
+    color:#fff; font-size:15px; cursor:pointer; }
+  .nav:active{ transform:translateY(1px); }
+  #q{ flex:1 1 auto; min-width:0; height:32px; padding:0 12px; border-radius:16px; border:1px solid rgba(255,255,255,.55);
+    background:rgba(255,255,255,.86); font-size:13px; color:#16233d; outline:none; }
+  #eng{ height:32px; border-radius:10px; border:1px solid rgba(255,255,255,.45);
+    background:rgba(255,255,255,.86); font-size:12.5px; padding:0 6px; color:#16233d; }
+  #go{ height:32px; padding:0 14px; border:0; border-radius:16px; font-size:13px; font-weight:700; cursor:pointer;
+    background:linear-gradient(135deg,#4d8cff,#7cc4ff); color:#fff; }
+  #close{ background:rgba(255,90,90,.85); }
+  #stage{ position:relative; flex:1; background:#fff; }
+  #wv{ position:absolute; inset:0; width:100%; height:100%; }
+  #fallback{ position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
+    gap:14px; background:linear-gradient(160deg,#0e1b38,#17356e); color:#dce8ff; text-align:center; padding:24px; }
+  #fallback h3{ font-size:17px; }
+  #fallback p{ font-size:13px; line-height:1.7; color:#a9c2ea; max-width:520px; }
+  #fallback .row{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  #fallback button{ border:0; border-radius:12px; padding:10px 16px; font-size:13px; font-weight:700; cursor:pointer;
+    background:rgba(255,255,255,.16); color:#eaf2ff; border:1px solid rgba(255,255,255,.3); }
+  #fallback button.pri{ background:linear-gradient(135deg,#3f7bf0,#61b0ff); }
+  #load{ position:absolute; left:0; top:0; height:2px; width:0; background:#61d0ff; transition:width .2s; z-index:5; }
+</style>
+</head>
+<body>
+  <div id="bar">
+    <button class="nav" id="back" title="后退">‹</button>
+    <button class="nav" id="fwd" title="前进">›</button>
+    <button class="nav" id="reload" title="刷新">⟳</button>
+    <input id="q" placeholder="百度搜索，或输入网址">
+    <select id="eng" title="搜索引擎">
+      <option value="baidu">百度</option>
+      <option value="bing">必应</option>
+      <option value="google">谷歌</option>
+    </select>
+    <button id="go">搜索</button>
+    <button class="nav" id="close" title="关闭">✕</button>
+  </div>
+  <div id="stage">
+    <div id="load"></div>
+    <webview id="wv" src="about:blank" allowpopups></webview>
+    <div id="fallback">
+      <h3 id="fbTitle">这个页面打不开</h3>
+      <p id="fbText">谷歌在中国大陆经常连不上（超时或被重置）。可以换必应 / 百度，或者确认一下网络代理。</p>
+      <div class="row">
+        <button class="pri" id="toBing">用必应搜同一个词</button>
+        <button id="toBaidu">用百度搜</button>
+        <button id="retry">重试谷歌</button>
+      </div>
+    </div>
+  </div>
+<script>
+  const wv = document.getElementById('wv');
+  const q = document.getElementById('q');
+  const eng = document.getElementById('eng');
+  const fb = document.getElementById('fallback');
+  const load = document.getElementById('load');
+  let lastQuery = '', lastUrl = 'https://www.baidu.com/';
+
+  const ENGINES = {
+    google: { home: 'https://www.google.com/', search: 'https://www.google.com/search?q=' },
+    bing:   { home: 'https://cn.bing.com/',   search: 'https://cn.bing.com/search?q=' },
+    baidu:  { home: 'https://www.baidu.com/', search: 'https://www.baidu.com/s?wd=' }
+  };
+
+  function isUrl(t){ return /^[a-z]+:\/\//i.test(t) || /^[\w-]+(\.[\w-]+)+(\/|$)/.test(t); }
+  function navigate(t){
+    t = (t || '').trim();
+    if (!t) return;
+    let url;
+    if (isUrl(t)) url = /^[a-z]+:\/\//i.test(t) ? t : 'https://' + t;
+    else { lastQuery = t; url = ENGINES[eng.value].search + encodeURIComponent(t); }
+    loadUrl(url);
+  }
+  function loadUrl(url){
+    lastUrl = url;
+    fb.style.display = 'none';
+    if (typeof wv.loadURL !== 'function') {   // 不是 Electron 环境（比如用浏览器直接打开预览）
+      fb.style.display = 'flex';
+      document.getElementById('fbTitle').textContent = '这里只能用 App 里的内置浏览器';
+      document.getElementById('fbText').textContent = '这个页面依赖 Electron 的 <webview>，在普通浏览器里打不开。装好「小鱼陪你打游戏」后用设置→对话→搜索即可。';
+      return;
+    }
+    wv.loadURL(url).catch(() => {});
+  }
+
+  document.getElementById('go').onclick = () => navigate(q.value);
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') navigate(q.value); });
+  document.getElementById('back').onclick = () => { try { wv.goBack(); } catch(e){} };
+  document.getElementById('fwd').onclick = () => { try { wv.goForward(); } catch(e){} };
+  document.getElementById('reload').onclick = () => { try { wv.reload(); } catch(e){} };
+  document.getElementById('close').onclick = () => window.close();
+  eng.onchange = () => { if (lastQuery) navigate(lastQuery); };
+
+  wv.addEventListener('did-start-loading', () => { load.style.width = '22%'; });
+  wv.addEventListener('did-stop-loading', () => { load.style.width = '100%'; setTimeout(() => { load.style.width = '0'; }, 240); });
+  wv.addEventListener('did-navigate', e => { if (e.url && e.url !== 'about:blank') q.value = e.url; });
+  wv.addEventListener('did-navigate-in-page', e => { if (e.isMainFrame) q.value = e.url; });
+  wv.addEventListener('did-fail-load', e => {
+    if (e.errorCode === -3) return;          // 用户主动中止，不算失败
+    if (!/^https?:/.test(e.validatedURL || '')) return;
+    fb.style.display = 'flex';
+    document.getElementById('fbTitle').textContent = '打不开 ' + (new URL(lastUrl).hostname || '');
+    document.getElementById('fbText').textContent = '错误码 ' + e.errorCode + '（' + (e.errorDescription || '') + '）。百度打不开时可以换必应 / 谷歌，或检查网络与代理。';
+  });
+
+  document.getElementById('toBing').onclick = () => { eng.value = 'bing'; navigate(lastQuery || lastUrl); };
+  document.getElementById('toBaidu').onclick = () => { eng.value = 'baidu'; navigate(lastQuery || lastUrl); };
+  document.getElementById('retry').onclick = () => { eng.value = 'baidu'; loadUrl(lastUrl); };
+
+  // 初始地址：?url=...&q=...
+  const p = new URLSearchParams(location.search);
+  if (p.get('q')) { q.value = p.get('q'); eng.value = p.get('eng') || 'baidu'; navigate(p.get('q')); }
+  else loadUrl(p.get('url') || ENGINES.baidu.home);
+</script>
+</body>
+</html>

@@ -1,0 +1,448 @@
+const { app, BrowserWindow, ipcMain, Tray, Menu, screen, shell, clipboard, nativeImage } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const http = require('http');
+const { spawn } = require('child_process');
+const os = require('os');
+const net = require('net');
+
+const isWin = process.platform === 'win32';
+let loginWin = null;
+let win = null, tray = null, sapi = null, danmuServer = null, clipTimer = null, lastClip = '';
+
+const dataDir = () => app.getPath('userData');
+const cfgPath = () => path.join(dataDir(), 'window.json');
+function readCfg() { try { return JSON.parse(fs.readFileSync(cfgPath(), 'utf8')); } catch (e) { return {}; } }
+function writeCfg(o) { try { fs.mkdirSync(dataDir(), { recursive: true }); fs.writeFileSync(cfgPath(), JSON.stringify(o, null, 2)); } catch (e) {} }
+
+const W = 420, H = 540;
+
+function createWindow() {
+  const { workArea } = screen.getPrimaryDisplay();
+  const saved = readCfg();
+  const x = Number.isFinite(saved.x) ? saved.x : workArea.x + workArea.width - W - 40;
+  const y = Number.isFinite(saved.y) ? saved.y : workArea.y + workArea.height - H - 10;
+
+  win = new BrowserWindow({
+    width: W, height: H, x, y,
+    transparent: true, frame: false, hasShadow: false,
+    resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
+    skipTaskbar: true, alwaysOnTop: true, focusable: true,
+    backgroundColor: '#00000000',
+    title: '小鱼陪你打游戏',
+    icon: path.join(__dirname, 'www', 'assets', 'icon256.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true, nodeIntegration: false, backgroundThrottling: false
+    }
+  });
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  win.loadFile(path.join(__dirname, 'www', 'index.html'));
+
+  win.on('moved', () => {
+    const b = win.getBounds(); const o = readCfg(); o.x = b.x; o.y = b.y; writeCfg(o);
+  });
+  win.on('close', e => { if (!app.isQuitting) { e.preventDefault(); win.hide(); } });
+}
+
+function createTray() {
+  const iconPath = path.join(__dirname, 'www', 'assets', 'icon256.png');
+  let img = nativeImage.createFromPath(iconPath).resize({ width: 20, height: 20 });
+  try { tray = new Tray(img); } catch (e) { return; }
+  const menu = Menu.buildFromTemplate([
+    { label: '显示 / 隐藏', click: () => win.isVisible() ? win.hide() : win.show() },
+    { label: '打开面板', click: () => { win.show(); win.webContents.send('tray', 'panel'); } },
+    { type: 'separator' },
+    { label: '说话（麦克风）', click: () => { win.show(); win.webContents.send('tray', 'mic'); } },
+    { label: '让它睡觉', click: () => { win.show(); win.webContents.send('tray', 'sleep'); } },
+    { type: 'separator' },
+    { label: '开机自启', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (mi) => app.setLoginItemSettings({ openAtLogin: mi.checked }) },
+    { label: '退出', click: () => { app.isQuitting = true; app.quit(); } }
+  ]);
+  tray.setToolTip('小鱼陪你打游戏');
+  tray.setContextMenu(menu);
+  tray.on('click', () => win.isVisible() ? win.hide() : win.show());
+}
+
+/* ---------------- IPC ---------------- */
+ipcMain.handle('http', async (_e, { url, method = 'GET', headers = {}, body = null, timeout = 60000 }) => {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeout);
+  try {
+    const r = await fetch(url, { method, headers, body, signal: ctrl.signal });
+    const text = await r.text();
+    const arr = r.headers.get('content-type') || '';
+    if (arr.includes('application/octet-stream') || arr.includes('audio')) {
+      return { status: r.status, text: Buffer.from(text, 'binary').toString('base64'), binary: true };
+    }
+    return { status: r.status, text };
+  } catch (e) {
+    return { status: 0, text: '', error: e.message };
+  } finally { clearTimeout(t); }
+});
+
+/* ---------- 局域网探测：电脑自己有没有 DSH、局域网里还有没有别的 ---------- */
+ipcMain.handle('localIps', () => {
+  const out = [];
+  const ifs = os.networkInterfaces();
+  for (const name of Object.keys(ifs)) {
+    for (const a of ifs[name] || []) {
+      if (a.family === 'IPv4' && !a.internal && !String(a.address).startsWith('169.254.')) out.push(a.address);
+    }
+  }
+  return out;
+});
+
+function tcpPing(host, port, timeout) {
+  return new Promise(resolve => {
+    const sock = new net.Socket();
+    let done = false;
+    const finish = ok => {
+      if (done) return; done = true;
+      try { sock.destroy(); } catch (e) {}
+      resolve(ok ? host + ':' + port : null);
+    };
+    sock.setTimeout(timeout);
+    sock.once('connect', () => finish(true));
+    sock.once('timeout', () => finish(false));
+    sock.once('error', () => finish(false));
+    try { sock.connect(port, host); } catch (e) { finish(false); }
+  });
+}
+
+ipcMain.handle('lanScan', async (_e, { ports, timeout = 350 } = {}) => {
+  const locals = [];
+  const ifs = os.networkInterfaces();
+  for (const name of Object.keys(ifs)) {
+    for (const a of ifs[name] || []) {
+      if (a.family === 'IPv4' && !a.internal && !String(a.address).startsWith('169.254.')) locals.push(a.address);
+    }
+  }
+  const portList = String(ports || '8000,8080').split(',').map(x => parseInt(x, 10)).filter(x => x > 0 && x < 65536);
+  const hosts = [];
+  let segs = 0;
+  for (const ip of locals) {
+    const idx = ip.lastIndexOf('.');
+    if (idx <= 0) continue;
+    if (++segs > 3) break;
+    const pre = ip.slice(0, idx + 1);
+    for (let i = 1; i <= 254; i++) hosts.push(pre + i);
+  }
+  const jobs = [];
+  for (const h of hosts) for (const p of portList) jobs.push([h, p]);
+  const hits = [];
+  const CONC = 96;
+  for (let i = 0; i < jobs.length; i += CONC) {
+    const slice = jobs.slice(i, i + CONC);
+    const res = await Promise.all(slice.map(([h, p]) => tcpPing(h, p, timeout)));
+    for (const r of res) if (r) hits.push(r);
+  }
+  return { hosts: hits, localIps: locals };
+});
+
+ipcMain.handle('transcribe', async (_e, { base, key, model, b64 }) => {
+  try {
+    const buf = Buffer.from(b64, 'base64');
+    const fd = new FormData();
+    fd.append('file', new Blob([buf], { type: 'audio/wav' }), 'speech.wav');
+    fd.append('model', model || 'whisper-1');
+    fd.append('language', 'zh');
+    const headers = {};
+    if (key) headers['Authorization'] = 'Bearer ' + key;
+    const r = await fetch(base.replace(/\/+$/, '') + '/audio/transcriptions', { method: 'POST', headers, body: fd });
+    const txt = await r.text();
+    try { const j = JSON.parse(txt); return { text: j.text || (j.data && j.data.text) || '' }; }
+    catch (e) { return { text: (txt || '').trim() }; }
+  } catch (e) { return { text: '', error: e.message }; }
+});
+
+ipcMain.handle('moveWindow', (_e, dx, dy) => {
+  if (!win) return;
+  const b = win.getBounds();
+  const { workArea } = screen.getDisplayNearestPoint({ x: b.x, y: b.y });
+  let nx = b.x + dx, ny = b.y + dy;
+  // 允许在整块桌面范围内活动（含多屏）
+  nx = Math.max(-b.width + 80, Math.min(screen.getAllDisplays().reduce((m, d) => Math.max(m, d.bounds.x + d.bounds.width), 0) - 60, nx));
+  ny = Math.max(0, Math.min(workArea.y + workArea.height - 40, ny));
+  win.setBounds({ x: Math.round(nx), y: Math.round(ny), width: b.width, height: b.height });
+});
+
+/* 拖动：主进程轮询系统光标，鼠标移出小窗口也不会掉，比在渲染进程里算位移稳 */
+let drag = null;
+ipcMain.handle('dragStart', () => {
+  if (!win) return { ok: false, moved: 0 };
+  if (drag) { clearInterval(drag.timer); drag = null; }
+  const b = win.getBounds();
+  const c = screen.getCursorScreenPoint();
+  drag = { ox: c.x - b.x, oy: c.y - b.y, w: b.width, h: b.height, sx: c.x, sy: c.y, moved: 0 };
+  const maxX = screen.getAllDisplays().reduce((m, d) => Math.max(m, d.bounds.x + d.bounds.width), 0);
+  const maxY = screen.getAllDisplays().reduce((m, d) => Math.max(m, d.bounds.y + d.bounds.height), 0);
+  drag.timer = setInterval(() => {
+    try {
+      const p = screen.getCursorScreenPoint();
+      drag.moved = Math.max(drag.moved, Math.abs(p.x - drag.sx) + Math.abs(p.y - drag.sy));
+      let nx = p.x - drag.ox, ny = p.y - drag.oy;
+      nx = Math.max(-drag.w + 80, Math.min(maxX - 60, nx));
+      ny = Math.max(-60, Math.min(maxY - 60, ny));
+      win.setBounds({ x: Math.round(nx), y: Math.round(ny), width: drag.w, height: drag.h });
+    } catch (e) {}
+  }, 16);
+  return { ok: true, moved: 0 };
+});
+
+ipcMain.handle('dragEnd', () => {
+  if (!drag) return { moved: 0 };
+  clearInterval(drag.timer);
+  const m = drag.moved;
+  drag = null;
+  return { moved: m };
+});
+
+ipcMain.handle('setWindowSize', (_e, w, h) => {
+  if (!win) return;
+  const b = win.getBounds();
+  const W2 = Math.max(280, Math.min(900, Math.round(w)));
+  const H2 = Math.max(300, Math.min(1000, Math.round(h)));
+  // 底边和水平中心保持不动，看着像"从脚底长高"
+  const nx = Math.round(b.x + (b.width - W2) / 2);
+  const ny = Math.round(b.y + (b.height - H2));
+  win.setBounds({ x: nx, y: ny, width: W2, height: H2 });
+});
+
+ipcMain.handle('getBounds', () => {
+  if (!win) return null;
+  const b = win.getBounds();
+  const { workArea } = screen.getDisplayNearestPoint({ x: b.x, y: b.y });
+  return { ...b, workArea };
+});
+
+ipcMain.on('getBoundsSync', (e) => {
+  if (!win) { e.returnValue = null; return; }
+  const b = win.getBounds();
+  const { workArea } = screen.getDisplayNearestPoint({ x: b.x, y: b.y });
+  e.returnValue = { ...b, workArea };
+});
+
+ipcMain.handle('setIgnoreMouse', (_e, flag) => { if (win) win.setIgnoreMouseEvents(!!flag, { forward: true }); });
+ipcMain.handle('setAlwaysTop', (_e, flag) => { if (win) win.setAlwaysOnTop(!!flag, 'screen-saver'); });
+ipcMain.handle('setPetSize', () => { });
+ipcMain.handle('hideWindow', () => { if (win) win.hide(); });
+ipcMain.handle('showWindow', () => { if (win) win.show(); });
+ipcMain.handle('quit', () => { app.isQuitting = true; app.quit(); });
+/* ---------- 内置浏览器窗口（谷歌搜索） ---------- */
+let browserWin = null;
+function openBrowser(url) {
+  const target = /^https?:\/\//i.test(url || '') ? url : 'https://www.google.com/';
+  if (browserWin && !browserWin.isDestroyed()) {
+    browserWin.focus();
+    browserWin.webContents.executeJavaScript(
+      'document.getElementById("wv").loadURL(' + JSON.stringify(target) + ')'
+    ).catch(() => {});
+    return { ok: true, reused: true };
+  }
+  const q = /[?&]q=([^&]*)/.exec(target);
+  const src = q
+    ? 'browser.html?q=' + encodeURIComponent(decodeURIComponent(q[1])) + '&eng=google'
+    : 'browser.html?url=' + encodeURIComponent(target);
+  browserWin = new BrowserWindow({
+    width: 1020, height: 740, minWidth: 520, minHeight: 380,
+    title: '内置浏览器 · 小鱼',
+    autoHideMenuBar: true,
+    backgroundColor: '#0d1b3a',
+    icon: path.join(__dirname, 'www', 'assets', 'icon256.png'),
+    webPreferences: {
+      webviewTag: true, contextIsolation: true, nodeIntegration: false,
+      backgroundThrottling: false
+    }
+  });
+  browserWin.loadFile(path.join(__dirname, 'www', src));
+  browserWin.webContents.on('did-attach-webview', (_e, wc) => {
+    wc.setWindowOpenHandler(({ url: u }) => { try { wc.loadURL(u); } catch (err) {} return { action: 'deny' }; });
+  });
+  browserWin.on('closed', () => { browserWin = null; });
+  return { ok: true };
+}
+ipcMain.handle('openBrowser', (_e, url) => { try { return openBrowser(url); } catch (e) { return { ok: false, msg: e.message }; } });
+
+/* ---------- DeepSeek 账号登录：在独立窗口里登录，登录后把页面上的 Key 取回来 ---------- */
+ipcMain.handle('dsLogin', async () => {
+  if (loginWin && !loginWin.isDestroyed()) { try { loginWin.focus(); } catch (e) {} return { ok: false, msg: '登录窗口已经开着' }; }
+  return new Promise(resolve => {
+    loginWin = new BrowserWindow({
+      width: 1020, height: 780, minWidth: 560, minHeight: 420,
+      title: '登录 DeepSeek · 小鱼',
+      autoHideMenuBar: true,
+      backgroundColor: '#0d1b3a',
+      icon: path.join(__dirname, 'www', 'assets', 'icon256.png'),
+      webPreferences: { partition: 'persist:deepseek', contextIsolation: true, nodeIntegration: false }
+    });
+    let done = false, timer = null, deadline = null;
+    const finish = (ok, key) => {
+      if (done) return;
+      done = true;
+      if (timer) clearInterval(timer);
+      if (deadline) clearTimeout(deadline);
+      try { if (loginWin && !loginWin.isDestroyed()) loginWin.close(); } catch (e) {}
+      resolve(ok ? { ok: true, key } : { ok: false, msg: '没抓到 Key（可以把网页里的 Key 复制回来粘贴）' });
+    };
+    loginWin.loadURL('https://platform.deepseek.com/api_keys');
+    timer = setInterval(async () => {
+      try {
+        const t = await loginWin.webContents.executeJavaScript('document.body ? document.body.innerText : ""');
+        const m = /sk-[A-Za-z0-9_\-]{20,}/.exec(t || '');
+        if (m) finish(true, m[0]);
+      } catch (e) {}
+    }, 1500);
+    deadline = setTimeout(() => finish(false), 5 * 60 * 1000);
+    loginWin.on('closed', () => { loginWin = null; finish(false); });
+  });
+});
+
+ipcMain.handle('openQQGroup', (_e, code) => {
+  const uin = String(code || '477256988').trim();
+  try { clipboard.writeText(uin); } catch (e) {}
+  const tries = ['tencent://groupapply/?groupuin=' + uin, 'https://qun.qq.com/'];
+  for (const u of tries) {
+    try { shell.openExternal(u); return { ok: true, url: u, copied: true }; } catch (e) {}
+  }
+  return { ok: false, copied: true };
+});
+
+ipcMain.handle('openUrl', (_e, url) => { try { shell.openExternal(url); return { ok: true }; } catch (e) { return { ok: false, msg: e.message }; } });
+
+const APP_ALIAS = {
+  '浏览器': 'chrome', 'chrome': 'chrome', '谷歌浏览器': 'chrome', 'edge': 'msedge',
+  '微信': 'WeChat', 'qq': 'QQ', '记事本': 'notepad', 'notepad': 'notepad',
+  '计算器': 'calc', 'cmd': 'cmd', '命令行': 'cmd', 'powershell': 'powershell',
+  '任务管理器': 'taskmgr', '设置': 'ms-settings:', 'steam': 'steam',
+  '三角洲': 'steam://rungameid/2507950', '三角洲行动': 'steam://rungameid/2507950'
+};
+ipcMain.handle('launchApp', async (_e, name) => {
+  const key = String(name || '').toLowerCase().trim();
+  const target = APP_ALIAS[key] || APP_ALIAS[name] || name;
+  try {
+    if (/^[a-z]+:\/\//i.test(target)) { shell.openExternal(target); return { ok: true, opened: target }; }
+    if (/^(chrome|msedge|notepad|calc|cmd|powershell|taskmgr|WeChat|QQ|steam)$/i.test(target)) {
+      spawn('cmd', ['/c', 'start', '', target], { detached: true, stdio: 'ignore', windowsHide: true });
+    } else {
+      spawn('cmd', ['/c', 'start', '', target], { detached: true, stdio: 'ignore', windowsHide: true });
+    }
+    return { ok: true, opened: target };
+  } catch (e) { return { ok: false, msg: e.message }; }
+});
+
+ipcMain.handle('notify', (_e, title, body) => { try { new (require('electron').Notification)({ title, body }).show(); } catch (e) {} });
+ipcMain.handle('clipboardRead', () => clipboard.readText());
+ipcMain.handle('saveConfig', (_e, json) => { try { fs.writeFileSync(path.join(dataDir(), 'config.json'), json); } catch (e) {} });
+
+/* 剪贴板监听（直播弹幕工具的评论文本复制到剪贴板即可） */
+ipcMain.handle('clipboardWatch', (_e, on) => {
+  clearInterval(clipTimer);
+  if (!on) return;
+  lastClip = clipboard.readText();
+  clipTimer = setInterval(() => {
+    const t = clipboard.readText();
+    if (t && t !== lastClip) {
+      lastClip = t;
+      const lines = t.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(-6);
+      lines.forEach(text => win && win.webContents.send('danmu', { text, user: '弹幕' }));
+    }
+  }, 900);
+});
+
+/* 本机弹幕桥接端口：POST /danmu  {"text":"...","user":"..."}  或 GET /danmu?text=... */
+ipcMain.handle('danmuBridge', (_e, on, port) => {
+  if (danmuServer) { try { danmuServer.close(); } catch (e) {} danmuServer = null; }
+  if (!on) return { ok: true };
+  const p = port || 47653;
+  danmuServer = http.createServer((req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Headers', '*');
+    if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+    const u = new URL(req.url, 'http://127.0.0.1');
+    if (!u.pathname.startsWith('/danmu')) { res.writeHead(404); return res.end('no'); }
+    if (req.method === 'GET') {
+      const text = u.searchParams.get('text') || '';
+      const user = u.searchParams.get('user') || '观众';
+      if (text && win) win.webContents.send('danmu', { text, user });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: true, got: text }));
+    }
+    let body = '';
+    req.on('data', d => body += d);
+    req.on('end', () => {
+      let text = '', user = '观众';
+      try { const j = JSON.parse(body || '{}'); text = j.text || j.content || j.msg || ''; user = j.user || j.nick || '观众'; }
+      catch (e) { text = body; }
+      if (text && win) win.webContents.send('danmu', { text, user });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+  });
+  danmuServer.on('error', () => {});
+  danmuServer.listen(p, '127.0.0.1');
+  return { ok: true, port: p };
+});
+
+/* Windows 系统语音识别（SAPI，免配置） */
+const PS_SCRIPT = `
+Add-Type -AssemblyName System.Speech
+$ErrorActionPreference = "Stop"
+try {
+  $ci = [System.Globalization.CultureInfo]::GetInstalledWin32Cultures() | Where-Object { $_.Name -like "zh*" } | Select-Object -First 1
+  if ($ci) { $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine($ci) }
+  else { $rec = New-Object System.Speech.Recognition.SpeechRecognitionEngine }
+  $rec.SetInputToDefaultAudioDevice()
+  $rec.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar))
+  $rec.InitialSilenceTimeout = [TimeSpan]::FromSeconds(10)
+  $rec.EndSilenceTimeout = [TimeSpan]::FromMilliseconds(700)
+  $rec.BabbleTimeout = [TimeSpan]::FromSeconds(3)
+  [Console]::Out.WriteLine("READY")
+  [Console]::Out.Flush()
+  while ($true) {
+    try {
+      $r = $rec.Recognize([TimeSpan]::FromSeconds(30))
+      if ($r) { [Console]::Out.WriteLine("ASR:" + $r.Text); [Console]::Out.Flush() }
+    } catch { Start-Sleep -Milliseconds 300 }
+  }
+} catch {
+  [Console]::Out.WriteLine("ERR:" + $_.Exception.Message)
+  [Console]::Out.Flush()
+  Start-Sleep -Seconds 3
+}
+`;
+
+ipcMain.handle('sapiStart', () => {
+  if (!isWin) return { ok: false, msg: '仅 Windows 支持系统语音识别' };
+  if (sapi && !sapi.killed) return { ok: true };
+  try {
+    const ps = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', '-'], { windowsHide: true });
+    sapi = ps;
+    ps.stdout.on('data', buf => {
+      String(buf).split(/\r?\n/).forEach(line => {
+        line = line.trim();
+        if (!line) return;
+        if (line === 'READY') { win && win.webContents.send('asr', { text: '', final: false, ready: true }); }
+        else if (line.startsWith('ASR:')) { win && win.webContents.send('asr', { text: line.slice(4), final: true }); }
+        else if (line.startsWith('ERR:')) { win && win.webContents.send('asr', { text: '', final: false, error: line.slice(4) }); }
+      });
+    });
+    ps.on('exit', () => { sapi = null; });
+    ps.stdin.write(PS_SCRIPT + '\n');
+    return { ok: true };
+  } catch (e) { return { ok: false, msg: e.message }; }
+});
+ipcMain.handle('sapiStop', () => { if (sapi) { try { sapi.kill(); } catch (e) {} sapi = null; } });
+
+/* ---------------- 生命周期 ---------------- */
+if (!app.requestSingleInstanceLock()) { app.quit(); } else {
+  app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
+  app.whenReady().then(() => {
+    app.setAppUserModelId('com.xiaoyu.pet');
+    createWindow();
+    createTray();
+    screen.on('display-metrics-changed', () => { if (win) { const b = win.getBounds(); win.setBounds(b); } });
+  });
+  app.on('window-all-closed', (e) => { e.preventDefault && e.preventDefault(); });
+}

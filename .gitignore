@@ -1,0 +1,34 @@
+node_modules/
+dist/
+windows/node_modules/
+promo/frames/
+promo/tutorial-frames/
+promo/preview/
+*.exe
+*.apk
+*.mp4
+*.zip
+*.blockmap
+window.json
+config.json
+conversations.json
+__pycache__/
+*.py[cod]
+.DS_Store
+*.log
+.tools/
+
+# dsh-pet 素材（用 npm run fetch:assets 取，见 CREDITS.md）
+shared/www/assets/dshpet/webm/
+shared/www/assets/dshpet/*.png
+shared/www/assets/dshpet/config.jsonc
+
+# 大二进制与本地产物（源码仓库不收）
+windows/tts/
+*.jks
+*.keystore
+.tmp_icon/
+icons/*.psd
+# 构建产物：由 npm run copy:www / build-apk.sh 从 shared/www 生成，不入库
+windows/www/
+android/app/assets/www/

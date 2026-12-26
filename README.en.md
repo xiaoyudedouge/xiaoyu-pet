@@ -1,0 +1,129 @@
+# Xiaoyu — Your Desktop Buddy
+
+[简体中文](README.md) | [繁體中文（HK）](README.zh-HK.md) | [繁體中文（TW）](README.zh-TW.md) | **English** | [日本語](README.ja.md)
+
+A big blue fish that lives on your desktop — **Android + Windows, feature parity**. It hangs out while you play games, talks with you, and can plug into a local LLM running on your own PC.
+
+The UI ships in five languages: Simplified Chinese, Traditional Chinese (HK), Traditional Chinese (TW), English and Japanese. It follows your system language by default and can be locked manually under **About → Language**.
+
+## Download
+
+Grab it from [Releases](../../releases):
+
+| Platform | File | How to use |
+|---|---|---|
+| Windows | `小鱼陪你打游戏-x.x.x-安装版.exe` | Double-click to install, then launch from the desktop or Start menu |
+| Android | `小鱼陪你打游戏-vx.x.x.apk` | Install directly (updates must be signed with the same key) |
+
+## What it does
+
+- A fish on your desktop: tap it to talk, drag it anywhere, resize it freely
+- Connect a local DSH / DeepSeek / Ollama and chat with your own model — no tokens to buy
+- Live mic conversation and typing; replies can be read aloud (TTS)
+- **Xiaoyu voice**: a bundled real recording opens each line (pre-recorded clip — not voice cloning)
+- Live mode that reads chat comments, a built-in browser, and a shortcut to the official QQ group
+- Account sign-in and API keys stay on two separate paths, never mixed together
+
+## Languages
+
+UI text is stored as "Chinese source → translation table" (`shared/www/js/i18n.js`) and the whole DOM is translated at runtime. To localise a new screen, just add its Chinese source text to the table.
+
+| Language | Code | Notes |
+|---|---|---|
+| 简体中文 | `zh` | Source strings |
+| 繁體中文（HK） | `hk` | Hong Kong wording (軟件 / 網絡 / 打印機 / 影片 …), built on OpenCC `s2hk` |
+| 繁體中文（TW） | `tw` | Taiwan wording (軟體 / 網路 / 影片 / 權限 / 帳號 / 網址列 …) |
+| English | `en` | Polished, not a literal translation |
+| 日本語 | `ja` | UI phrasing, not a literal translation |
+
+## Layout
+
+```
+android/        Android app (native shell + WebView)
+windows/        Windows app (Electron 32)
+shared/www/     UI and logic shared by both platforms (single source of truth)
+shared/www/assets/voice/  Voice assets (dafayu.mp3 + clips/ openers)
+promo/          Tutorial / promo video project
+```
+
+> `windows/www` is a copy of `shared/www`, synced by `npm run copy:www`.
+> **Edit UI and styles only in `shared/www`**, otherwise the next build overwrites them.
+
+## Run from source
+
+### Windows
+
+```bash
+cd windows
+npm install
+npm run start     # dev
+npm run dist      # build the installer (cross-building on Linux needs wine)
+```
+
+### Android
+
+Open `android/` in Android Studio, or build with Gradle directly.
+
+## Companion plugin (local LLM)
+
+https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
+
+Once installed into DSH it serves an OpenAI-compatible endpoint on port 8000, and the app discovers it through `/pet/info` — no address or port to type.
+
+No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js`.
+
+## Voice assets and licensing
+
+`shared/www/assets/voice/dafayu.mp3` is a first-party recording supplied by the author. It powers "Play a clip" and the six 1.8-second openers in `clips/` used by the **Xiaoyu voice** option.
+
+- Playback and as an opener only — **no voice cloning**, and that voice is never applied to arbitrary text
+- The spoken text itself is still read by the bundled piper engine (Windows) or the system TTS (Android)
+
+## Changelog
+
+### 2.7.2 (plugin 2.3.4)
+
+- The "Brain → Endpoints" conversation pop-over used to cover most of the screen and run past the bottom edge, so there was nowhere left to tap to close it. It is now capped at 62% of the screen height, keeps a pinned "Collapse ×" header, and also closes when you tap its empty area.
+- The pile of `ping` / `在吗？一句话回我` rows came from early "test connection" runs that opened a new session on every tap. Those — and sessions with no messages — are now collapsed automatically, with "N probe leftovers folded" shown in the header. Real conversations (e.g.「小鱼」) stay visible and selectable.
+- The built-in browser, the Agent's `web_search`, and the panel's search shortcut now default to Baidu instead of Google. Bing and Google are still selectable inside the browser.
+
+### 2.7.1 (plugin 2.3.3)
+
+- One character set only: the pet is the dsh-pet artwork plus its transparent animations. The old fish artwork (`fish_idle` / `fish_blink`) and its source files are gone from the package and from the code.
+- The fallback still image shown when the video layer cannot start is now a transparent first frame pulled from `idle.webm` (`assets/dshpet/idle.png`), so offline or on old WebViews you still see the new character.
+- No more two-image blink trick — the new character animates itself.
+- Promo and tutorial pages use the new art too.
+
+### 2.7.0 (plugin 2.3.2)
+
+- **Five UI languages**: Simplified Chinese, Traditional Chinese (HK), Traditional Chinese (TW), English, Japanese. HK is generated with OpenCC `s2hk` (軟件 / 網絡 / 打印機 / 影片), TW keeps Taiwan wording; `zh-HK` / `zh-MO` resolve to HK, `zh-TW` / `Hant` to TW
+- **Drag feel now matches dsh-pet**: over-damped spring follow (K=200 / C=30), release velocity estimated from the pointer trail, gravity 1400 px/s², 0.78 bounce on edges, 2.5 contact friction, landing squash driven by impact speed (220 ms down to 55%), body tilts toward the velocity in flight and eases back at 18 Hz once it lands
+- Throw it hard and it really flies: the Windows main process moves the window frame by frame; Android throws inside the page (settles within 3 s). No click-through while airborne
+- **New bottom-right drag grip**: drag it to resize (window bounds on Windows, character height / overlay on Android); it springs back and remembers the size
+- Dragging itself is softer — pointer jitter is absorbed by the spring instead of snapping 1:1
+
+
+### 2.6.0 (plugin 2.3.1)
+
+- Added **Traditional Chinese** and **Japanese** to the UI, and polished the English copy; the language switcher lives under About → Language and follows the system by default
+- New **Xiaoyu voice** option under "Speaking voice": every line opens with a 1.8-second real clip, then the engine reads the text; clips are pre-recorded, no voice cloning
+- New `assets/voice/clips/` (6 clips, ~15 KB each) — APK size essentially unchanged
+- About page now explains the voice option: the clip is an opener only and is never used for synthesis
+
+### 2.5.0 (plugin 2.3.0)
+
+- Voice asset switched to the first-party recording `dafayu.mp3` (supplied by the author); "Play a clip" is back under Voice
+- Plugin: `/pet/info` reports upstream state, `X-No-Store` probes stop creating sessions, the conversation list hides empty and duplicate entries
+
+### 2.3.1
+
+Fixed three long-standing Windows-only problems, all traced to code:
+
+- **Black rectangle around the window**: `html,body` painted `#0d1830` while the window was created with `transparent: true`, so the whole window turned into a near-black box. Desktop builds now add a `desk` class to make `html` + `body` transparent.
+- **Even worse black edges**: the glass effect used `backdrop-filter`, but a transparent window has no desktop content behind it to sample, so Chromium degraded it into a grey block. `backdrop-filter` is now off on desktop in favour of a solid glass colour.
+- **Window could not be dragged**: click-through used a 70 ms throttle, so a fast mouse beat the restore call and the press was swallowed. Now the hot zone restores instantly, click-through re-arms 180 ms after leaving, the zone is padded by 18 px, and it never arms while the button is held.
+- **Window could not be closed**: `close` was intercepted with `preventDefault() + hide()` on top of `skipTaskbar: true`, leaving no taskbar icon and no context menu. Added a right-click menu (quit), a tray balloon on first close, a taskbar fallback when the tray is unavailable, and off-screen window recovery.
+
+## License
+
+MIT (code). The voice recording is first-party material distributed with the app — keep the attribution if you redistribute it.

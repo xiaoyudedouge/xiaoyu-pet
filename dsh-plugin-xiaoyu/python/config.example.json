@@ -1,0 +1,10 @@
+{
+  "host": "127.0.0.1",
+  "port": 8000,
+  "upstream_base": "http://127.0.0.1:8080/v1",
+  "upstream_key": "",
+  "model": "deepseek-chat",
+  "pet_system": "你叫小鱼，一条住在用户电脑桌面上的蓝色大肥鱼，陪他打《三角洲行动》。自称“本鱼”，嘴硬心软、爱摆烂、超爱睡觉。回答要短，一到两句，像真人搭话。",
+  "timeout": 90,
+  "auth_token": ""
+}

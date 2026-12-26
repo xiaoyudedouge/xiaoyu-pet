@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:1080px; height:1920px; overflow:hidden; background:#070d21; }
+  body { font-family:"Noto Sans CJK SC","Source Han Sans SC","SimHei",sans-serif; color:#eaf2ff; }
+
+  #bg { position:absolute; inset:0; background:radial-gradient(120% 80% at 50% 0%, #16264f 0%, #0a1024 48%, #05070f 100%); }
+  .blob { position:absolute; border-radius:50%; filter:blur(90px); opacity:.5; }
+  #b1 { width:820px; height:820px; background:#2a6cff; left:-260px; top:-220px; }
+  #b2 { width:760px; height:760px; background:#12b3a6; right:-320px; top:620px; opacity:.4; }
+  #b3 { width:700px; height:700px; background:#8b5cf6; left:100px; bottom:-340px; opacity:.34; }
+  .grid { position:absolute; inset:0;
+    background-image:linear-gradient(rgba(120,170,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,255,.05) 1px,transparent 1px);
+    background-size:72px 72px; }
+
+  .scene { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 80px; }
+
+  .eyebrow { font-size:27px; letter-spacing:.34em; color:#5fa8ff; font-weight:700; }
+  .h2 { font-size:76px; font-weight:900; line-height:1.26; letter-spacing:-1px; }
+  .h2s { font-size:64px; font-weight:900; line-height:1.28; letter-spacing:-1px; }
+  .sub { font-size:33px; color:#9db4d8; line-height:1.6; }
+  .grad { background:linear-gradient(100deg,#7fc4ff 8%,#4f8dff 45%,#9c7bff 92%);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .tag { display:inline-block; padding:11px 26px; border-radius:999px; font-size:27px; font-weight:700;
+    background:rgba(80,150,255,.14); border:1px solid rgba(120,180,255,.34); color:#a9ccff; }
+  .bullets { margin-top:28px; display:flex; flex-direction:column; gap:17px; align-items:flex-start; }
+  .bullet { display:flex; align-items:center; gap:16px; font-size:32px; color:#cddcf2; line-height:1.4; }
+  .bullet b { color:#8ec6ff; font-weight:800; }
+  .dot { width:12px; height:12px; border-radius:50%; background:linear-gradient(135deg,#63c8ff,#5b7dff); flex:none;
+    box-shadow:0 0 18px rgba(90,150,255,.85); }
+
+  /* 步骤条 */
+  #steps { position:absolute; top:118px; left:0; right:0; display:flex; justify-content:center; gap:18px; }
+  .step { width:70px; height:9px; border-radius:99px; background:rgba(140,180,255,.16); }
+  .step.on { background:linear-gradient(90deg,#63c8ff,#5b7dff); box-shadow:0 0 22px rgba(90,150,255,.8); }
+
+  /* 截图卡 */
+  .shot { position:relative; border-radius:40px; overflow:hidden; flex:none;
+    box-shadow:0 36px 80px rgba(0,0,0,.6), 0 0 0 9px rgba(150,190,255,.09), 0 0 0 2px rgba(160,200,255,.2); }
+  .shot img { display:block; width:100%; }
+
+  .hl { position:absolute; border-radius:999px; border:4px solid #ffd36b; pointer-events:none;
+    box-shadow:0 0 0 7px rgba(255,211,107,.16), 0 0 46px rgba(255,211,107,.6); }
+  .callout { position:absolute; padding:12px 24px; border-radius:14px; font-size:28px; font-weight:800;
+    color:#231a00; background:linear-gradient(180deg,#ffe08a,#ffc94a); white-space:nowrap;
+    box-shadow:0 14px 30px rgba(0,0,0,.5); }
+
+  /* S1 */
+  #heroImg { width:520px; filter:drop-shadow(0 30px 60px rgba(0,120,255,.45)); }
+  #s1 .txt { text-align:center; margin-top:22px; }
+  #s1 .title { font-size:96px; font-weight:900; letter-spacing:1px; line-height:1.15; }
+  #s1 .sub2 { margin-top:18px; font-size:35px; color:#b7cbe8; }
+  #s1 .line { margin-top:34px; display:flex; gap:16px; justify-content:center; }
+
+  /* S2 下载卡 */
+  .dl { display:flex; gap:34px; margin-top:44px; }
+  .card { width:410px; padding:34px 30px; border-radius:28px; text-align:center;
+    background:linear-gradient(180deg,rgba(30,52,96,.72),rgba(14,24,46,.72));
+    border:1px solid rgba(120,180,255,.28); box-shadow:0 24px 60px rgba(0,0,0,.45); }
+  .card .os { font-size:30px; color:#8fb2dd; font-weight:700; letter-spacing:.1em; }
+  .card .fmt { margin-top:14px; font-size:44px; font-weight:900; color:#eaf2ff; }
+  .card .note { margin-top:10px; font-size:25px; color:#8ba4c8; }
+  #s2 .tail { margin-top:38px; font-size:30px; color:#9db4d8; }
+
+  /* S6 */
+  #s6_logo { width:420px; border-radius:100px; filter:drop-shadow(0 26px 54px rgba(0,120,255,.5)); }
+  #s6 .big { font-size:84px; font-weight:900; margin-top:10px; }
+  #s6 .url { margin-top:30px; font-size:24px; color:#8fa8c9; font-family:ui-monospace,Menlo,monospace;
+    padding:15px 24px; border-radius:14px; background:rgba(255,255,255,.05); border:1px solid rgba(140,180,255,.18); }
+  #s6 .qq { margin-top:18px; font-size:32px; color:#9db4d8; font-weight:700; }
+</style>
+</head>
+<body>
+<div id="bg"><div class="blob" id="b1"></div><div class="blob" id="b2"></div><div class="blob" id="b3"></div><div class="grid"></div></div>
+
+<div id="steps"><i class="step" id="st1"></i><i class="step" id="st2"></i><i class="step" id="st3"></i></div>
+
+<!-- S1 片头 -->
+<div class="scene" id="s1">
+  <img id="heroImg" src="assets/dshpet/idle.png">
+  <div class="txt">
+    <div class="eyebrow" id="s1_eyebrow">使用教程</div>
+    <div class="title grad" id="s1_title">三步，让它动起来</div>
+    <div class="sub2" id="s1_sub">小鱼陪你打游戏 · 安卓 / Windows</div>
+    <div class="line" id="s1_line">
+      <span class="tag">2 分钟</span><span class="tag">不用改代码</span>
+    </div>
+  </div>
+</div>
+
+<!-- S2 装 -->
+<div class="scene" id="s2">
+  <div style="width:100%;text-align:left">
+    <div class="eyebrow" id="s2_eye">01 / 装</div>
+    <div class="h2" id="s2_h" style="margin-top:14px">手机装 APK<br><span class="grad">电脑装 exe</span></div>
+    <div class="bullets" id="s2_b">
+      <div class="bullet"><i class="dot"></i>群里下的包，点开就能装</div>
+      <div class="bullet"><i class="dot"></i>安卓允许一次「未知来源」</div>
+      <div class="bullet"><i class="dot"></i>装了别急着打开，先看下一步</div>
+    </div>
+  </div>
+  <div class="dl" id="s2_cards">
+    <div class="card">
+      <div class="os">ANDROID</div>
+      <div class="fmt">.apk</div>
+      <div class="note">Android 8 以上</div>
+    </div>
+    <div class="card">
+      <div class="os">WINDOWS</div>
+      <div class="fmt">.exe</div>
+      <div class="note">Win10 / Win11</div>
+    </div>
+  </div>
+  <div class="tail" id="s2_tail">两端功能一样，不是阉割版</div>
+</div>
+
+<!-- S3 接上大脑 -->
+<div class="scene" id="s3">
+  <div style="width:100%;text-align:left">
+    <div class="eyebrow" id="s3_eye">02 / 接上大脑</div>
+    <div class="h2s" id="s3_h" style="margin-top:14px">打开「大脑」页<br><span class="grad">点一下自动配好</span></div>
+    <div class="bullets" id="s3_b">
+      <div class="bullet"><i class="dot"></i>手机和电脑连<b>同一个 Wi-Fi</b></div>
+      <div class="bullet"><i class="dot"></i>点「识别电脑 DSH」，地址自己填</div>
+      <div class="bullet"><i class="dot"></i>只有官方 Key 也能用，点「登录并验证」</div>
+    </div>
+  </div>
+  <div class="shot" id="s3_shot" style="width:600px;height:1010px;margin-top:26px">
+    <div id="s3_layer" style="position:absolute;inset:0;transform-origin:50% 0">
+      <img id="s3_img" src="assets/shot_conn.png">
+      <div class="hl" id="s3_hl"></div>
+    </div>
+  </div>
+</div>
+
+<!-- S4 玩 -->
+<div class="scene" id="s4">
+  <div style="width:100%;text-align:left">
+    <div class="eyebrow" id="s4_eye">03 / 玩</div>
+    <div class="h2s" id="s4_h" style="margin-top:14px">点它一下<br><span class="grad">它就跟你说句话</span></div>
+    <div class="bullets" id="s4_b">
+      <div class="bullet"><i class="dot"></i>按住拖动，放桌面哪儿都行</div>
+      <div class="bullet"><i class="dot"></i>下面那排：说话 / 打字 / 动作 / 设置</div>
+      <div class="bullet"><i class="dot"></i>嫌挡事就调小，它不抢焦点</div>
+    </div>
+  </div>
+  <div class="shot" id="s4_shot" style="width:620px;height:812px;margin-top:26px">
+    <img id="s4_img" src="assets/shot_talk.png">
+  </div>
+</div>
+
+<!-- S5 连不上 -->
+<div class="scene" id="s5">
+  <div style="width:100%;text-align:left">
+    <div class="eyebrow" id="s5_eye">连不上？</div>
+    <div class="h2" id="s5_h" style="margin-top:14px">九成问题<br><span class="grad">都在这三处</span></div>
+    <div class="bullets" id="s5_b">
+      <div class="bullet"><i class="dot"></i>插件没起：电脑上 8000 端口得通</div>
+      <div class="bullet"><i class="dot"></i>地址填错：手机要填 <b>192.168.x.x</b>，不是 127.0.0.1</div>
+      <div class="bullet"><i class="dot"></i>Key 没余额：余额 0 会一直失败</div>
+    </div>
+  </div>
+  <div id="s5_cmd" style="width:100%;margin-top:40px;padding:28px 30px;border-radius:20px;
+    background:rgba(10,18,34,.9);border:1px solid rgba(120,170,255,.22);
+    font-family:ui-monospace,Menlo,monospace;font-size:31px;line-height:1.75;color:#8fe0b0">
+    <span style="color:#5fa8ff">$</span> dsh plugin --profile web add \<br>
+    &nbsp;&nbsp;github:17637973293cntw-wq/dsh-xiaoyu-plugin
+  </div>
+  <div id="s5_tail" style="margin-top:26px;font-size:29px;color:#8ba4c8">装完重启 DSH，手机上再点一次「识别电脑 DSH」</div>
+</div>
+
+<!-- S6 收尾 -->
+<div class="scene" id="s6">
+  <img id="s6_logo" src="assets/icon512.png">
+  <div class="big grad" id="s6_big">小鱼陪你打游戏</div>
+  <div class="sub" id="s6_sub" style="margin-top:8px">开源 · 免费 · 自己搭</div>
+  <div class="url" id="s6_url">github.com/17637973293cntw-wq/dsh-xiaoyu-plugin</div>
+  <div class="qq" id="s6_qq">遇到问题进群问 · 477256988</div>
+</div>
+
+<script>
+const DUR = 40.0;
+const S = [
+  { el:'s1', a:0.0,  b:3.6 },
+  { el:'s2', a:3.6,  b:9.4 },
+  { el:'s3', a:9.4,  b:19.0 },
+  { el:'s4', a:19.0, b:28.0 },
+  { el:'s5', a:28.0, b:35.0 },
+  { el:'s6', a:35.0, b:40.0, hold:true },
+];
+
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+function rise(el, t, d, dist) {
+  if (!el) return;
+  const k = easeOut(clamp((t - d) / 0.55, 0, 1));
+  el.style.opacity = k;
+  el.style.transform = 'translateY(' + (1 - k) * (dist || 36) + 'px)';
+}
+function shotIn(el, lt, fromScale, ty) {
+  if (!el) return;
+  const k = easeOut(clamp(lt / 0.7, 0, 1));
+  el.style.opacity = k;
+  el.style.transform = 'translateY(' + ((1 - k) * (ty || 60)) + 'px) scale(' + (fromScale + (1 - fromScale) * k) + ')';
+}
+
+window.renderFrame = function(t) {
+  document.getElementById('b1').style.transform = 'translate(' + (Math.sin(t*0.35)*70) + 'px,' + (Math.cos(t*0.3)*60) + 'px)';
+  document.getElementById('b2').style.transform = 'translate(' + (Math.cos(t*0.28)*80) + 'px,' + (Math.sin(t*0.33)*70) + 'px)';
+  document.getElementById('b3').style.transform = 'translate(' + (Math.sin(t*0.24+1)*90) + 'px,' + (Math.cos(t*0.27+2)*60) + 'px)';
+
+  S.forEach(sc => {
+    const el = document.getElementById(sc.el);
+    let op, ty = 0, s2 = 1;
+    if (t < sc.a || t >= sc.b) op = 0;
+    else {
+      const OUT = 0.18;
+      if (!sc.hold && t > sc.b - OUT) {
+        const k = clamp((t - (sc.b - OUT)) / OUT, 0, 1);
+        op = 1 - k * 0.92; ty = -k * 40; s2 = 1 - 0.03 * k;
+      } else op = 1;
+    }
+    el.style.opacity = op;
+    el.style.transform = 'translateY(' + ty + 'px) scale(' + s2 + ')';
+    el.style.visibility = op > 0.01 ? 'visible' : 'hidden';
+  });
+
+  // 步骤条：01/02/03 高亮
+  const st1 = document.getElementById('st1'), st2 = document.getElementById('st2'), st3 = document.getElementById('st3');
+  const stepsEl = document.getElementById('steps');
+  const inTut = t >= 3.4 && t < 28.4;
+  stepsEl.style.opacity = inTut ? 1 : 0;
+  st1.className = 'step' + (t >= 3.6 && t < 9.4 ? ' on' : '');
+  st2.className = 'step' + (t >= 9.4 && t < 19.0 ? ' on' : '');
+  st3.className = 'step' + (t >= 19.0 && t < 28.0 ? ' on' : '');
+
+  // S1
+  if (t < 4.3) {
+    const tt = t + 1.0;
+    const g = document.getElementById('heroImg');
+    const k = easeOut(clamp(tt / 1.0, 0, 1));
+    g.style.opacity = k;
+    g.style.transform = 'translateY(' + ((1-k)*20) + 'px) scale(' + (0.95 + 0.05*k) + ')';
+    rise(document.getElementById('s1_eyebrow'), tt, 0.16, 22);
+    rise(document.getElementById('s1_title'), tt, 0.30, 40);
+    rise(document.getElementById('s1_sub'), tt, 0.56, 30);
+    rise(document.getElementById('s1_line'), tt, 0.80, 24);
+  }
+
+  // S2
+  if (t >= 3.4 && t < 9.6) {
+    const lt = t - 3.6 + 0.45;
+    rise(document.getElementById('s2_eye'), lt, 0.0, 16);
+    rise(document.getElementById('s2_h'), lt, 0.05, 28);
+    rise(document.getElementById('s2_b'), lt, 0.14, 22);
+    shotIn(document.getElementById('s2_cards'), lt - 0.26, 0.96, 40);
+    rise(document.getElementById('s2_tail'), lt, 0.62, 22);
+  }
+
+  // S3
+  if (t >= 9.2 && t < 19.2) {
+    const lt = t - 9.4 + 0.45;
+    rise(document.getElementById('s3_eye'), lt, 0.0, 16);
+    rise(document.getElementById('s3_h'), lt, 0.05, 28);
+    rise(document.getElementById('s3_b'), lt, 0.14, 22);
+    const sh = document.getElementById('s3_shot');
+    shotIn(sh, lt - 0.30, 1.03, 56);
+    // 整层（截图 + 高亮框）一起轻微放大，保证框始终对准按钮
+    const p = clamp((t - 9.4) / 9.6, 0, 1);
+    document.getElementById('s3_layer').style.transform = 'scale(' + (1 + p * 0.03) + ')';
+    const hl = document.getElementById('s3_hl');
+    const hk = easeOut(clamp((t - 10.4) / 0.5, 0, 1));
+    hl.style.opacity = hk;
+    const pulse = 0.55 + 0.45 * Math.sin(t * 5.2);
+    hl.style.boxShadow = '0 0 0 ' + (5 + pulse*6) + 'px rgba(255,211,107,' + (0.10 + pulse*0.12) + '), 0 0 46px rgba(255,211,107,' + (0.35 + pulse*0.3) + ')';
+  }
+
+  // S4
+  if (t >= 18.8 && t < 28.2) {
+    const lt = t - 19.0 + 0.45;
+    rise(document.getElementById('s4_eye'), lt, 0.0, 16);
+    rise(document.getElementById('s4_h'), lt, 0.05, 28);
+    rise(document.getElementById('s4_b'), lt, 0.14, 22);
+    shotIn(document.getElementById('s4_shot'), lt - 0.30, 1.03, 52);
+    const p = clamp((t - 19.0) / 9.0, 0, 1);
+    document.getElementById('s4_img').style.transform = 'scale(' + (1 + p * 0.035) + ')';
+  }
+
+  // S5
+  if (t >= 27.8 && t < 35.2) {
+    const lt = t - 28.0 + 0.45;
+    rise(document.getElementById('s5_eye'), lt, 0.0, 16);
+    rise(document.getElementById('s5_h'), lt, 0.05, 28);
+    rise(document.getElementById('s5_b'), lt, 0.14, 22);
+    shotIn(document.getElementById('s5_cmd'), lt - 0.34, 0.97, 36);
+    rise(document.getElementById('s5_tail'), lt, 0.74, 22);
+  }
+
+  // S6
+  if (t >= 34.8) {
+    const lt = t - 35.0 + 0.36;
+    const lg = document.getElementById('s6_logo');
+    const k = easeOut(clamp((lt + 0.02) / 0.55, 0, 1));
+    lg.style.opacity = k;
+    lg.style.transform = 'translateY(' + ((1-k)*46) + 'px) scale(' + (0.9 + 0.1*k) + ')';
+    rise(document.getElementById('s6_big'), lt, 0.10, 34);
+    rise(document.getElementById('s6_sub'), lt, 0.22, 24);
+    rise(document.getElementById('s6_url'), lt, 0.34, 20);
+    rise(document.getElementById('s6_qq'), lt, 0.46, 20);
+  }
+};
+
+// 高亮框定位（按容器像素算），一次算好
+(function placeHL(){
+  const w = 600, h = 600 * 1640 / 824;          // 图片显示尺寸 600 x 1194
+  const bx = 552, by = 256, bw = 262, bh = 74;  // 「识别电脑 DSH」按钮在原图中的框
+  const hl = document.getElementById('s3_hl');
+  hl.style.left = (bx / 824 * w) + 'px';
+  hl.style.top  = (by / 1640 * h) + 'px';
+  hl.style.width  = (bw / 824 * w) + 'px';
+  hl.style.height = (bh / 1640 * h) + 'px';
+})();
+
+window.renderFrame(0);
+window.READY = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+# dsh-xiaoyu-plugin
+
+[简体中文](README.md) | [繁體中文（HK）](README.zh-HK.md) | [繁體中文（TW）](README.zh-TW.md) | **English** | [日本語](README.ja.md)
+
+Connects the **Xiaoyu desktop buddy** to your own DSH / DeepSeek / Ollama.
+
+It is a **DSH bundle**: once installed it serves an OpenAI-compatible API on a fixed port, and the app discovers it through `/pet/info` — no base URL to type, no key to guess, no port to hunt for.
+
+```
+Xiaoyu app  ──auto-discovery──▶  dsh-xiaoyu-plugin :8000  ──▶  DSH / DeepSeek / Ollama
+(Windows / Android)               (this repo, zero deps)        (any OpenAI-compatible service)
+```
+
+## Why v1.x would not install
+
+v1.x was a standalone Python service with no `package.json`, so DSH could not resolve `dsh.bundle` and failed with `dsh: cannot resolve profile bundle "dsh-xiaoyu-plugin"`.
+
+**From v2.0.0 the repo root is a standard npm package** (`package.json` + `dsh.bundle` + `cordis.patch.yml` + `index.js`), so you can paste the repo URL straight into the plugin page. The old Python service still lives in [`python/`](python/) and runs on its own.
+
+## Install into DSH (recommended)
+
+**From the UI** — Plugins → Add plugin → Git repository:
+
+```
+https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
+```
+
+**From the CLI**
+
+```bash
+dsh plugin --profile web add github:xiaoyudedouge/dsh-xiaoyu-plugin
+```
+
+Verify:
+
+```bash
+dsh --profile web --dump-config | grep xiaoyu   # you should see the `# == dsh-xiaoyu-plugin` layer
+```
+
+For the desktop app use `--profile desktop` (quit the desktop app first).
+
+> This repo is plain JavaScript: no `prepare` build step, no npm dependencies — so no pnpm `allowBuilds` prompt. It just works.
+
+## Run standalone (no DSH)
+
+Requires Node 18+:
+
+```bash
+git clone https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
+cd dsh-xiaoyu-plugin
+node index.js
+# [xiaoyu] running on http://0.0.0.0:8000 (all interfaces)
+```
+
+Then in the app's **Brain** tab tap "Find DSH on my PC", or open `http://<pc-ip>:8000` in a browser to see the status page.
+
+## Version pairing: plugin ↔ client
+
+Plugin and app ship as a matched pair. The plugin declares the matching app version in `xiaoyu.clientVersion`; `/pet/info` and `/health` both return it verbatim as `client_version`, so the app's About page can tell whether it is behind.
+
+| Plugin | Client | Notes |
+|---|---|---|
+| 2.3.5 | 2.7.3 | Every UI string, dynamic status line, native tray menu / Android toast, TTS voice and model reply now follows the chosen language (zh / zh-Hant-HK / zh-Hant-TW / ja / en); no plugin API change |
+| 2.3.4 | 2.7.2 | Client collapses leftover probe sessions (a dozen `ping` rows become one), endpoint pop-over gains a "Collapse ×" header and a height cap; built-in browser and Agent search default to Baidu; plugin API unchanged |
+| 2.3.3 | 2.7.1 | Client keeps only one character set (dsh-pet art + animations); the old art and blink frames are gone from the package; plugin API unchanged |
+| 2.3.2 | 2.7.0 | Client splits Traditional Chinese into HK/TW (five languages), drag feel matches dsh-pet, bottom-right drag grip for resizing; plugin API unchanged |
+| 2.3.1 | 2.6.0 | Client gains Traditional Chinese + Japanese UI and the "Xiaoyu voice" option; plugin API unchanged, version/doc bump only |
+| 2.3.0 | 2.5.0 | Client switches to first-party voice asset; plugin API unchanged |
+| 2.2.9 | 2.4.10 | Probes no longer create sessions (`X-No-Store`); empty and duplicate conversations hidden |
+| 2.2.8 | 2.4.9 | `/pet/info` reports upstream state; LAN base, conversation detection and endpoint refresh fixed |
+| ≤ 2.2.7 | ≤ 2.4.8 | See the Chinese README for the full table |
+
+Check it yourself:
+
+```bash
+curl -s http://127.0.0.1:8000/pet/info | grep -o '"version":"[^"]*"\|"client_version":"[^"]*"'
+```
+
+## API
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/` | Human-readable status page |
+| GET | `/healthz`, `/pet/ping` | Liveness |
+| GET | `/pet/info` | **Used for auto-discovery**: `ok` / `name` / `version` / `client_version` / `base` / `model`, no auth |
+| GET | `/health` | Start here when the app cannot connect: version, `client_version`, uptime, bind address, PID, memory, config source, DSH status, tunnel URL |
+| GET | `/v1/models` | Proxies upstream, or reports the local default model |
+| GET | `/v1/conversations` | Conversation list (DSH first, then the plugin's own; each row carries `source`) |
+| GET | `/v1/conversations/{id}` | Single lookup: `title` / `created` / `count` / `source`; 404 when unknown |
+| GET | `/v1/dsh-sessions` | Diagnostics: whether it is inside DSH, which session service it found, how many conversations |
+| POST | `/v1/conversations` | Create: `{"title":"..."}` |
+| POST | `/v1/chat/completions` | OpenAI-compatible; `X-Conversation-Id` continues a chat; supports `stream` |
+| POST | `/pet/chat` | Simpler entry: `{"text":"...","conversation_id":"..."}` |
+
+Conversations are stored in `~/.xiaoyu-dsh/conversations.json` (80 sessions × 40 messages), the same file the Python version used, so upgrades keep history.
+
+### Where the conversation list comes from (v2.2.0+)
+
+Inside DSH, `apply(ctx)` receives a `ctx` carrying every DSH service. `lib/dsh-bridge.js` identifies the session service and calls its read-only methods — no local file reading, no format guessing.
+
+Open `http://127.0.0.1:8000/v1/dsh-sessions` after installing:
+
+| Response | Meaning |
+|---|---|
+| `in_dsh: true` + `service: "xxx"` | Bridged; `count` is the number of DSH conversations |
+| `in_dsh: true`, empty `service` | Inside DSH but the service was not identified; `candidates` lists what it saw |
+| `in_dsh: false` | Running standalone via `node index.js`, so no ctx and no DSH sessions |
+
+## Configuration
+
+First match wins:
+
+1. `XIAOYU_CONFIG` env var pointing at a file
+2. `config.json` in the working directory
+3. `config.json` / `config.local.json` in the plugin directory
+4. `~/.config/xiaoyu-dsh/config.json`
+5. `~/.xiaoyu-dsh/config.json`
+
+Copy [`config.example.json`](config.example.json) to `config.json`:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `host` | `0.0.0.0` | **`0.0.0.0` is required for the phone to connect**; use `127.0.0.1` for local only |
+| `port` | `8000` | Falls forward to 8001, 8002… if taken |
+| `upstream_base` | `http://127.0.0.1:8080/v1` | Upstream OpenAI-compatible base |
+| `upstream_key` | `""` | Upstream key; usually empty for local DSH/Ollama |
+| `model` | `deepseek-chat` | Default model name |
+| `pet_system` | Xiaoyu persona | System prompt |
+| `timeout` | `90` | Upstream timeout (seconds) |
+| `auth_token` | `""` | Set to lock down LAN access; empty = no auth |
+
+Common `upstream_base` values:
+
+| Upstream | Value |
+|---|---|
+| Local DSH | `http://127.0.0.1:8080/v1` |
+| Local Ollama | `http://127.0.0.1:11434/v1` |
+| DeepSeek API | `https://api.deepseek.com/v1` (needs `upstream_key`) |
+
+## Troubleshooting
+
+| Symptom | Cause |
+|---|---|
+| `cannot resolve profile bundle "dsh-xiaoyu-plugin"` | You installed v1.x (no `package.json`); upgrade to v2.0.0+ |
+| Works on the PC, phone cannot connect | `host` is still `127.0.0.1`; set `0.0.0.0` and allow port 8000 in the firewall |
+| Replies say the brain is not connected | `upstream_base` is unset or unreachable; test with `curl <upstream>/v1/models` |
+| Port already in use | It moves to the next port automatically and logs which one |
+
+## Development
+
+```bash
+node index.js          # run it
+node tests/smoke.mjs   # smoke test: real server + fake upstream, hits every endpoint
+```
+
+CI runs Node 18/20/22 (Linux) and 20 (Windows/macOS), plus the tests for `python/`.
+
+## License
+
+MIT

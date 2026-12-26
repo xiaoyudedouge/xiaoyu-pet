@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: 测试（Node 版）
+        run: node tests/smoke.mjs
+
+      - name: 打 zip（不含 .git / 缓存 / 私有配置）
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          OUT="dsh-xiaoyu-plugin-${VERSION}.zip"
+          zip -r "$OUT" . \
+            -x ".git/*" "*/.git/*" "**/__pycache__/*" "*.pyc" \
+               "node_modules/*" "config.json" "conversations.json" \
+               "dist/*" "*.zip" ".venv/*"
+          unzip -l "$OUT"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.OUT }}
+          generate_release_notes: true
