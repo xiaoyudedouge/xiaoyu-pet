@@ -233,6 +233,16 @@
           <div class="switch"><span>点穿模式（小鱼不接收触摸，屏幕随便点）</span><div class="sw" id="swThrough"></div></div>
           <div class="hint">开了点穿，桌宠就只负责看：不能捏、不能拖，但绝不会挡住你点别的 App。想捏回来就关掉它。</div>
         </div>
+        <div class="sec" id="festBox">
+          <label>节日限定界面</label>
+          <div class="switch"><span>到节日自动换配色（只换底色、角落装饰和雪，界面不动）</span><div class="sw on"></div></div>
+          <div class="now" id="festNow">正在识别最近的节日…</div>
+          <div class="row">
+            <button class="btn ghost" id="festCal">读手机日历</button>
+            <button class="btn ghost" id="festRe">重新识别</button>
+          </div>
+          <div class="hint">日期优先读手机日历里的节日事件（记事里写过「春节」「中秋」就行），读不到就按内置农历表算。春节、端午、中秋、七夕这些是农历，本地算也不会错。</div>
+        </div>
         <div class="sec" style="margin-top:14px"><label>点一下试试</label>
           <div class="pills">
             <div class="pill" data-act="walk">走两步</div>
@@ -273,7 +283,7 @@
       <div class="pane hidden" data-pane="about">
         <div class="sec">
           <p style="font-size:13px;line-height:1.75;color:#3a4a68">
-          <b>小鱼陪你打游戏</b> v2.7.9<br>
+          <b>小鱼陪你打游戏</b> v2.7.10<br>
           形象与全部动作动画来自开源桌宠 dsh-pet（原作者 PC2005-cloud），共 115 段透明动画。<br><br>
           · 双端同一份界面：Windows / 安卓（含安卓悬浮窗）<br>
           · 界面五语：简体中文 / 繁體中文（HK）/ 繁體中文（TW）/ English / 日本語<br>
@@ -388,6 +398,11 @@
 <script src="js/voice.js"></script>
 <script src="js/live.js"></script>
 <script src="js/gesture.js"></script>
+<script src="js/lunar-data.js"></script>
+<script src="js/lunar.js"></script>
+<script src="js/gravity.js"></script>
+<script src="js/snow.js"></script>
+<script src="js/festival.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

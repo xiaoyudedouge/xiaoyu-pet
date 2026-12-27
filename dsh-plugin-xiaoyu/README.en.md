@@ -62,6 +62,7 @@ Plugin and app ship as a matched pair. The plugin declares the matching app vers
 |---|---|---|
 | 2.3.10 | 2.7.8 | See CHANGELOG — 2.3.10 (swipe between tabs, pull to refresh, drag the pet anywhere) |
 | 2.3.11 | 2.7.9 | See CHANGELOG — 2.3.11 (rebuilt swipe transition, corrected direction, Chinese pull-to-refresh label, streaming fallback no longer yields a null bubble) |
+| 2.3.12 | 2.7.10 | See CHANGELOG — 2.3.12 (no API change; client fixed the `body` init error and the mangled `/api/chat` path, and adds festival looks, lunar festival dates, phone-calendar reading and tilt sensing) |
 | 2.3.9 | 2.7.7 | See CHANGELOG — 2.3.9 (fixed the "Collapse ×" on the conversation picker; macOS and iOS builds dropped) |
 | 2.3.8 | 2.7.6 | Client gains macOS and iOS builds; plugin API unchanged |
 | 2.3.7 | 2.7.5 | Client fixes vertical-only drag, ghost image and leftover Simplified text in Traditional UI; plugin API unchanged |

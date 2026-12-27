@@ -277,6 +277,56 @@ public class Bridge {
         }).start();
     }
 
+    /* ---------------- 手机日历（异步，回到 JS） ---------------- */
+    /** 读未来 40 天 + 过去 25 天的日历事件标题，够认节日了；没权限就顺手申请一次 */
+    @JavascriptInterface
+    public void calendarAsync(final String id) {
+        final android.app.Activity act = MainActivity.get();
+        if (act == null) {
+            js("window.__nativeCalendarResult(" + JSONObject.quote(id) + "," + JSONObject.quote("{\"ok\":false,\"need\":false,\"events\":[]}") + ");");
+            return;
+        }
+        boolean granted = act.checkSelfPermission(android.Manifest.permission.READ_CALENDAR)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (!granted) {
+            act.runOnUiThread(() -> act.requestPermissions(
+                    new String[]{android.Manifest.permission.READ_CALENDAR}, MainActivity.REQ_CALENDAR));
+            js("window.__nativeCalendarResult(" + JSONObject.quote(id) + "," + JSONObject.quote("{\"ok\":false,\"need\":true,\"events\":[]}") + ");");
+            return;
+        }
+        new Thread(() -> {
+            org.json.JSONArray arr = new org.json.JSONArray();
+            long now = System.currentTimeMillis();
+            long from = now - 25L * 86400000L, to = now + 40L * 86400000L;
+            android.database.Cursor c = null;
+            try {
+                c = act.getContentResolver().query(
+                        android.provider.CalendarContract.Events.CONTENT_URI,
+                        new String[]{"TITLE", "DTSTART", "ALL_DAY", "CALENDAR_DISPLAY_NAME"},
+                        "DTSTART >= ? AND DTSTART <= ?", new String[]{String.valueOf(from), String.valueOf(to)},
+                        "DTSTART ASC");
+                if (c != null) {
+                    while (c.moveToNext() && arr.length() < 400) {
+                        org.json.JSONObject o = new org.json.JSONObject();
+                        o.put("title", c.getString(0) == null ? "" : c.getString(0));
+                        o.put("start", c.getLong(1));
+                        o.put("allDay", c.getInt(2) == 1);
+                        o.put("cal", c.getString(3) == null ? "" : c.getString(3));
+                        arr.put(o);
+                    }
+                }
+            } catch (Throwable t) {
+                js("window.__nativeCalendarResult(" + JSONObject.quote(id) + "," + JSONObject.quote(
+                        "{\"ok\":false,\"need\":false,\"events\":[],\"error\":" + JSONObject.quote(String.valueOf(t.getMessage())) + "}") + ");");
+                return;
+            } finally {
+                if (c != null) try { c.close(); } catch (Throwable t) {}
+            }
+            String out = "{\"ok\":true,\"need\":false,\"events\":" + arr.toString() + "}";
+            js("window.__nativeCalendarResult(" + JSONObject.quote(id) + "," + JSONObject.quote(out) + ");");
+        }).start();
+    }
+
     @JavascriptInterface
     public void transcribeAsync(final String base, final String key, final String model,
                                 final String b64, final String id) {

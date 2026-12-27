@@ -1,0 +1,213 @@
+/* 节日限定界面：一张表管所有节日，换的只有底色、角落装饰和要不要下雪，界面结构一点不动。
+   日期来源两路：
+   1) 手机日历（安卓 CalendarContract，按事件标题里有没有节日名认），准，也能吃到调休；
+   2) 本地农历表（lunar.js），桌面端、没装日历、没给权限都用这条兜底。 */
+(function () {
+  const LUNAR = window.XY_LUNAR;
+
+  /* 每个节日只配三样：色调（三个 RGB 串，喂给 #bg 的三个光斑）、装饰字、下不下雪 */
+  const FESTIVALS = [
+    { id: 'newyear',   name: '元旦',   solar: [1, 1],    tone: ['255,206,92', '255,132,120', '122,196,255'], deco: '🎉', snow: true },
+    { id: 'spring',    name: '春节',   lunar: [1, 1],    tone: ['255,120,96', '255,190,100', '255,96,140'],  deco: '🧧', snow: true },
+    { id: 'lantern',   name: '元宵',   lunar: [1, 15],   tone: ['255,170,90', '255,120,120', '255,220,140'], deco: '🏮', snow: true },
+    { id: 'valentine', name: '情人节', solar: [2, 14],   tone: ['255,150,180', '255,110,150', '200,150,255'], deco: '💗' },
+    { id: 'qingming',  name: '清明',   solar: [4, 4],    tone: ['150,200,170', '130,180,160', '170,210,190'], deco: '🌿' },
+    { id: 'labour',    name: '劳动节', solar: [5, 1],    tone: ['255,170,90', '255,140,110', '255,210,120'], deco: '🔧' },
+    { id: 'dragon',    name: '端午',   lunar: [5, 5],    tone: ['120,200,150', '110,170,210', '150,220,170'], deco: '🎏' },
+    { id: 'child',     name: '儿童节', solar: [6, 1],    tone: ['255,190,100', '255,140,170', '130,210,255'], deco: '🎈' },
+    { id: 'qixi',      name: '七夕',   lunar: [7, 7],    tone: ['190,160,255', '255,150,200', '150,170,255'], deco: '🪡' },
+    { id: 'midautumn', name: '中秋',   lunar: [8, 15],   tone: ['255,200,110', '255,160,90', '160,180,255'], deco: '🥮' },
+    { id: 'national',  name: '国庆',   solar: [10, 1],   tone: ['255,110,110', '255,180,90', '255,130,130'], deco: '🎆' },
+    { id: 'halloween', name: '万圣夜', solar: [10, 31],  tone: ['255,160,60', '170,120,240', '255,120,60'],  deco: '🎃' },
+    { id: 'christmas', name: '圣诞',   solar: [12, 25],  tone: ['120,220,160', '255,120,120', '150,210,255'], deco: '🎄', snow: true }
+  ];
+
+  const LEAD = 3;      // 提前几天换装，免得节日一闪就过
+  const KEEP = 1;      // 过完还留一天
+
+  const deco = document.createElement('div');
+  deco.id = 'festDeco';
+
+  let cal = null;          // { [festId]: Date } 手机日历里认出来的
+  let cur = null, curDate = null, curFrom = '';
+
+  const t = key => (window.I18N && I18N.t) ? I18N.t(key) : key;
+  const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const diff = (a, b) => Math.round((a - b) / 86400000);
+  const dayEq = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+  /* 这个节日离 from 最近的那一次落在哪天（公历 / 农历 / 日历三路候选，取最近的） */
+  function nearest(f, from) {
+    const cands = [];
+    const y = from.getFullYear();
+    if (f.solar) {
+      for (const yy of [y - 1, y, y + 1]) cands.push(new Date(yy, f.solar[0] - 1, f.solar[1]));
+    } else if (f.lunar && LUNAR) {
+      const l = LUNAR.solarToLunar(y, from.getMonth() + 1, from.getDate());
+      const ly = l ? l.year : y;
+      for (const yy of [ly - 1, ly, ly + 1]) {
+        const d = LUNAR.lunarToSolar(yy, f.lunar[0], f.lunar[1], 0);
+        if (d) cands.push(d);
+      }
+    }
+    if (cal && cal[f.id]) cands.push(cal[f.id]);
+    if (!cands.length) return null;
+    let best = cands[0];
+    for (const c of cands) if (Math.abs(c - from) < Math.abs(best - from)) best = c;
+    return best;
+  }
+
+  function pick(from) {
+    let best = null;
+    for (const f of FESTIVALS) {
+      const d = nearest(f, from);
+      if (!d) continue;
+      const gap = diff(d, from);
+      if (gap < -KEEP || gap > LEAD) continue;
+      if (!best || Math.abs(gap) < Math.abs(diff(best.date, from))) best = { f: f, date: d };
+    }
+    return best;
+  }
+
+  function apply(fest, date, src) {
+    cur = fest; curDate = date || null; curFrom = src || '';
+    document.body.dataset.fest = fest ? fest.id : '';
+    const root = document.documentElement;
+    if (fest) {
+      root.style.setProperty('--f1', fest.tone[0]);
+      root.style.setProperty('--f2', fest.tone[1]);
+      root.style.setProperty('--f3', fest.tone[2]);
+    } else {
+      ['--f1', '--f2', '--f3'].forEach(k => root.style.removeProperty(k));
+    }
+    deco.textContent = fest ? fest.deco : '';
+    deco.classList.toggle('on', !!fest);
+    const quiet = !!(window.CFG && (window.CFG.perf || window.CFG.lowfx));
+    if (window.XY_SNOW) window.XY_SNOW.set(!!(fest && fest.snow) && !quiet);
+    renderBox();
+  }
+
+  /* ---------- 设置区（动作页底部一块，不新开 tab） ---------- */
+  let box = null;
+  const fmtDate = d => d ? t('{0}月{1}日').replace('{0}', d.getMonth() + 1).replace('{1}', d.getDate()) : '';
+
+  function renderBox() {
+    if (!box) return;
+    const on = !window.CFG || window.CFG.festOn !== false;
+    const sw = box.querySelector('.sw');
+    if (sw) sw.classList.toggle('on', on);
+    const txt = box.querySelector('#festNow');
+    if (!txt) return;
+    if (!on) { txt.textContent = t('节日皮肤已关掉，界面用默认配色。'); return; }
+    if (!cur) { txt.textContent = t('这几天没有节日，界面用默认配色。'); return; }
+    const days = diff(curDate, today());
+    const when = days > 0 ? t('还有 {0} 天').replace('{0}', days)
+      : days < 0 ? t('刚过 {0} 天').replace('{0}', -days) : t('就是今天');
+    txt.textContent = t('{0} · {1}（{2}）· {3}')
+      .replace('{0}', t(cur.name)).replace('{1}', fmtDate(curDate)).replace('{2}', when)
+      .replace('{3}', curFrom === 'calendar' ? t('日期取自手机日历') : t('日期按农历表推算'));
+  }
+
+  function mountBox() {
+    box = document.getElementById('festBox');
+    if (!box) return;
+    const sw = box.querySelector('.sw');
+    if (sw) sw.addEventListener('click', () => {
+      const cfg = window.CFG || {};
+      cfg.festOn = !(cfg.festOn !== false);
+      try { window.CONFIG.save(); } catch (e) {}
+      if (cfg.festOn) refresh(); else apply(null);
+    });
+    const btnCal = box.querySelector('#festCal');
+    if (btnCal) {
+      if (!(window.Bridge && Bridge.platform === 'android')) btnCal.style.display = 'none';
+      else btnCal.addEventListener('click', () => readCalendar(true));
+    }
+    const btnRe = box.querySelector('#festRe');
+    if (btnRe) btnRe.addEventListener('click', () => refresh(true));
+  }
+
+  /* ---------- 读手机日历 ---------- */
+  async function readCalendar(loud) {
+    const B = window.Bridge;
+    if (!B || B.platform !== 'android' || typeof B.calendarAsync !== 'function') {
+      if (loud && window.Pet) Pet.say(t('这个端读不了手机日历，我按农历表自己算。'));
+      return;
+    }
+    let json = null;
+    try { json = await B.calendarAsync(); } catch (e) {}
+    const got = parseCalendar(json);
+    const n = Object.keys(got).length;
+    if (n) {
+      cal = got;
+      if (loud && window.Pet) Pet.say(t('日历里认出了 {0} 个节日，按你的日历换装。').replace('{0}', n));
+    } else {
+      cal = null;
+      if (loud && window.Pet) Pet.say(t('日历里没翻到节日，或者没给读取权限——我按农历表算。'));
+    }
+    refresh();
+  }
+
+  /* 事件标题里出现节日名就算——比猜日期靠谱，尤其农历和调休 */
+  function parseCalendar(json) {
+    const out = {};
+    let arr = [];
+    try { arr = typeof json === 'string' ? JSON.parse(json) : (json || []); } catch (e) { return out; }
+    if (arr && !Array.isArray(arr) && Array.isArray(arr.events)) arr = arr.events;
+    if (!Array.isArray(arr)) return out;
+    const now = Date.now();
+    const names = {};
+    FESTIVALS.forEach(f => { names[f.name] = f.id; });
+    const alias = { '除夕': 'spring', '小年': 'spring', '正月十五': 'lantern', '八月十五': 'midautumn', '五月五': 'dragon', '新年': 'newyear', '平安夜': 'christmas' };
+    for (const it of arr) {
+      const title = String((it && (it.title || it.t)) || '');
+      if (!title) continue;
+      let id = null;
+      for (const n in names) if (title.indexOf(n) >= 0) { id = names[n]; break; }
+      if (!id) for (const a in alias) if (title.indexOf(a) >= 0) { id = alias[a]; break; }
+      if (!id) continue;
+      const ts = Number(it.start || it.s || 0);
+      if (!ts || ts < now - 45 * 86400000 || ts > now + 400 * 86400000) continue;
+      const d = new Date(ts);
+      const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      if (!out[id] || Math.abs(day - now) < Math.abs(out[id] - now)) out[id] = day;
+    }
+    return out;
+  }
+
+  /* ---------- 对外 ---------- */
+  function refresh() {
+    const cfg = window.CFG || {};
+    if (cfg.festOn === false) { apply(null); return null; }
+    const from = today();
+    const hit = pick(from);
+    if (!hit) { apply(null); return null; }
+    const fromCal = !!(cal && cal[hit.f.id] && dayEq(cal[hit.f.id], hit.date));
+    apply(hit.f, hit.date, fromCal ? 'calendar' : 'lunar');
+    return cur;
+  }
+
+  const Fest = {
+    list: FESTIVALS,
+    current: () => (cur ? { id: cur.id, name: cur.name, date: curDate, source: curFrom } : null),
+    refresh: refresh,
+    readCalendar: readCalendar,
+    parseCalendar: parseCalendar,
+    cal: () => cal,
+    /** 灌一份日历结果（{festId: Date}），主要给测试和手动注入用 */
+    setCal(obj) { cal = (obj && typeof obj === 'object') ? obj : null; refresh(); return cal; },
+    nearest: nearest,
+    pick: pick,
+
+    init() {
+      document.body.appendChild(deco);
+      mountBox();
+      refresh();
+      readCalendar(false);
+      setInterval(() => { if (!document.hidden) refresh(); }, 10 * 60 * 1000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    }
+  };
+
+  window.XY_FEST = Fest;
+})();

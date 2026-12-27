@@ -1316,5 +1316,16 @@
     });
   }
 
-  window.XY = { ask, openPanel };
+  // 重力感应 + 节日皮肤：雪要跟着倾斜走，所以先起重力再起节日
+  try { if (window.XY_GRAVITY) XY_GRAVITY.bind(); } catch (e) {}
+  try { if (window.XY_FEST) XY_FEST.init(); } catch (e) {}
+
+  // 流畅模式 / 轻特效切换时同步关雪，省电
+  const syncSnow = () => {
+    const quiet = !!(window.CFG && (window.CFG.perf || window.CFG.lowfx));
+    if (window.XY_SNOW) { if (quiet) XY_SNOW.set(false); else if (window.XY_FEST) XY_FEST.refresh(); }
+  };
+  try { syncSnow(); } catch (e) {}
+
+  window.XY = { ask, openPanel, syncSnow };
 })();

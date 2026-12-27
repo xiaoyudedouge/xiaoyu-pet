@@ -86,6 +86,16 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 ## Changelog
 
 
+
+### 2.7.10 (plugin 2.3.12)
+- Fixed `Cannot access 'body' before initialization`: the response-parsing variable shadowed the request body, so every chat failed before it was sent
+- Fixed candidate paths: with a `/v1` base the client no longer builds `.../v1/api/chat` (a guaranteed 404); `/api/chat` now uses the origin
+- 404 candidates in the connection test now read "no endpoint here, ignore it"
+- Festival look: 13 festivals in one table — only the three background glows, one corner ornament and the snow change; the layout never moves. It switches in 3 days early and lingers 1 day
+- Lunar festivals are no longer hard-coded to solar dates: a built-in 1900–2098 lunar table computes Spring Festival, Lantern, Dragon Boat, Qixi and Mid-Autumn on the fly (2027 New Year's Day = Feb 6, Intl/ICU not used)
+- Phone calendar on Android: `READ_CALENDAR` is requested, festivals are recognised from event titles ("Spring Festival", "Mid-Autumn", plus aliases like "New Year's Eve" or "Christmas Eve"); if nothing is found or permission is denied the local table takes over
+- Tilt sensing: tilt the phone and the snow drifts downhill while the pet slides a few pixels; axes are corrected by `screen.orientation.angle`, with dead zone, low-pass and clamping so a small wobble won't send everything flying
+
 ### 2.7.9 (plugin 2.3.11)
 - Rebuilt the tab swipe transition: the current page follows your finger 1:1 and the neighbour slides in from the other side; release past the threshold and it glides through, otherwise it springs back (260 ms, fast-out slow-in)
 - Fixed swipe direction: swipe left goes to the next tab, swipe right goes back; first/last tab only rubber-bands 14% instead of hard-cutting

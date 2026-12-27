@@ -17,12 +17,17 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
+    /** 日历权限的 request code，别和麦克风(11)、通知(12) 撞 */
+    public static final int REQ_CALENDAR = 13;
+    private static MainActivity CUR = null;
+    public static MainActivity get() { return CUR; }
     private WebView web;
     private Bridge bridge;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        CUR = this;
 
         web = new WebView(this);
         web.setBackgroundColor(0xFF0D1830);   // 不透明兜底：WebView 恢复慢时也不会黑一下
@@ -121,6 +126,9 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, perms, res);
         if (code == 11 && res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) {
             web.evaluateJavascript("window.__nativeEvent('log','麦克风已授权')", null);
+        } else if (code == REQ_CALENDAR) {
+            boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+            web.evaluateJavascript("window.__nativeEvent('calendarPerm','" + ok + "')", null);
         }
     }
 
@@ -186,6 +194,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (CUR == this) CUR = null;
         try { if (web != null) web.destroy(); } catch (Throwable t) {}
         super.onDestroy();
     }

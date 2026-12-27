@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.xiaoyu.gamepet"
-    android:versionCode="49"
-    android:versionName="2.7.9">
+    android:versionCode="50"
+    android:versionName="2.7.10">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+    <!-- 重力感应：没有加速度计的手机也能装，雪只是不跟着偏 -->
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -14,6 +16,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application

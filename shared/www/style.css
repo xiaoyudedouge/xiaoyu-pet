@@ -206,11 +206,11 @@ body.perf{ --g-blur: 8px; --g-sat: 130%; }
 body.app #bg{ display:block; }
 #bg .blob{ position:absolute; width:78vmax; height:78vmax; border-radius:50%;
   will-change:transform; transform:translate3d(0,0,0); }
-#bg .b1{ left:-28vmax; top:-30vmax; background:radial-gradient(circle at 50% 50%, rgba(86,150,255,.95), rgba(86,150,255,0) 62%);
+#bg .b1{ left:-28vmax; top:-30vmax; background:radial-gradient(circle at 50% 50%, rgba(var(--f1),.95), rgba(var(--f1),0) 62%);
   animation:drift1 22s ease-in-out infinite alternate; }
-#bg .b2{ right:-30vmax; top:6vmax; background:radial-gradient(circle at 50% 50%, rgba(126,110,255,.85), rgba(126,110,255,0) 60%);
+#bg .b2{ right:-30vmax; top:6vmax; background:radial-gradient(circle at 50% 50%, rgba(var(--f2),.85), rgba(var(--f2),0) 60%);
   animation:drift2 26s ease-in-out infinite alternate; }
-#bg .b3{ left:6vmax; bottom:-34vmax; background:radial-gradient(circle at 50% 50%, rgba(64,214,255,.75), rgba(64,214,255,0) 62%);
+#bg .b3{ left:6vmax; bottom:-34vmax; background:radial-gradient(circle at 50% 50%, rgba(var(--f3),.75), rgba(var(--f3),0) 62%);
   animation:drift3 30s ease-in-out infinite alternate; }
 @keyframes drift1{ from{ transform:translate3d(0,0,0) scale(1);} to{ transform:translate3d(9vmax,7vmax,0) scale(1.12);} }
 @keyframes drift2{ from{ transform:translate3d(0,0,0) scale(1.06);} to{ transform:translate3d(-8vmax,10vmax,0) scale(.94);} }
@@ -562,3 +562,33 @@ body.app #sizeGrip i { background:#cfe0ff; }
 @keyframes xySpin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
 /* 切页动画由 gesture.js 逐帧写 transform，这里只保证不在动画中触发横向滚动 */
 .pbody { overscroll-behavior-x: none; }
+
+
+/* ---------- 节日皮肤 / 雪 / 重力 ---------- */
+:root{
+  --f1: 86,150,255;      /* 三个背景光斑的 RGB，节日只改这三个 */
+  --f2: 126,110,255;
+  --f3: 64,214,255;
+}
+#bg .b1, #bg .b2, #bg .b3{ transition: background .8s ease; }
+
+/* 雪：铺在背景层里，桌宠和面板都在它上面 */
+#snow{ position:absolute; left:0; top:0; width:100%; height:100%;
+  pointer-events:none; opacity:0; transition:opacity .9s ease; z-index:0; }
+#snow.on{ opacity:1; }
+
+/* 角落的节日小装饰：只放一个，压暗，不挡视线 */
+#festDeco{ position:absolute; right:18px; bottom:96px; font-size:34px; line-height:1;
+  opacity:0; transform:translateY(6px) scale(.96); transition:opacity .6s ease, transform .6s ease;
+  pointer-events:none; z-index:1; filter:drop-shadow(0 6px 14px rgba(0,0,0,.28)); }
+#festDeco.on{ opacity:.92; transform:translateY(0) scale(1); animation:festFloat 6.5s ease-in-out infinite; }
+@keyframes festFloat{ 0%,100%{ transform:translateY(0) rotate(-2deg);} 50%{ transform:translateY(-7px) rotate(2deg);} }
+body.perf #festDeco.on, body.lowfx #festDeco.on{ animation:none; }
+body.panelOpen #festDeco{ opacity:0; }
+
+/* 桌宠随倾斜的视差（#stage 位移，和 #petWrap 的拖拽互不干扰） */
+#stage{ transition:transform .28s cubic-bezier(.22,.61,.36,1); }
+body.still #stage{ transition:none; }
+
+#festBox .now{ margin-top:8px; font-size:12.5px; line-height:1.65; color:#5c6b86; }
+#festBox .row{ display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }

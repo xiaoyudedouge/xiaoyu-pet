@@ -117,10 +117,11 @@
       const list = [];
       const push = u => { if (u && list.indexOf(u) < 0) list.push(u); };
       if (c.apiOkUrl) push(c.apiOkUrl);
+      if (/\/chat\/completions$/i.test(base)) { push(base); return list; }
+      const origin = base.replace(/\/v1$/i, '');
       push(base + '/chat/completions');
-      if (/\/v1$/i.test(base)) push(base.replace(/\/v1$/i, '') + '/v1/chat/completions');
-      else push(base + '/v1/chat/completions');
-      push(base + '/api/chat');
+      push(origin + '/v1/chat/completions');
+      push(origin + '/api/chat');
       return list;
     },
 
@@ -150,9 +151,9 @@
         const ch = (data.choices && data.choices[0]) || null;
         const raw = ch && (ch.message || ch.delta) || data.message || {};
         // 正文可能在 content，也可能在 reasoning_content（推理模型 content 常是 null）
-        const body = raw.content ?? raw.reasoning_content ?? data.response ?? data.content ?? '';
-        const msg = (typeof body === 'string' ? body.trim() : '')
-          ? { role: 'assistant', content: typeof body === 'string' ? body : String(body), tool_calls: raw.tool_calls } 
+        const txt = raw.content ?? raw.reasoning_content ?? data.response ?? data.content ?? '';
+        const msg = (typeof txt === 'string' ? txt.trim() : '')
+          ? { role: 'assistant', content: typeof txt === 'string' ? txt : String(txt), tool_calls: raw.tool_calls }
           : null;
         if (!msg) { lastErr = new Error(url + ' 的返回里没找到回复'); continue; }
         c.apiOkUrl = url; try { window.CONFIG.save(); } catch (e) {}
@@ -185,6 +186,7 @@
             line += ok ? ('✅ 通 · ' + ms + 'ms') : '200 但不是对话接口';
             if (ok) c.apiOkUrl = url;
           } else if (res.status === 401 || res.status === 403) line += '要鉴权（HTTP ' + res.status + '）';
+          else if (res.status === 404 || res.status === 405) line += '这个路径没接口（忽略就行）';
           else line += 'HTTP ' + res.status;
         } catch (e) { line += '出错：' + e.message; }
         results[i] = line;

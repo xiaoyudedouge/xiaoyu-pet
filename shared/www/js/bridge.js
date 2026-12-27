@@ -17,6 +17,11 @@
     const fn = __scanPending[id]; if (!fn) return; delete __scanPending[id];
     try { fn(JSON.parse(jsonStr)); } catch (e) { fn({ hosts: [], localIps: [] }); }
   };
+  const __calPending = {};
+  window.__nativeCalendarResult = function (id, jsonStr) {
+    const fn = __calPending[id]; if (!fn) return; delete __calPending[id];
+    try { fn(JSON.parse(jsonStr)); } catch (e) { fn({ ok: false, need: false, events: [] }); }
+  };
   window.__nativeHttpResult = function (id, jsonStr) {
     const fn = __pending[id]; if (!fn) return; delete __pending[id];
     try { fn(JSON.parse(jsonStr)); } catch (e) { fn({ status: 0, text: String(jsonStr) }); }
@@ -120,6 +125,24 @@
         });
       }
       return { hosts: [], localIps: [] };
+    },
+
+    /** 读手机日历的事件（标题 + 开始时间）。安卓给原生，其它平台返回空表让节日逻辑用农历兜底 */
+    async calendarAsync() {
+      if (AB && AB.calendarAsync) {
+        return new Promise(resolve => {
+          const id = 'c' + (++__seq);
+          let done = false;
+          const finish = v => { if (!done) { done = true; resolve(v); } };
+          __calPending[id] = finish;
+          setTimeout(() => finish({ ok: false, need: false, events: [], timeout: true }), 9000);
+          try { AB.calendarAsync(id); } catch (e) { finish({ ok: false, need: false, events: [] }); }
+        });
+      }
+      if (NB && NB.calendar) {
+        try { return await NB.calendar(); } catch (e) {}
+      }
+      return { ok: false, need: false, events: [], unsupported: true };
     },
 
     /* ---------- 窗口 ---------- */
