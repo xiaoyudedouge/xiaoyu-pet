@@ -1,0 +1,548 @@
+/* 小鱼陪你打游戏 — 桌宠样式（Windows / Android 共用） */
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { width:100%; height:100%; overflow:hidden;
+  /* 兜底底色：就算 JS 挂掉、或系统把窗口合成失败，也不会出现整屏全黑 */
+  background:#0d1830;
+  font-family:"PingFang SC","Microsoft YaHei","HarmonyOS Sans SC",system-ui,sans-serif;
+  user-select:none; cursor:default; }
+body.overlay { background:transparent; }
+/* 桌面端（Electron 无边框透明窗口）：html 元素也必须透明，
+   否则 html 的 #0d1830 会被 Chromium 当作窗口底色铺满 → 四周一圈近黑「黑边」 */
+html.desk, body.desk { background:transparent; }
+/* 透明窗口里 backdrop-filter 没有「桌面」可采样，Chromium 会退化成灰块/黑块
+   （实测底栏像素直接被压到 #859097）。桌面端一律改用实色玻璃。 */
+body.desk #bar, body.desk #panel, body.desk .bubble, body.desk .chip,
+body.desk #accTip, body.desk .tabs, body.desk #listen, body.desk .pbody {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.desk #bar { background: rgba(255,255,255,.97); border-color: rgba(210,222,245,.95); }
+body.desk #panel { background: #fdfefe; }
+body.desk .bubble { background: linear-gradient(150deg, #ffffff, #eef5ff); }
+body.desk .chip, body.desk #listen { background: rgba(255,255,255,.97); }
+body.app { background:radial-gradient(120% 90% at 50% 0%, #1d3f86 0%, #12224a 45%, #0a1230 100%); }
+
+#root { position:relative; width:100%; height:100%; }
+
+/* ===== 舞台 ===== */
+#stage { position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:flex-end; padding-bottom:52px; }
+#petWrap { position:relative; transform-origin:50% 100%;
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1); will-change:transform;
+  -webkit-app-region:no-drag; }
+/* 底部椭圆阴影：比 drop-shadow 滤镜省得多，老机器不掉帧 */
+#shadow { position:absolute; left:50%; bottom:-2px; transform:translateX(-50%);
+  width:58%; height:14px; border-radius:50%; pointer-events:none;
+  background:radial-gradient(50% 50% at 50% 50%, rgba(0,20,60,.30), rgba(0,20,60,0) 70%);
+  filter:blur(1px); }
+#petWrap.blinking #pet { height:220px; width:auto; display:block; pointer-events:auto;
+  transform-origin:50% 100%; backface-visibility:hidden;
+  animation:bob 3.2s ease-in-out infinite; }
+@keyframes bob { 0%,100%{ transform:translateY(0) rotate(-.6deg);} 50%{ transform:translateY(-6px) rotate(.6deg);} }
+
+/* 状态 */
+#petWrap.walk #pet   { animation:walkbob .38s ease-in-out infinite; }
+@keyframes walkbob { 0%,100%{ transform:translateY(0) rotate(-4deg);} 50%{ transform:translateY(-9px) rotate(4deg);} }
+#petWrap.sleep #pet  { animation:breathe 4s ease-in-out infinite; }
+@keyframes breathe { 0%,100%{ transform:translateY(0) scale(1,1);} 50%{ transform:translateY(2px) scale(1.02,.98);} }
+#petWrap.sleep { transform:rotate(-7deg) translateY(6px) !important; }
+#petWrap.hiss #pet   { animation:hiss .12s linear infinite; }
+@keyframes hiss { 0%{ transform:translateX(-4px) rotate(-2deg);} 100%{ transform:translateX(4px) rotate(2deg);} }
+#petWrap.talk #pet   { animation:bob 1.6s ease-in-out infinite; }
+#petWrap.dance #pet  { animation:dance .7s ease-in-out infinite; }
+@keyframes dance { 0%,100%{ transform:translateY(0) rotate(-8deg);} 25%{ transform:translateY(-14px) rotate(0);} 50%{ transform:translateY(0) rotate(8deg);} 75%{ transform:translateY(-10px) rotate(0);} }
+#petWrap.happy #pet  { animation:hop .5s ease-out 3; }
+@keyframes hop { 0%,100%{ transform:translateY(0);} 40%{ transform:translateY(-26px) scale(1.04);} }
+
+#fx { position:absolute; inset:0; pointer-events:none; overflow:visible; }
+.particle { position:absolute; font-size:20px; font-weight:700; color:#3f7bf0;
+  animation:floatUp 1.6s ease-out forwards; text-shadow:0 2px 0 #fff; }
+@keyframes floatUp { 0%{ transform:translate(0,0) scale(.6); opacity:0; }
+  20%{ opacity:1; transform:translate(0,-14px) scale(1);} 100%{ transform:translate(10px,-70px) scale(.85); opacity:0; } }
+.puff { position:absolute; width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,.9);
+  animation:puff .9s ease-out forwards; }
+@keyframes puff { 0%{ transform:scale(.4); opacity:.9;} 100%{ transform:translate(24px,-18px) scale(1.7); opacity:0;} }
+
+/* ===== 气泡 ===== */
+.bubble { position:absolute; left:50%; bottom:var(--bubble-bottom,258px); transform:translateX(-50%) translateY(6px);
+  width:max-content; max-width:290px; min-width:70px; background:rgba(255,255,255,.97); border-radius:16px;
+  padding:10px 14px; font-size:14.5px; line-height:1.5; color:#1b2740; font-weight:500;
+  box-shadow:0 6px 22px rgba(20,40,90,.22), 0 0 0 1.5px rgba(70,120,220,.18);
+  transition:opacity .22s, transform .22s; z-index:30; pointer-events:none;
+  word-break:break-word; white-space:pre-wrap; }
+.bubble::after { content:""; position:absolute; left:50%; bottom:-6px; margin-left:-7px;
+  width:14px; height:14px; background:rgba(255,255,255,.97); transform:rotate(45deg);
+  box-shadow:3px 3px 0 -1px rgba(70,120,220,.10); border-radius:2px; }
+.bubble.hidden { opacity:0; transform:translateX(-50%) translateY(12px) scale(.94); }
+.bubble .who { color:#3f7bf0; font-weight:700; }
+
+/* ===== 聆听条 ===== */
+.chip { position:absolute; left:50%; top:8px; transform:translateX(-50%);
+  background:rgba(28,36,54,.92); color:#dfe8ff; font-size:12.5px; padding:7px 12px;
+  border-radius:14px; display:flex; align-items:center; gap:8px; z-index:40;
+  box-shadow:0 6px 18px rgba(0,0,0,.25); backdrop-filter:blur(6px); }
+.chip .dot { width:7px; height:7px; border-radius:50%; background:#57e08a; box-shadow:0 0 8px #57e08a; animation:blinkDot 1s infinite; }
+@keyframes blinkDot { 50%{ opacity:.25; } }
+.chip .cancel { color:#8fb2ff; margin-left:4px; padding:2px 4px; }
+.chip.hidden { display:none; }
+
+/* ===== 底部按钮条 ===== */
+#bar { position:absolute; left:50%; bottom:4px; transform:translateX(-50%);
+  display:flex; gap:6px; padding:5px 7px; border-radius:16px;
+  background:rgba(255,255,255,.86); box-shadow:0 6px 18px rgba(20,40,90,.18);
+  backdrop-filter:blur(10px); z-index:20; transition:opacity .2s; }
+body.overlay #bar { display:none; }
+#bar button { border:0; background:transparent; font-size:17px; width:34px; height:30px;
+  border-radius:10px; cursor:pointer; color:#2b3f66; display:flex; align-items:center; justify-content:center; }
+#bar button:hover { background:rgba(70,120,220,.14); }
+
+/* ===== 面板 ===== */
+#panel { position:absolute; inset:0; background:rgba(255,255,255,.985); z-index:60;
+  display:flex; flex-direction:column; border-radius:14px; overflow:hidden;
+  box-shadow:0 10px 40px rgba(10,25,60,.3); }
+#panel.hidden { display:none; }
+.ph { display:flex; align-items:center; justify-content:space-between; padding:12px 14px;
+  background:linear-gradient(135deg,#2f63e0,#57a8ff); color:#fff; }
+.ph h1 { font-size:15px; font-weight:700; letter-spacing:.5px; }
+.ph .x { width:28px; height:28px; border-radius:9px; border:0; background:rgba(255,255,255,.2);
+  color:#fff; font-size:15px; cursor:pointer; }
+.tabs { display:flex; gap:4px; padding:8px 10px 0; background:#f3f7ff; }
+.tabs button { flex:1; border:0; background:transparent; padding:7px 0; font-size:12.5px; color:#5a6b8c;
+  border-radius:8px 8px 0 0; cursor:pointer; font-weight:600; }
+.tabs button.on { background:#fff; color:#2b62e0; box-shadow:0 -1px 0 #dfe8fb inset; }
+.pane.hidden { display:none; }
+.row input { flex:1 1 auto; min-width:0; }
+.row .btn { flex:0 0 auto; white-space:nowrap; }
+.pbody { flex:1; overflow-y:auto; padding:12px 14px 20px; background:#fff; }
+.pbody::-webkit-scrollbar { width:6px; } .pbody::-webkit-scrollbar-thumb { background:#cddaf5; border-radius:3px; }
+.sec { margin-bottom:16px; }
+.sec > label { display:block; font-size:12px; color:#6b7b99; margin-bottom:5px; font-weight:600; }
+.row { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+input[type=text], input[type=password], select, textarea {
+  width:100%; padding:8px 10px; border:1.5px solid #e2e9f7; border-radius:9px; font-size:13px;
+  background:#fbfcff; color:#1c2740; outline:none; font-family:inherit; }
+input:focus, select:focus, textarea:focus { border-color:#6f9df5; background:#fff; }
+textarea { resize:vertical; min-height:64px; line-height:1.5; }
+.btn { border:0; padding:8px 14px; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer;
+  background:#2f63e0; color:#fff; }
+.btn.ghost { background:rgba(224,235,255,.98); color:#2450c4; border:1px solid rgba(118,152,228,.55); }
+.btn.gray { background:rgba(226,234,248,.96); color:#3f5480; border:1px solid rgba(150,175,220,.55); }
+.btn:active { transform:translateY(1px); }
+.switch { display:flex; align-items:center; justify-content:space-between; padding:9px 2px;
+  border-bottom:1px solid #f0f4fc; font-size:13px; color:#31405c; }
+.switch:last-child { border-bottom:0; }
+.sw { width:42px; height:24px; border-radius:12px; background:#dde4f2; position:relative; transition:.2s; flex:0 0 auto; cursor:pointer; }
+.sw::after { content:""; position:absolute; width:18px; height:18px; border-radius:50%; background:#fff;
+  top:3px; left:3px; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+.sw.on { background:#3d7bf0; } .sw.on::after { left:21px; }
+.hint { font-size:11.5px; color:#8a98b3; line-height:1.55; margin-top:4px; }
+.slider { width:100%; }
+.pills { display:flex; flex-wrap:wrap; gap:6px; }
+.pill { padding:6px 11px; border-radius:20px; background:#f0f4fd; font-size:12.5px; color:#41557a; cursor:pointer; border:1.5px solid transparent; }
+.pill.on { background:#e6efff; border-color:#6f9df5; color:#2255cc; font-weight:600; }
+
+/* 对话记录 */
+#chatList { display:flex; flex-direction:column; gap:8px; padding-bottom:10px; }
+.msg { max-width:86%; padding:8px 11px; border-radius:12px; font-size:13px; line-height:1.5; word-break:break-word; }
+.msg.me { align-self:flex-end; background:#3d7bf0; color:#fff; border-bottom-right-radius:4px; }
+.msg.ai { align-self:flex-start; background:#f2f6ff; color:#1c2740; border-bottom-left-radius:4px; }
+.msg.sys { align-self:center; background:#f7f8fb; color:#8a98b3; font-size:11.5px; }
+
+/* ===== 小窗口（悬浮）模式：只留宠物与气泡 ===== */
+body.overlay #panel { border-radius:0; }
+body.overlay #stage { padding-bottom:0; }
+.dragbar { -webkit-app-region:drag; }
+
+/* 首次引导 */
+#welcome { position:absolute; inset:0; z-index:80; background:linear-gradient(160deg,#12224a,#1f4fa8 60%,#3d8bff);
+  color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; }
+#welcome.hidden { display:none; }
+#welcome h2 { font-size:19px; margin-bottom:8px; }
+#welcome p { font-size:13px; line-height:1.7; color:#cfe0ff; margin-bottom:18px; }
+#welcome .row { justify-content:center; }
+
+/* 安卓 App 内模式：给个好看的底 */
+body.app { background:radial-gradient(120% 90% at 50% 0%, #1d3f86 0%, #12224a 45%, #0a1230 100%); }
+body.app #bar { background:rgba(255,255,255,.14); box-shadow:0 6px 18px rgba(0,0,0,.25); }
+body.app #bar button { color:#dfe9ff; }
+body.app #bar button:hover { background:rgba(255,255,255,.16); }
+body.app .bubble { box-shadow:0 8px 26px rgba(0,0,0,.4), 0 0 0 1.5px rgba(120,170,255,.25); }
+body.app #pet { height:min(300px, 32vh); }
+@media (max-height:700px){ body.app #pet { height:min(240px, 34vh); } }
+
+/* 自定义下拉：安卓 WebView 的原生 select 弹层太丑，统一自己画 */
+.combo { position:relative; flex:1; min-width:0; }
+.comboBtn { width:100%; text-align:left; padding:10px 12px; font-size:14px;
+  background:#f4f7ff; border:1px solid rgba(60,110,220,.18); color:#1f3763;
+  border-radius:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.comboBtn::after { content:"▾"; float:right; opacity:.55; margin-left:8px; }
+.comboList { position:absolute; z-index:90; left:0; right:0; top:calc(100% + 6px);
+  background:#fff; border-radius:12px; box-shadow:0 14px 34px rgba(10,30,80,.22);
+  max-height:min(52vh,300px); overflow:auto; padding:4px; overscroll-behavior:contain; }
+.comboList .item { padding:10px 12px; font-size:14px; color:#22355c; border-radius:9px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.comboList .item:hover { background:#eef3ff; }
+.comboList .item.on { background:#e3ecff; color:#1a4fb0; font-weight:600; }
+.comboList .item.empty { color:#8a97b5; font-size:13px; }
+
+/* ==========================================================================
+   v1.6 全局液体玻璃（Liquid Glass）
+   - 只用 CSS 渐变 + backdrop-filter，不跑图片、不加滤镜模糊大图层，避免掉帧
+   - 「流畅模式」开着时自动把模糊降到 8px，关掉模糊只留半透玻璃
+   ========================================================================== */
+:root{
+  --g-blur: 22px; --g-sat: 170%;
+  --g-bg: linear-gradient(155deg, rgba(255,255,255,.88), rgba(232,241,255,.80));
+  --g-brd: rgba(255,255,255,.78);
+  --g-shadow: 0 14px 40px rgba(8,24,64,.30),
+              0 1px 0 rgba(255,255,255,.9) inset,
+              0 -1px 0 rgba(150,190,255,.22) inset;
+  --g-tint: rgba(255,255,255,.34);
+}
+body.perf{ --g-blur: 8px; --g-sat: 130%; }
+
+/* 背景光斑：app 内置模式才显示（Windows 窗口是透明的，玻璃直接透出桌面） */
+#bg{ position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; display:none; }
+body.app #bg{ display:block; }
+#bg .blob{ position:absolute; width:78vmax; height:78vmax; border-radius:50%;
+  will-change:transform; transform:translate3d(0,0,0); }
+#bg .b1{ left:-28vmax; top:-30vmax; background:radial-gradient(circle at 50% 50%, rgba(86,150,255,.95), rgba(86,150,255,0) 62%);
+  animation:drift1 22s ease-in-out infinite alternate; }
+#bg .b2{ right:-30vmax; top:6vmax; background:radial-gradient(circle at 50% 50%, rgba(126,110,255,.85), rgba(126,110,255,0) 60%);
+  animation:drift2 26s ease-in-out infinite alternate; }
+#bg .b3{ left:6vmax; bottom:-34vmax; background:radial-gradient(circle at 50% 50%, rgba(64,214,255,.75), rgba(64,214,255,0) 62%);
+  animation:drift3 30s ease-in-out infinite alternate; }
+@keyframes drift1{ from{ transform:translate3d(0,0,0) scale(1);} to{ transform:translate3d(9vmax,7vmax,0) scale(1.12);} }
+@keyframes drift2{ from{ transform:translate3d(0,0,0) scale(1.06);} to{ transform:translate3d(-8vmax,10vmax,0) scale(.94);} }
+@keyframes drift3{ from{ transform:translate3d(0,0,0) scale(1);} to{ transform:translate3d(7vmax,-8vmax,0) scale(1.1);} }
+body.perf #bg .blob{ animation:none; }
+
+/* 玻璃底：面板 / 按钮条 / 气泡 / 提示条 */
+#panel{
+  background:var(--g-bg);
+  -webkit-backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat));
+  backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat));
+  border:1px solid var(--g-brd); box-shadow:var(--g-shadow); }
+/* 玻璃高光：一层斜向高光，纯渐变不耗性能 */
+#panel::before{ content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(120deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 32%,
+             rgba(255,255,255,0) 68%, rgba(190,220,255,.28) 100%);
+  border-radius:inherit; opacity:.75; }
+#panel > *{ position:relative; z-index:1; }
+.ph{ background:linear-gradient(135deg, rgba(47,99,224,.92), rgba(87,168,255,.86));
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  border-bottom:1px solid rgba(255,255,255,.35); }
+.tabs{ background:rgba(255,255,255,.42); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border-bottom:1px solid rgba(255,255,255,.55); }
+.tabs button.on{ background:rgba(255,255,255,.92); box-shadow:0 -1px 0 rgba(255,255,255,.9) inset, 0 6px 14px rgba(40,90,200,.10); }
+.pbody{ background:rgba(255,255,255,.46); }
+#panel .sec > label{ color:#41547a; }
+#panel .hint{ color:#6c7c9c; }
+#panel input[type=text], #panel input[type=password], #panel select, #panel textarea{
+  background:rgba(255,255,255,.94); border-color:rgba(150,180,235,.55); }
+#panel .pill{ background:rgba(255,255,255,.82); }
+#panel .switch{ color:#2b3a55; }
+.comboList.hidden{ display:none; }
+
+#bar{ background:var(--g-tint);
+  -webkit-backdrop-filter:blur(calc(var(--g-blur) * .7)) saturate(var(--g-sat));
+  backdrop-filter:blur(calc(var(--g-blur) * .7)) saturate(var(--g-sat));
+  border:1px solid rgba(255,255,255,.7);
+  box-shadow:0 8px 24px rgba(10,28,70,.24), 0 1px 0 rgba(255,255,255,.85) inset; }
+body.app #bar{ background:rgba(255,255,255,.18); border-color:rgba(255,255,255,.42);
+  box-shadow:0 10px 30px rgba(0,10,40,.35), 0 1px 0 rgba(255,255,255,.5) inset; }
+
+.bubble{ background:linear-gradient(150deg, rgba(255,255,255,.94), rgba(238,245,255,.90));
+  -webkit-backdrop-filter:blur(14px) saturate(160%); backdrop-filter:blur(14px) saturate(160%);
+  border:1px solid rgba(255,255,255,.85);
+  box-shadow:0 10px 28px rgba(14,34,80,.24), 0 1px 0 rgba(255,255,255,.95) inset, 0 0 0 1px rgba(70,120,220,.10); }
+.bubble::after{ background:rgba(255,255,255,.93); }
+body.app .bubble{ background:linear-gradient(150deg, rgba(255,255,255,.90), rgba(226,238,255,.84)); }
+
+.chip{ background:rgba(26,36,58,.72); border:1px solid rgba(255,255,255,.18);
+  -webkit-backdrop-filter:blur(14px) saturate(160%); backdrop-filter:blur(14px) saturate(160%); }
+
+.comboList{ background:rgba(255,255,255,.94); border:1px solid rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(18px) saturate(170%); backdrop-filter:blur(18px) saturate(170%);
+  box-shadow:0 18px 40px rgba(8,28,80,.28), 0 1px 0 rgba(255,255,255,.9) inset; }
+.comboBtn{ background:rgba(255,255,255,.62); border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset, 0 4px 12px rgba(40,90,200,.08); }
+.msg.ai{ background:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.85);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+.switch{ border-bottom-color:rgba(150,180,240,.22); }
+
+/* Agent 权限提示条 */
+#accTip{ position:absolute; left:50%; top:56px; transform:translateX(-50%); z-index:45;
+  width:max-content; max-width:90%; display:none; align-items:center; gap:8px;
+  padding:8px 10px 8px 12px; border-radius:14px; font-size:12.5px; color:#12224a;
+  background:linear-gradient(150deg, rgba(255,255,255,.92), rgba(255,238,204,.90));
+  border:1px solid rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(16px) saturate(170%); backdrop-filter:blur(16px) saturate(170%);
+  box-shadow:0 10px 26px rgba(10,26,60,.26); }
+#accTip.show{ display:flex; }
+#accTip b{ color:#b46a00; }
+#accTip button{ border:0; border-radius:10px; padding:6px 10px; font-size:12.5px; font-weight:700;
+  background:linear-gradient(135deg,#2f63e0,#57a8ff); color:#fff; }
+#accTip .x{ background:transparent; color:#7d8aa6; font-weight:600; padding:6px 4px; }
+
+/* 状态徽标 */
+.badge{ display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700;
+  padding:5px 10px; border-radius:20px; background:rgba(255,255,255,.6); color:#7a4a00;
+  border:1px solid rgba(255,255,255,.9); }
+.badge.ok{ color:#0a7a44; }
+.badge::before{ content:""; width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 6px currentColor; }
+
+/* ===== v1.7 内置浏览器（网页窗） ===== */
+#webBar{ display:flex; gap:8px; }
+#webQ{ flex:1 1 auto; min-width:0; }
+.browser-tip{ font-size:12px; color:#7b8aa8; }
+
+/* 面板打开时把角色淡出：玻璃背后不要糊一大团白影子 */
+#petWrap{ transition:opacity .22s, transform .35s cubic-bezier(.34,1.56,.64,1); }
+body.panelOpen #petWrap{ opacity:0; }
+body.panelOpen #bar{ opacity:.25; }
+
+/* ===== 轻特效模式（安卓默认）：不实时模糊，玻璃用不透明渐变假装，帧率优先 ===== */
+body.lowfx #bg{ display:none; }
+body.lowfx #panel, body.lowfx #bar, body.lowfx .bubble, body.lowfx .chip,
+body.lowfx .comboList, body.lowfx .msg.ai, body.lowfx .ph, body.lowfx .tabs,
+body.lowfx #accTip, body.lowfx .comboBtn{
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+body.lowfx #panel{ background:linear-gradient(155deg, rgba(255,255,255,.975), rgba(236,244,255,.965)); }
+body.lowfx #panel::before{ opacity:.35; }
+body.lowfx #bar{ background:rgba(255,255,255,.94); border-color:rgba(255,255,255,.9); }
+body.lowfx body.app #bar, body.lowfx.app #bar, body.lowfx #bar{ }
+body.lowfx.app #bar{ background:rgba(24,42,86,.82); border-color:rgba(255,255,255,.28); }
+body.lowfx.app #bar button{ color:#e6efff; }
+body.lowfx .bubble{ background:rgba(255,255,255,.975); }
+body.lowfx.app .bubble{ background:rgba(252,253,255,.985); }
+body.lowfx .chip{ background:rgba(26,36,58,.92); }
+body.lowfx #accTip{ background:rgba(255,248,232,.985); }
+body.lowfx .comboList{ background:#fff; }
+body.lowfx .msg.ai{ background:#f4f8ff; }
+
+/* ==========================================================================
+   v1.8 Android 省电/省帧模式（默认开）
+   安卓 WebView 的 backdrop-filter 是纯软件模糊，中低端机直接掉到 10 帧，
+   所以默认改成「静态玻璃」：半透明渐变 + 高光边，不做实时模糊。
+   设置 → 动作 → 高清玻璃 可以换回真模糊。
+   ========================================================================== */
+body.android-lite #panel,
+body.android-lite #bar,
+body.android-lite .bubble,
+body.android-lite .chip,
+body.android-lite .comboList,
+body.android-lite #accTip{
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+/* 液体玻璃·静态版（2.4.8）
+   不用 backdrop-filter（安卓 WebView 的全屏软件高斯会掉到 10 帧），
+   改成「半透明底 + 顶部径向高光 + 斜向扫光 + 内外双描边 + 双层投影」，
+   底下的深蓝径向背景透上来，就有一层会流动的玻璃感，帧率不掉。 */
+body.android-lite #panel{
+  background:
+    linear-gradient(158deg, rgba(255,255,255,.90) 0%, rgba(240,247,255,.78) 40%, rgba(212,231,255,.86) 100%);
+  border:1px solid rgba(255,255,255,.62);
+  box-shadow:0 26px 70px rgba(4,14,40,.46),
+             0 2px 0 rgba(255,255,255,.60) inset,
+             0 -1px 0 rgba(120,165,235,.32) inset;
+  overflow:hidden;
+}
+body.android-lite #panel::before{
+  background:
+    linear-gradient(120deg, rgba(255,255,255,.70) 0%, rgba(255,255,255,0) 30%,
+                    rgba(255,255,255,0) 66%, rgba(186,220,255,.44) 100%),
+    radial-gradient(85% 42% at 50% -12%, rgba(255,255,255,.78), rgba(255,255,255,0) 72%);
+  opacity:.92;
+}
+body.android-lite #panel::after{
+  content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  background:linear-gradient(200deg, rgba(120,170,255,.18) 0%, rgba(255,255,255,0) 46%);
+  mix-blend-mode:screen;
+}
+body.android-lite .tabs{
+  background:rgba(255,255,255,.42);
+  border-bottom:1px solid rgba(255,255,255,.66);
+}
+body.android-lite .tabs button.on{
+  background:rgba(255,255,255,.88);
+  box-shadow:0 1px 0 rgba(255,255,255,.95) inset, 0 6px 16px rgba(40,90,200,.14);
+}
+body.android-lite .pbody{ background:rgba(255,255,255,.30); }
+body.android-lite .ph{
+  background:linear-gradient(135deg, rgba(47,99,224,.88), rgba(87,168,255,.82));
+  box-shadow:0 1px 0 rgba(255,255,255,.35) inset;
+}
+body.android-lite #bar{
+  background:rgba(30,48,90,.58);
+  border:1px solid rgba(255,255,255,.38);
+  box-shadow:0 12px 34px rgba(0,10,40,.42), 0 1px 0 rgba(255,255,255,.42) inset;
+}
+body.android-lite .bubble{
+  background:linear-gradient(150deg, rgba(255,255,255,.94), rgba(226,239,255,.86));
+  border:1px solid rgba(255,255,255,.82);
+  box-shadow:0 10px 30px rgba(10,28,70,.28), 0 1px 0 rgba(255,255,255,.95) inset;
+}
+body.android-lite .chip{ background:rgba(26,36,58,.76); border-color:rgba(255,255,255,.26); }
+body.android-lite .comboList{
+  background:linear-gradient(160deg, rgba(255,255,255,.97), rgba(238,246,255,.95));
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 20px 46px rgba(8,28,80,.30), 0 1px 0 rgba(255,255,255,.95) inset;
+}
+body.android-lite .ep{
+  background:rgba(255,255,255,.60);
+  border:1px solid rgba(255,255,255,.85);
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset;
+}
+body.android-lite #bg .blob{ animation:none; opacity:.85; }
+body.android-lite #panel{ box-shadow:0 8px 24px rgba(6,18,48,.30); }
+body.android-lite .msg.ai{ -webkit-backdrop-filter:none; backdrop-filter:none; background:#f4f8ff; }
+
+/* 横屏 / 竖屏：不靠服务器，用传感器和系统方向 */
+body.landscape #stage{ padding-bottom:44px; }
+body.landscape #petWrap #pet{ height:min(210px, 52vh) !important; }
+body.landscape .bubble{ max-width:min(360px, 62vw); font-size:13.5px; }
+body.landscape #bar{ bottom:2px; }
+body.landscape #panel .pbody{ padding-bottom:12px; }
+
+/* 设备倾斜时角色轻轻歪一下（只是 transform，不重排） */
+#petWrap{ --tilt:0deg; }
+#petWrap.tilted{ transform:rotate(var(--tilt)) translateY(0); }
+/* 省帧模式下按钮条走浅色，emoji 才看得清 */
+body.lowfx.app #bar, body.android-lite.app #bar{ background:rgba(255,255,255,.92); border-color:rgba(255,255,255,.95); }
+body.lowfx.app #bar button, body.android-lite.app #bar button{ color:#2b3f66; }
+
+/* ===== v1.9 官方 QQ 群卡片 ===== */
+.qqcard{ padding:12px; border-radius:16px; background:rgba(255,255,255,.72);
+  border:1px solid rgba(255,255,255,.9); box-shadow:0 8px 22px rgba(20,50,120,.12); }
+.qqrow{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.qqnum{ font-size:18px; font-weight:800; letter-spacing:1px; color:#14306b;
+  font-variant-numeric:tabular-nums; margin-right:4px; }
+.qqrow .btn{ padding:7px 12px; font-size:12.5px; }
+
+/* 冻结态：所有动画暂停 + 隐藏动态层，WebView 不再产生新帧 */
+body.still *, body.still *::before, body.still *::after { animation:none !important; transition:none !important; }
+body.still #fx, body.still .zzz, body.still #bg .blob { display:none !important; }
+body.still .chip .dot { box-shadow:none; }
+
+/* 安卓硬性关掉一切实时模糊：WebView 里的 backdrop-filter 是全屏高斯，
+   低端机会直接卡死几秒（尤其关面板那一下）。玻璃靠半透明渐变 + 描边模拟。 */
+body.android *, body.android *::before, body.android *::after{
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+body.android.glasshd #panel{ background:linear-gradient(155deg, rgba(255,255,255,.94), rgba(226,238,255,.90)); }
+body.android.glasshd #bar{ background:rgba(255,255,255,.28); }
+body.android.glasshd .bubble{ background:rgba(255,255,255,.92); }
+
+/* ---------- 接入端点表（2.3.0） ---------- */
+.ep { background:rgba(255,255,255,.72); border:1px solid rgba(120,155,225,.28); border-radius:14px;
+      padding:10px 12px; margin-bottom:8px; }
+.ep.cur { border-color:#6f9df5; box-shadow:0 2px 10px rgba(70,120,220,.16); }
+.epTop { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.epName { font-size:14px; font-weight:600; color:#1d2f52; }
+.epTag { font-size:11px; padding:1px 7px; border-radius:10px; background:#e8f0ff; color:#2f5fbf; }
+.ep.cur .epTag { background:#d8e6ff; }
+.epBase { font-size:11.5px; color:#7b8aa8; word-break:break-all; }
+.epRow { display:flex; gap:6px; margin-top:8px; align-items:center; flex-wrap:wrap; }
+.epRow .btn, .epRow .btn.ghost { padding:6px 10px; font-size:12.5px; }
+.epConvBtn { flex:1; min-width:0; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.epConvBtn::after { content:"▾"; float:right; opacity:.5; margin-left:6px; }
+.epEmpty { font-size:12.5px; color:#8a97b5; padding:8px 2px; }
+#epPop { position:fixed; z-index:120; background:rgba(255,255,255,.97); border-radius:14px;
+         box-shadow:0 12px 34px rgba(20,40,90,.28); padding:8px; min-width:220px; max-width:82vw;
+         border:1px solid rgba(120,155,225,.3);
+         overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+#epPop .popHead { position:sticky; top:-8px; z-index:2; display:flex; align-items:center; gap:8px;
+  padding:6px 6px 8px; margin:-8px -8px 6px; background:rgba(255,255,255,.99);
+  border-bottom:1px solid rgba(140,175,235,.22); border-radius:14px 14px 0 0; }
+#epPop .popHead b { flex:1; font-size:13px; color:#1f3763; }
+#epPop .popTip { font-size:11px; color:#8a97b5; }
+#epPop .popX { border:0; background:#eef3ff; color:#1a4fb0; font-size:12px; font-weight:600;
+  padding:5px 9px; border-radius:8px; cursor:pointer; }
+#epPop .popX:active { background:#dde8ff; }
+#epPop .item { padding:9px 11px; font-size:13.5px; color:#22355c; border-radius:9px; cursor:pointer; }
+#epPop .item:hover { background:#eef3ff; }
+#epPop .item.on { background:#e3ecff; color:#1a4fb0; font-weight:600; }
+#epPop .item.empty { color:#8a97b5; font-size:12.5px; cursor:default; }
+#epPop .popRow { display:flex; gap:6px; padding:6px 4px 2px; }
+#epPop input { flex:1; min-width:0; padding:7px 9px; border-radius:9px; border:1px solid #cfdcf2; font-size:13px; }
+#epPop .popRow .btn { padding:7px 10px; font-size:12.5px; }
+
+/* 对话来源小标：这个对话是 DSH 里原有的，还是插件自己记的 */
+.comboList .item .src, #epPop .item .src {
+  display:inline-block; font-style:normal; font-size:10.5px; line-height:1;
+  padding:3px 5px; border-radius:6px; margin-right:6px; vertical-align:1px;
+  font-weight:700; letter-spacing:.3px;
+}
+.comboList .item .src.dsh, #epPop .item .src.dsh { background:#dff0ff; color:#1668c7; }
+.comboList .item .src.own, #epPop .item .src.own { background:#eceff6; color:#78859c; }
+
+/* ===== dsh-pet 动作层（webm 透明动画）===== */
+#petV {
+  position:absolute; left:0; bottom:0; height:220px; width:auto;
+  display:none; pointer-events:none; background:transparent;
+  object-fit:contain; object-position:50% 100%;
+}
+#petWrap.hasvid #petV { display:block; }
+#petWrap.hasvid #pet, #petWrap.hasvid #petWrap.hasvid #shadow { opacity:1; }
+/* 视频自己带动作，别再叠加 CSS 摆动 */
+#petWrap.hasvid.walk, #petWrap.hasvid.talk, #petWrap.hasvid.dance,
+#petWrap.hasvid.happy, #petWrap.hasvid.hiss { animation:none; }
+body.landscape #petWrap #petV { height:min(210px, 52vh) !important; }
+body.app #petWrap #petV { height:min(300px, 32vh); }
+@media (max-height:700px){ body.app #petWrap #petV { height:min(240px, 34vh); } }
+
+/* ===== 拖动回馈：跟手、被拎起来的样子 ===== */
+#petWrap.dragging { transition:none !important; z-index:70; cursor:grabbing; }
+#petWrap.dragging #pet, #petWrap.dragging #petV {
+  animation:none !important;
+  transform:rotate(-6deg) scale(1.05);
+  transform-origin:50% 60%;
+  transition:transform .16s ease-out;
+  filter:drop-shadow(0 10px 18px rgba(0,20,60,.30));
+}
+#petWrap.dragging #shadow { opacity:.25; }
+/* 手指/鼠标按住时不要让页面滚动抢走拖动 */
+body.app #petWrap { touch-action:none; }
+#petWrap { cursor:grab; }
+
+/* ===== Agent 逐次确认 + 急停 ===== */
+#estop { position:fixed; right:12px; bottom:84px; z-index:60; }
+#estop.hidden { display:none; }
+#estopBtn { width:62px; height:62px; border-radius:50%; border:2px solid #fff;
+  background:radial-gradient(circle at 35% 30%, #ff7062, #c81f16); color:#fff;
+  font-size:15px; font-weight:800; letter-spacing:1px; cursor:pointer;
+  box-shadow:0 8px 20px rgba(200,31,22,.45); transition:transform .12s, background .2s; }
+#estopBtn:active { transform:scale(.94); }
+#estop.halted #estopBtn { background:radial-gradient(circle at 35% 30%, #7ade8a, #1f8a3b);
+  box-shadow:0 8px 20px rgba(31,138,59,.42); }
+
+#agentAsk { position:fixed; inset:0; z-index:70; display:flex; align-items:center; justify-content:center;
+  background:rgba(8,18,38,.42); }
+#agentAsk.hidden { display:none; }
+#agentAsk .askCard { width:min(430px,92vw); background:#fdfefe; border-radius:16px; padding:16px;
+  box-shadow:0 18px 48px rgba(10,20,45,.35); }
+#agentAsk .askTitle { font-size:16px; font-weight:800; color:#12224a; margin-bottom:8px; }
+#agentAsk .askBody { font-size:13px; line-height:1.6; color:#33415c; background:#f2f6ff;
+  border-radius:10px; padding:10px; word-break:break-all; }
+#agentAsk .askHint { font-size:11px; color:#6b7a99; margin:8px 0 10px; }
+#agentAsk .row { display:flex; gap:8px; flex-wrap:wrap; }
+body.desk #agentAsk .askCard { background:#fff; }
+
+/* ===== 拖拽手感（与 dsh-pet 同源）：运动姿态交给 JS 驱动，停掉自身摆动 ===== */
+#petWrap.felt #pet, #petWrap.felt #petV { animation:none !important; }
+#petV { transform-origin:50% 100%; }
+#petWrap.felt { transition:none !important; }
+#petWrap.felt #shadow { opacity:.25; }
+
+/* 右下角拖拽改大小的手柄：平时几乎看不见，悬停/拖动时显形 */
+#sizeGrip { position:fixed; right:6px; bottom:6px; width:26px; height:26px; z-index:80;
+  display:flex; flex-direction:column; align-items:flex-end; justify-content:flex-end; gap:2px;
+  padding:5px; cursor:nwse-resize; opacity:.28; transition:opacity .18s ease;
+  -webkit-app-region:no-drag; touch-action:none; }
+#sizeGrip:hover, #sizeGrip.grabbing { opacity:.95; }
+#sizeGrip i { display:block; height:2px; border-radius:2px; background:#5b7bb5; width:100%; }
+#sizeGrip i:nth-child(2) { width:66%; }
+#sizeGrip i:nth-child(3) { width:33%; }
+body.app #sizeGrip i { background:#cfe0ff; }
+#petWrap.felt #pet, #petWrap.felt #petV { transition:none !important; }
