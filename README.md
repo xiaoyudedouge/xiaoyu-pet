@@ -87,7 +87,9 @@ https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
 
 
 
-### 2.7.10（配套插件 2.3.12）
+### 2.8.0（配套插件 2.3.13）
+> 节日皮肤 + 重力感应算一次较大的功能代，版本号从 2.7.10 抬到 2.8.0；内容与 2.7.10 的构建一致，装过 2.7.10 的可直接覆盖。
+
 - 修 `Cannot access 'body' before initialization`：解析返回体时的变量名把请求体遮蔽了，每次说话都在发出前就失败
 - 修候选路径：`apiBase` 带 `/v1` 时不再拼出 `…/v1/api/chat`（必然 404），`/api/chat` 改用 origin
 - 测试连接里 404 的候选路径改说「这个路径没接口（忽略就行）」

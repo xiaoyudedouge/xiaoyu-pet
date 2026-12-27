@@ -87,7 +87,9 @@ https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
 
 
 
-### 2.7.10（配套外掛 2.3.12）
+### 2.8.0（配套外掛 2.3.13）
+> 節日皮膚 + 重力感應算一次較大嘅功能代，版本號由 2.7.10 升到 2.8.0；內容同 2.7.10 嘅構建一致，裝過 2.7.10 可以直接覆蓋。
+
 - 修 `Cannot access 'body' before initialization`：解析回應時嘅變數名遮住咗請求體，每次講嘢都喺送出前就失敗
 - 修候選路徑：`apiBase` 帶 `/v1` 時唔會再砌出 `…/v1/api/chat`（必然 404），`/api/chat` 改用 origin
 - 測試連線入面 404 嘅候選路徑改講「呢個路徑冇介面（忽略就得）」

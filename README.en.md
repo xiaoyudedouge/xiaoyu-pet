@@ -87,7 +87,9 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
-### 2.7.10 (plugin 2.3.12)
+### 2.8.0 (plugin 2.3.13)
+> Festival skins plus tilt sensing make this a larger feature generation, so the version moves from 2.7.10 to 2.8.0. The content matches the 2.7.10 build — installing over it is fine.
+
 - Fixed `Cannot access 'body' before initialization`: the response-parsing variable shadowed the request body, so every chat failed before it was sent
 - Fixed candidate paths: with a `/v1` base the client no longer builds `.../v1/api/chat` (a guaranteed 404); `/api/chat` now uses the origin
 - 404 candidates in the connection test now read "no endpoint here, ignore it"
