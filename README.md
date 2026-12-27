@@ -149,5 +149,5 @@ MIT（代码）。原声音频为项目自有素材，随包分发；再次分�
 ## macOS 与 iOS
 
 - **macOS**：Release 里 `xiaoyu-pet-x.x.x-x64.zip`（Intel）/ `-arm64.zip`（Apple 芯片），解压后双击打开。首次打开若被拦，右键 → 打开，或在终端 `xattr -cr /Applications/小鱼陪你打游戏.app`。未做 Apple 签名公证，自己用没问题。
-- **iOS（PWA）**：用 Safari 打开网页版 → 分享 → 添加到主屏幕，即得到一个全屏的「小鱼」。
+- **iOS（PWA）**：Safari 打开 https://xiaoyudedouge.github.io/xiaoyu-pet/ → 分享 → 添加到主屏幕，即得到一个全屏的「小鱼」（可离线开壳，接口照常连你自己的服务器）。
 - **iOS（原生）**：`ios/` 目录是完整的 Xcode 工程（SwiftUI + WKWebView + 原生 HTTP 桥），用自己的 Apple ID 自签编译，步骤见 `ios/README.md`。
