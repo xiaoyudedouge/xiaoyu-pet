@@ -2409,6 +2409,13 @@ DeepSeek 公式に切り替えました（${m[2]}、モデル ${m[3]}）`,
       }
       return key !== txt ? key : null;
     },
+    // 和 tr 一样翻一句，但保证永远返回字符串：中文表里 tr 会返回 null（表示"保持原文"），
+    // 直接 String() 出去就成了 "null"——气泡、状态行都踩过这个坑。
+    tx(txt, ...args) {
+      const o = this.tr(txt);
+      if (o == null) return this.t(txt, ...args);
+      return args.length ? String(o).replace(/\{(\d+)\}/g, (s, i) => (args[+i] != null ? args[+i] : s)) : String(o);
+    },
     // 写文本节点：先记账原文，切回中文时好还原
     writeText(node, raw, out) {
       const txt = raw.trim();

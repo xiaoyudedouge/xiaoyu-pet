@@ -87,6 +87,9 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
+### 2.8.1 (plugin 2.3.14)
+- Fix the pet bubble showing only `null` when tapped: Chinese is the source language, so `I18N.tr()` returns `null` there to mean “keep the original”, but the bubble ran it through `String()` and printed `"null"`. Added `I18N.tx()` (falls back to the original text) for the bubble and the FPS status line, plus a `"null"` guard in `Pet.say` / `sayQuiet`.
+
 ### 2.8.0 (plugin 2.3.13)
 > Festival skins plus tilt sensing make this a larger feature generation, so the version moves from 2.7.10 to 2.8.0. The content matches the 2.7.10 build — installing over it is fine.
 

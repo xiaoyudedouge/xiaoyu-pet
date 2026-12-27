@@ -98,7 +98,7 @@
 
     /* ---------- 气泡 ---------- */
     say(text, ms) {
-      if (!text) return;
+      if (!text || text === 'null' || text === 'undefined') return;  // 兜住上游把 null 拼成字符串的回归
       if (this.paused) this.resumeAll();
       clearTimeout(this.bubbleTimer);
       bTxt.textContent = '';
@@ -110,7 +110,9 @@
       // 先翻成当前语言再打字：逐字写入的中间态永远匹配不到词表，
       // 不先翻会出现「繁体界面里气泡还是简体」。
       const raw = String(text);
-      const full = (window.I18N && I18N.tr) ? String(I18N.tr(raw)) : raw;
+      // 中文是源语言，I18N.tr 在这里返回 null，必须用 tx（翻不了就回原文）
+      const L = window.I18N;
+      const full = L ? String(L.tx ? L.tx(raw) : L.t(raw)) : raw;
       const speed = full.length > 40 ? 22 : 38;
       const tick = () => {
         i += 1;
@@ -127,6 +129,7 @@
     },
 
     sayQuiet(text) { // 不切换状态的小提示（用于系统提示）
+      if (!text || text === 'null' || text === 'undefined') return;
       if (this.paused) this.resumeAll();
       bTxt.textContent = text; bubble.classList.remove('hidden');
       clearTimeout(this.bubbleTimer);
