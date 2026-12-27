@@ -1300,5 +1300,21 @@
     });
   }
 
+  // 下拉刷新：给面板的每一页挂真实动作（手势在 gesture.js 里）
+  if (window.XY_GESTURE && XY_GESTURE.register) {
+    XY_GESTURE.register('ai', async () => {
+      // 重扫一遍：先本机端口，再看同网段（和「识别手机 DSHA」同一条路）
+      const pill = document.querySelector('.pill[data-conn="phone"]');
+      if (pill) pill.click();
+      await new Promise(r => setTimeout(r, 1600));
+    });
+    XY_GESTURE.register('chat', async () => {
+      try { await AI.chat('在吗？报个到', { forceLLM: true, noStore: true }); } catch (e) {}
+    });
+    XY_GESTURE.register('live', async () => {
+      try { if (window.Live && Live.running) { Live.stop(); Live.start(); } } catch (e) {}
+    });
+  }
+
   window.XY = { ask, openPanel };
 })();

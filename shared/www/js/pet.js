@@ -288,10 +288,15 @@
         wrap.style.transform = t;
         return r;
       };
+      // 边界：允许拖到屏幕任何位置，甚至大半出界——但至少留一块能抓回来。
+      // keep 就是「留在屏幕里那一条」的厚度（不小于 26px，也不超过主体短边的 45%）。
       const limits = () => {
         const r = baseRect();
-        return { minX: -r.left + 6, maxX: window.innerWidth - r.right - 6,
-                 minY: -r.top + 6, maxY: window.innerHeight - r.bottom - 6, w: r.width, h: r.height };
+        const keepX = Math.max(26, Math.min(r.width, r.height) * 0.45);
+        const keepY = Math.max(26, Math.min(r.width, r.height) * 0.45);
+        return { minX: keepX - r.left - r.width, maxX: window.innerWidth - keepX - r.left,
+                 minY: keepY - r.top - r.height, maxY: window.innerHeight - keepY - r.top,
+                 w: r.width, h: r.height };
       };
       const clampPos = () => {
         const L = limits();
@@ -397,7 +402,7 @@
         const p = e.touches ? e.touches[0] : e;
         startX = px(p); startY = py(p);
         sx = ox; sy = oy; ovSent = { x: 0, y: 0 };
-        dragL = win32 ? null : limits();
+        dragL = (win32 || overlay) ? null : limits();  // 悬浮窗只有相对位移，读不到屏幕尺寸，别夹
         trail = [{ t: performance.now(), x: startX, y: startY }];
         wrap.classList.add('dragging');
         FEEL.hold(true);

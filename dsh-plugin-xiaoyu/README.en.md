@@ -60,6 +60,7 @@ Plugin and app ship as a matched pair. The plugin declares the matching app vers
 
 | Plugin | Client | Notes |
 |---|---|---|
+| 2.3.10 | 2.7.8 | See CHANGELOG — 2.3.10 (swipe between tabs, pull to refresh, drag the pet anywhere) |
 | 2.3.9 | 2.7.7 | See CHANGELOG — 2.3.9 (fixed the "Collapse ×" on the conversation picker; macOS and iOS builds dropped) |
 | 2.3.8 | 2.7.6 | Client gains macOS and iOS builds; plugin API unchanged |
 | 2.3.7 | 2.7.5 | Client fixes vertical-only drag, ghost image and leftover Simplified text in Traditional UI; plugin API unchanged |

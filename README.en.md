@@ -85,6 +85,12 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 ## Changelog
 
+### 2.7.8 (plugin 2.3.10)
+- Swipe the panel to switch tabs: swipe left on the Brain tab to get back to Chat, right for the next tab; edge tabs only rubber-band
+- Pull to refresh (only when scrolled to top): re-scan endpoints, ping once, or reconnect danmaku; other tabs say there is nothing to refresh
+- The pet can be dragged anywhere and always keeps 26px grabbable; thrown past the edge it bounces back with dsh-pet's physics
+- The Android floating window can finally be dragged (it was pinned by its own bounds)
+
 ### 2.7.7 (plugin 2.3.9)
 - Fixed the "Collapse ×" button on the conversation picker: the `#epPop.hidden` rule was missing, so the pop-up stuck on screen and never collapsed
 - Added the missing `.sec.hidden` rule (pairing box, DeepSeek account box and scan output were affected too)

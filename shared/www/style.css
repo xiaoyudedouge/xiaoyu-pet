@@ -550,3 +550,15 @@ body.desk #agentAsk .askCard { background:#fff; }
 #sizeGrip i:nth-child(3) { width:33%; }
 body.app #sizeGrip i { background:#cfe0ff; }
 #petWrap.felt #pet, #petWrap.felt #petV { transition:none !important; }
+
+/* 下拉刷新指示器：挂在 #panel 里，跟着手指出现 */
+.pullTip { position:absolute; left:0; right:0; top:96px; height:34px; display:flex; align-items:center;
+  justify-content:center; gap:6px; font-size:12px; color:#5a6b8c; pointer-events:none; opacity:0;
+  transform:translateY(-6px); transition:opacity .16s ease, transform .16s ease; z-index:6; }
+.pullTip.on { opacity:1; transform:translateY(0); }
+.pullTip .ico { display:inline-block; font-size:13px; transition:transform .18s ease; }
+.pullTip.ready .ico { transform:rotate(180deg); }
+.pullTip .ico.spin { animation:xySpin .9s linear infinite; }
+@keyframes xySpin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+/* 左右滑动切页时 pane 跟手位移 */
+.pane.swiping { transition:transform .12s ease-out; will-change:transform; }
