@@ -215,8 +215,10 @@ async function upstreamChat(cfg, messages, model) {
     const raw = await r.text()
     if (!r.ok) return { reply: null, err: `上游 ${r.status}：${raw.slice(0, 200)}` }
     const j = JSON.parse(raw)
-    const reply = j?.choices?.[0]?.message?.content
-    if (!reply) return { reply: null, err: '上游没给内容' }
+    const msg = j?.choices?.[0]?.message || {}
+    // 推理模型常常先给 reasoning_content，content 可能是 null —— 这里两种都收
+    const reply = msg.content ?? msg.reasoning_content ?? j?.response ?? j?.content
+    if (!reply) return { reply: null, err: '上游没给内容（content 是空的）' }
     return { reply: String(reply), err: '' }
   } catch (e) {
     return { reply: null, err: `上游连不上：${e.message}` }
@@ -244,7 +246,6 @@ async function upstreamStream(cfg, messages, model, write) {
     }
     const decoder = new TextDecoder()
     let buf = ''
-    let sentDone = false
     const emit = (s) => { try { write(s) } catch { /* 客户端先走了 */ } }
     for await (const chunk of r.body) {
       buf += decoder.decode(chunk, { stream: true })
@@ -255,20 +256,18 @@ async function upstreamStream(cfg, messages, model, write) {
         if (!line) continue
         if (!line.startsWith('data:')) { emit(line + '\n\n'); continue }
         const payload = line.slice(5).trim()
-        if (payload === '[DONE]') {
-          // 上游自己会发 [DONE]，只透传一次，别再补一个
-          if (!sentDone) { emit('data: [DONE]\n\n'); sentDone = true }
-          continue
-        }
+        // 上游的 [DONE] 先吞掉：外层要先把 fallback 补上，再统一发一次 DONE，
+        // 否则补发的内容会落在 DONE 之后，客户端已经不收了，气泡就成了空/null
+        if (payload === '[DONE]') continue
         try {
           const j = JSON.parse(payload)
-          const d = j?.choices?.[0]?.delta?.content
+          const dl = j?.choices?.[0]?.delta || {}
+          const d = dl.content ?? dl.reasoning_content
           if (d) acc += d
         } catch { /* 单行坏了不影响整体 */ }
         emit(line + '\n\n')
       }
     }
-    if (!sentDone) emit('data: [DONE]\n\n')
     return { reply: acc, err: '' }
   } catch (e) {
     return { reply: acc, err: `上游流断了：${e.message}` }
@@ -297,7 +296,8 @@ async function doChat(ctx, { text, cid, model, stream, plain, noStore }) {
     } catch (e) {
       r = { ok: false, err: e.message }
     }
-    const reply = r.ok ? r.reply : fallbackReply(text, _upState)
+    let reply = r.ok ? String(r.reply || '').trim() : ''
+    if (!reply) reply = fallbackReply(text, _upState)
     if (stream && !plain) {
       ctx.res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
@@ -356,7 +356,7 @@ async function doChat(ctx, { text, cid, model, stream, plain, noStore }) {
       'X-Accel-Buffering': 'no',
     })
     const r = await upstreamStream(cfg, messages, useModel, (s) => ctx.res.write(s))
-    let reply = r.reply
+    let reply = String(r.reply || '').trim()
     if (!reply) {
       reply = fallbackReply(text, _upState)
       const chunk = {
@@ -364,11 +364,11 @@ async function doChat(ctx, { text, cid, model, stream, plain, noStore }) {
         object: 'chat.completion.chunk',
         created: Math.floor(Date.now() / 1000),
         model: useModel,
-        choices: [{ index: 0, delta: { content: reply }, finish_reason: null }],
+        choices: [{ index: 0, delta: { role: 'assistant', content: reply }, finish_reason: null }],
       }
       ctx.res.write(`data: ${JSON.stringify(chunk)}\n\n`)
-      ctx.res.write('data: [DONE]\n\n')
     }
+    ctx.res.write('data: [DONE]\n\n')
     ctx.res.end()
     if (!noStore) {
       convPush(c, 'user', text)

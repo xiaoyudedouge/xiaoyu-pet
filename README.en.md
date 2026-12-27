@@ -85,6 +85,14 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 ## Changelog
 
+
+### 2.7.9 (plugin 2.3.11)
+- Rebuilt the tab swipe transition: the current page follows your finger 1:1 and the neighbour slides in from the other side; release past the threshold and it glides through, otherwise it springs back (260 ms, fast-out slow-in)
+- Fixed swipe direction: swipe left goes to the next tab, swipe right goes back; first/last tab only rubber-bands 14% instead of hard-cutting
+- Fixed empty pull-to-refresh text on the Chinese UI (Chinese is the source language, so `I18N.tr` returns null there — now uses `I18N.t`)
+- No more stray horizontal scrollbar while the transition plays
+- Fixed the null bubble: when the upstream sent `[DONE]` first, the plugin's fallback chunk landed after it and the client had already stopped reading; the fallback now goes out before the single `[DONE]`, and `content: null` from reasoning models falls back to `reasoning_content`
+
 ### 2.7.8 (plugin 2.3.10)
 - Swipe the panel to switch tabs: swipe left on the Brain tab to get back to Chat, right for the next tab; edge tabs only rubber-band
 - Pull to refresh (only when scrolled to top): re-scan endpoints, ping once, or reconnect danmaku; other tabs say there is nothing to refresh

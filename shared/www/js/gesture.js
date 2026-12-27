@@ -1,15 +1,17 @@
 /* 面板手势：左右滑动切页 + 下拉刷新。
-   跟手曲线与桌宠拖拽同源（dragfeel.js 的弹簧参数），松手不足阈值就回原位。
-   只在 #panel 的 .pbody 上生效，不碰桌宠本体。 */
+   切页按「内容跟手」的原生手感做：拖动时当前页 1:1 跟手、邻页从对侧同步拉进来，
+   松手按位移/速度决定切过去还是弹回；缓动与桌宠拖拽同源（见 dragfeel.js）。
+   方向：向左滑进下一页（内容向左走），向右滑回上一页。 */
 (function () {
   const PANES = ['chat', 'ai', 'voice', 'act', 'live', 'about'];
 
-  const SWIPE_MIN = 46;        // 判定切页的最小水平位移 px
-  const SWIPE_VEL = 0.45;      // 或者甩得够快（px/ms）也算
-  const SWIPE_FOLLOW = 0.42;   // 跟手比例：拖 100px 页面走 42px，留出「拉不动」的手感
-  const PULL_MAX = 104;        // 最多下拉这么多
-  const PULL_TRIGGER = 62;     // 超过就松手刷新
-  const PULL_RESIST = 0.55;    // 下拉阻尼
+  const SWIPE_RATIO = 0.28;     // 位移超过面板宽度的这个比例就切页
+  const SWIPE_VEL = 0.42;       // 或者甩得够快也算（px/ms）
+  const PULL_MAX = 104;
+  const PULL_TRIGGER = 62;
+  const PULL_RESIST = 0.55;
+  const SLIDE_MS = 260;
+  const EASE = 'cubic-bezier(.22,.61,.36,1)';
 
   const pbody = document.querySelector('.pbody');
   const panel = document.getElementById('panel');
@@ -26,16 +28,14 @@
 
   function say(key) {
     const zh = {
-      pull: '下拉刷新',
-      release: '松手刷新',
-      busy: '刷新中…',
-      done: '已刷新',
+      pull: '下拉刷新', release: '松手刷新', busy: '刷新中…', done: '已刷新',
       none: '这一页没有可刷新的内容'
     }[key];
-    tipTx.textContent = window.I18N ? I18N.tr(zh) : zh;
+    // 中文是源语言，I18N.tr 在中文下返回 null，必须走 I18N.t（会回落到原文）
+    const out = window.I18N ? (I18N.t(zh) || zh) : zh;
+    tipTx.textContent = out;
   }
   function tipShow(on) { tip.classList.toggle('on', !!on); }
-  // 指示器贴在标签栏下沿，别用固定像素（标题栏/标签栏高度会随字号变）
   function tipPlace() {
     const tabs = document.querySelector('.tabs');
     if (!tabs) return;
@@ -43,34 +43,41 @@
     tip.style.top = Math.max(64, Math.round(a - b + 6)) + 'px';
   }
 
-  // ---------- 当前页 ----------
+  // ---------- 页 ----------
+  const panes = () => Array.from(document.querySelectorAll('.pane'));
   const curPaneEl = () => document.querySelector('.pane:not(.hidden)');
-  const curName = () => {
-    const p = curPaneEl();
-    return p ? p.dataset.pane : 'chat';
-  };
+  const curName = () => { const p = curPaneEl(); return p ? p.dataset.pane : 'chat'; };
   const tabOf = name => document.querySelector('.tabs button[data-tab="' + name + '"]');
-  const goto = name => {
-    const b = tabOf(name);
-    if (!b) return false;
-    if (window.Pet && Pet.sayQuiet) { /* 切页不打扰 */ }
-    b.click();
-    return true;
-  };
+  const paneOf = name => document.querySelector('.pane[data-pane="' + name + '"]');
+  const W = () => pbody.clientWidth || window.innerWidth;
+
+  // 与标签栏点击同一套逻辑：按钮高亮 + 只留一个 pane
+  function setTab(name) {
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+    panes().forEach(p => p.classList.toggle('hidden', p.dataset.pane !== name));
+  }
+  const resetPane = el => { if (el) { el.style.transition = ''; el.style.transform = ''; el.style.willChange = ''; } };
+
+  // dir: -1 = 下一页（右边那页），1 = 上一页（左边那页）
+  function neighborOf(name, dir) {
+    const i = PANES.indexOf(name);
+    if (i < 0) return null;
+    const j = i + (dir < 0 ? 1 : -1);
+    return (j >= 0 && j < PANES.length) ? PANES[j] : null;
+  }
 
   // ---------- 下拉刷新 ----------
-  // app.js 注册真实动作；没注册的页给出「这一页没有可刷新的内容」
   const refreshers = {};
+  let busy = false;
   window.XY_GESTURE = {
-    goto: goto,
+    goto: name => { if (tabOf(name)) { setTab(name); return true; } return false; },
     cur: curName,
     register: (name, fn) => { refreshers[name] = fn; },
     refresh: () => runRefresh()
   };
 
-  let busy = false;
   async function runRefresh() {
-    if (busy) return;
+    if (busy) return false;
     const name = curName();
     const fn = refreshers[name];
     if (typeof fn !== 'function') {
@@ -91,31 +98,21 @@
   }
 
   // ---------- 手势状态 ----------
-  let mode = null;            // 'swipe' | 'pull' | null
-  let sx = 0, sy = 0, st = 0, moved = 0, paneEl = null;
+  let mode = null;                 // 'swipe' | 'pull' | 'scroll'
+  let sx = 0, sy = 0, st = 0, moved = 0;
+  let from = null, to = null, toName = '', width = 0;
   let pull = 0;
-  let lastX = 0, lastY = 0;
-
-  const resetSwipe = () => {
-    if (!paneEl) return;
-    paneEl.classList.remove('swiping');
-    paneEl.style.transform = '';
-    paneEl = null;
-  };
 
   function begin(x, y) {
     tipPlace();
     sx = x; sy = y; st = performance.now(); moved = 0; mode = null; pull = 0;
-    lastX = x; lastY = y;
-    paneEl = null;
-    if (busy) return;
-    // 只有滚到顶才允许下拉；左右滑始终允许
-    paneEl = curPaneEl();
+    from = busy ? null : curPaneEl();
+    to = null; toName = ''; width = 0;
   }
 
   function decide(x, y) {
-    const dx = x - sx, dy = y - sy;
     if (mode) return mode;
+    const dx = x - sx, dy = y - sy;
     if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return null;
     if (Math.abs(dx) > Math.abs(dy) * 1.15) mode = 'swipe';
     else if (dy > 0 && pbody.scrollTop <= 0) mode = 'pull';
@@ -123,25 +120,33 @@
     return mode;
   }
 
-  function canSwipeTo(dir) {
-    const i = PANES.indexOf(curName());
-    if (i < 0) return false;
-    // 向左滑 = 上一页；向右滑 = 下一页
-    const j = dir < 0 ? i - 1 : i + 1;
-    return j >= 0 && j < PANES.length;
+  function prepare(dir) {
+    if (!from) return;
+    width = W();
+    toName = neighborOf(from.dataset.pane, dir) || '';
+    to = toName ? paneOf(toName) : null;
+    if (to) {
+      to.classList.remove('hidden');
+      to.style.transition = 'none';
+      to.style.willChange = 'transform';
+      to.style.transform = 'translateX(' + (dir < 0 ? width : -width) + 'px)';
+    }
+    from.style.transition = 'none';
+    from.style.willChange = 'transform';
   }
 
   function onMove(x, y, ev) {
     const m = decide(x, y);
     if (m === 'swipe') {
       const dx = x - sx;
-      if (!canSwipeTo(dx)) {  // 到头了也给一点点拉不动的回弹
-        if (paneEl) { paneEl.classList.add('swiping'); paneEl.style.transform = 'translateX(' + (dx * 0.08).toFixed(1) + 'px)'; }
-        return;
-      }
-      if (paneEl) {
-        paneEl.classList.add('swiping');
-        paneEl.style.transform = 'translateX(' + (dx * SWIPE_FOLLOW).toFixed(1) + 'px)';
+      const dir = dx < 0 ? -1 : 1;
+      if (!to && !toName) prepare(dir);
+      if (!to) {
+        // 已经是第一页 / 最后一页：只给一点点橡皮筋
+        if (from) from.style.transform = 'translateX(' + (dx * 0.14).toFixed(1) + 'px)';
+      } else {
+        from.style.transform = 'translateX(' + dx.toFixed(1) + 'px)';
+        to.style.transform = 'translateX(' + (dx + (dir < 0 ? width : -width)).toFixed(1) + 'px)';
       }
       if (ev && ev.cancelable) ev.preventDefault();
     } else if (m === 'pull') {
@@ -154,44 +159,64 @@
     }
   }
 
+  function settleBack() {
+    if (from) {
+      from.style.transition = 'transform ' + SLIDE_MS + 'ms ' + EASE;
+      from.style.transform = 'translateX(0px)';
+    }
+    if (to) {
+      const right = PANES.indexOf(toName) > PANES.indexOf(from ? from.dataset.pane : '');
+      to.style.transition = 'transform ' + SLIDE_MS + 'ms ' + EASE;
+      to.style.transform = 'translateX(' + (right ? width : -width) + 'px)';
+    }
+    const f = from, t = to;
+    from = null; to = null; toName = '';
+    setTimeout(() => {
+      resetPane(f);
+      if (t) { t.classList.add('hidden'); resetPane(t); }
+    }, SLIDE_MS + 20);
+  }
+
+  function settleThrough(dir) {
+    if (!from || !to) return;
+    from.style.transition = 'transform ' + SLIDE_MS + 'ms ' + EASE;
+    to.style.transition = 'transform ' + SLIDE_MS + 'ms ' + EASE;
+    from.style.transform = 'translateX(' + (dir < 0 ? -width : width) + 'px)';
+    to.style.transform = 'translateX(0px)';
+    const f = from, t = to, name = toName;
+    from = null; to = null; toName = '';
+    setTimeout(() => {
+      setTab(name);
+      resetPane(f); resetPane(t);
+    }, SLIDE_MS);
+  }
+
   function finish(x, y) {
     const dt = Math.max(1, performance.now() - st);
-    const dx = x - sx, dy = y - sy;
+    const dx = x - sx;
     const vx = dx / dt;
 
     if (mode === 'swipe') {
       const dir = (dx < 0 || vx < -SWIPE_VEL) ? -1 : 1;
-      const far = Math.abs(dx) >= SWIPE_MIN || Math.abs(vx) >= SWIPE_VEL;
-      const i = PANES.indexOf(curName());
-      if (far && canSwipeTo(dir)) {
-        const target = PANES[i + dir];
-        // 先顺着手势再走一点，然后切页（切页后新 pane 无位移，看起来像滑进来的下一页）
-        if (paneEl) {
-          paneEl.classList.add('swiping');
-          paneEl.style.transform = 'translateX(' + (dir * -window.innerWidth * 0.22).toFixed(0) + 'px)';
-        }
-        setTimeout(() => { goto(target); resetSwipe(); }, 118);
-      } else {
-        resetSwipe();
-      }
+      const far = Math.abs(dx) >= Math.max(60, width * SWIPE_RATIO) || Math.abs(vx) >= SWIPE_VEL;
+      if (to && far) settleThrough(dir);
+      else settleBack();
       return;
     }
 
     if (mode === 'pull') {
-      if (pull >= PULL_TRIGGER) {
-        runRefresh();
-      } else {
-        tip.classList.remove('ready');
-        tipShow(false);
-      }
+      if (pull >= PULL_TRIGGER) runRefresh();
+      else { tip.classList.remove('ready'); tipShow(false); }
       pull = 0;
       return;
     }
 
-    resetSwipe();
+    resetPane(from);
+    if (to) { to.classList.add('hidden'); resetPane(to); }
+    from = null; to = null; toName = '';
   }
 
-  // ---------- 触摸（安卓 / 触屏） ----------
+  // ---------- 触摸 ----------
   let touching = false;
   pbody.addEventListener('touchstart', e => {
     if (e.touches.length !== 1) return;
@@ -213,15 +238,14 @@
 
   pbody.addEventListener('touchcancel', () => {
     touching = false;
-    resetSwipe();
+    settleBack();
     tip.classList.remove('ready');
     tipShow(false);
   }, { passive: true });
 
-  // ---------- 鼠标（Windows 桌面：也能拖着切页 / 下拉） ----------
+  // ---------- 鼠标（Windows 桌面） ----------
   let mdown = false;
   pbody.addEventListener('mousedown', e => {
-    // 别抢输入框里的选区、按钮的点击
     const tag = (e.target && e.target.tagName) || '';
     if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
     if (e.button !== 0) return;
@@ -236,17 +260,15 @@
   window.addEventListener('mouseup', e => {
     if (!mdown) return;
     mdown = false;
-    if (moved > 6) {  // 拖动过就不当成点击，避免误触下面的按钮
+    if (moved > 6) {
       window.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); },
         { capture: true, once: true });
     }
     finish(e.clientX, e.clientY);
   });
 
-  // 面板关掉时清干净
   const closeBtn = document.getElementById('panelClose');
   if (closeBtn) closeBtn.addEventListener('click', () => {
-    resetSwipe();
     tip.classList.remove('ready');
     tipShow(false);
     busy = false;

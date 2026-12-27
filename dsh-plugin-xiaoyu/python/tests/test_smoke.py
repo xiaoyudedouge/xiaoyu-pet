@@ -147,7 +147,13 @@ class SmokeTest(unittest.TestCase):
             raw = r.read().decode("utf-8")
         self.assertTrue(raw.startswith("data: "))
         self.assertIn("data: [DONE]", raw)
-        self.assertIn('"object": "chat.completion"', raw)
+        # 流式块的 object 按 OpenAI 规范是 chat.completion.chunk
+        self.assertIn('"object": "chat.completion.chunk"', raw)
+        # 正文同时放在 delta 与 message，按增量读的客户端也能拿到
+        self.assertIn('"delta":', raw)
+        self.assertIn('"message":', raw)
+        # 兜底回复必须排在 [DONE] 之前，否则客户端收完就不读了，气泡会空
+        self.assertLess(raw.index('"content"'), raw.index("data: [DONE]"))
 
     # ---- 鉴权
     def test_auth_token_enforced(self):

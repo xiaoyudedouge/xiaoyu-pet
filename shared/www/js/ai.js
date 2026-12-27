@@ -147,10 +147,13 @@
         let data = null;
         try { data = JSON.parse(res.text); } catch (e) { lastErr = new Error(url + ' 返回的不是 JSON'); continue; }
         if (data && data.error) throw new Error((data.error && data.error.message) || JSON.stringify(data.error));
-        const msg = (data.choices && data.choices[0] && data.choices[0].message)
-          || (data.message && data.message.content ? data.message : null)
-          || (data.response ? { role: 'assistant', content: data.response } : null)
-          || (data.content ? { role: 'assistant', content: data.content } : null);
+        const ch = (data.choices && data.choices[0]) || null;
+        const raw = ch && (ch.message || ch.delta) || data.message || {};
+        // 正文可能在 content，也可能在 reasoning_content（推理模型 content 常是 null）
+        const body = raw.content ?? raw.reasoning_content ?? data.response ?? data.content ?? '';
+        const msg = (typeof body === 'string' ? body.trim() : '')
+          ? { role: 'assistant', content: typeof body === 'string' ? body : String(body), tool_calls: raw.tool_calls } 
+          : null;
         if (!msg) { lastErr = new Error(url + ' 的返回里没找到回复'); continue; }
         c.apiOkUrl = url; try { window.CONFIG.save(); } catch (e) {}
         return msg;

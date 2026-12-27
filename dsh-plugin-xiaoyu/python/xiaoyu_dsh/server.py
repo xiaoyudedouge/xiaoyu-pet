@@ -173,8 +173,13 @@ def upstream_chat(messages, model):
         with urllib.request.urlopen(req, timeout=CFG["timeout"]) as r:
             data = json.loads(r.read().decode("utf-8", "replace"))
         msg = (data.get("choices") or [{}])[0].get("message") or {}
-        text = msg.get("content") or data.get("response") or data.get("content") or ""
-        return str(text).strip(), None
+        # 推理模型常把正文放在 reasoning_content、content 给 null，两种都收
+        text = (msg.get("content") or msg.get("reasoning_content")
+                or data.get("response") or data.get("content") or "")
+        text = str(text).strip()
+        if not text:
+            return None, "上游没给内容（content 是空的）"
+        return text, None
     except urllib.error.HTTPError as e:
         return None, "上游 HTTP %s：%s" % (e.code, e.read()[:200].decode("utf-8", "replace"))
     except Exception as e:
@@ -399,10 +404,11 @@ class Handler(BaseHTTPRequestHandler):
 
         chunk = {
             "id": "chatcmpl-" + uuid.uuid4().hex[:10],
-            "object": "chat.completion",
+            "object": "chat.completion.chunk" if stream else "chat.completion",
             "created": int(time.time()),
             "model": model,
             "choices": [{"index": 0, "finish_reason": "stop",
+                         "delta": {"role": "assistant", "content": reply},
                          "message": {"role": "assistant", "content": reply}}],
         }
         if err:
