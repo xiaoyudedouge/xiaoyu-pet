@@ -102,6 +102,5 @@
   };
 
   window.addEventListener('resize', () => { Snow.resize(); });
-  if (window.XY_TILT_HOOK) window.XY_TILT_HOOK(() => {});
   window.XY_SNOW = Snow;
 })();

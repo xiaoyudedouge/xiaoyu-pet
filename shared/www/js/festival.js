@@ -206,6 +206,8 @@
       readCalendar(false);
       setInterval(() => { if (!document.hidden) refresh(); }, 10 * 60 * 1000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+      // 换语言要重画这块（「还有 3 天」是拼出来的，扫 DOM 扫不回来）
+      window.addEventListener('langchange', () => renderBox());
     }
   };
 
