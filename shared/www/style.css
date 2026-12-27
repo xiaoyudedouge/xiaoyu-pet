@@ -467,6 +467,10 @@ body.android.glasshd .bubble{ background:rgba(255,255,255,.92); }
 #epPop .popRow { display:flex; gap:6px; padding:6px 4px 2px; }
 #epPop input { flex:1; min-width:0; padding:7px 9px; border-radius:9px; border:1px solid #cfdcf2; font-size:13px; }
 #epPop .popRow .btn { padding:7px 10px; font-size:12.5px; }
+/* 收起的开关：缺了这条，#epPop 会一直挂在屏幕上、点「收起 ×」看起来没反应 */
+#epPop.hidden { display:none; }
+/* 配对框 / DeepSeek 账号框 / 扫描输出框同批漏了，否则三块会同时堆在大脑页 */
+.sec.hidden { display:none; }
 
 /* 对话来源小标：这个对话是 DSH 里原有的，还是插件自己记的 */
 .comboList .item .src, #epPop .item .src {

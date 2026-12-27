@@ -85,6 +85,11 @@ https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
 
 ## 更新记录
 
+### 2.7.7（配套插件 2.3.9）
+- 修「选对话」弹层的「收起 ×」：缺 `#epPop.hidden` 样式，弹层一直挂着、点了也不收
+- 顺带补 `.sec.hidden`（配对框 / DeepSeek 账号框 / 扫描框同样漏了）
+- 取消 macOS 与 iOS 两版：移除 `ios/`、`docs/` 网页版与 mac 构建配置，回到 Windows + 安卓双端
+
 ### 2.7.5（配套插件 2.3.7）
 - 拖动改成按立绘实际边界算，四个方向都能拖到屏幕边缘（原先横向被钉在 6px）
 - 删掉旧版待机动画视频层和 115 个 webm，立绘不再重影；安卓包 60MB → 4.2MB
@@ -146,8 +151,3 @@ https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
 
 MIT（代码）。原声音频为项目自有素材，随包分发；再次分发请保留来源说明。
 
-## macOS 与 iOS
-
-- **macOS**：Release 里 `xiaoyu-pet-x.x.x-x64.zip`（Intel）/ `-arm64.zip`（Apple 芯片），解压后双击打开。首次打开若被拦，右键 → 打开，或在终端 `xattr -cr /Applications/小鱼陪你打游戏.app`。未做 Apple 签名公证，自己用没问题。
-- **iOS（PWA）**：Safari 打开 https://xiaoyudedouge.github.io/xiaoyu-pet/ → 分享 → 添加到主屏幕，即得到一个全屏的「小鱼」（可离线开壳，接口照常连你自己的服务器）。
-- **iOS（原生）**：`ios/` 目录是完整的 Xcode 工程（SwiftUI + WKWebView + 原生 HTTP 桥），用自己的 Apple ID 自签编译，步骤见 `ios/README.md`。

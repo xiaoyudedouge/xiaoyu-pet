@@ -574,6 +574,9 @@
       epPop.classList.remove('hidden');
       epPop.innerHTML = '<div class="popHead"><b>选对话</b><button class="popX" id="epPopX">收起 ×</button></div>'
         + '<div class="item empty">正在拉 ' + esc(ep.base) + ' 的对话…</div>';
+      // 拉列表期间也要能收起，否则网络卡住时弹层和一整屏都关不掉
+      const xEarly = $('#epPopX');
+      if (xEarly) xEarly.onclick = () => closeEpPop();
 
       let arr = [];
       try { arr = await fetchConvs(ep); } catch (e) { arr = null; }

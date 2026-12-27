@@ -85,6 +85,11 @@ https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
 
 ## 更新記錄
 
+### 2.7.7（配套外掛 2.3.9）
+- 修「選對話」彈層的「收起 ×」：缺 `#epPop.hidden` 樣式，彈層一直掛著、按了也不收
+- 順道補上 `.sec.hidden`（配對框 / DeepSeek 帳號框 / 掃描框同樣漏了）
+- 取消 macOS 與 iOS 兩版：移除 `ios/`、`docs/` 網頁版與 mac 建置設定，回到 Windows + 安卓雙端
+
 ### 2.7.5（配套外掛 2.3.7）
 - 拖動改為按立繪實際邊界計算，四個方向都能拖到螢幕邊緣（原本橫向被鎖在 6px）
 - 移除舊版待機動畫影片層與 115 個 webm，立繪不再重影；安卓包 60MB → 4.2MB

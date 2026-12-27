@@ -85,6 +85,11 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 ## Changelog
 
+### 2.7.7 (plugin 2.3.9)
+- Fixed the "Collapse ×" button on the conversation picker: the `#epPop.hidden` rule was missing, so the pop-up stuck on screen and never collapsed
+- Added the missing `.sec.hidden` rule (pairing box, DeepSeek account box and scan output were affected too)
+- Dropped the macOS and iOS builds: removed `ios/`, the `docs/` web build and the mac build config; back to Windows + Android
+
 ### 2.7.5 (plugin 2.3.7)
 - Dragging now uses the sprite's real bounds, so all four directions reach the screen edge (horizontal used to be clamped to 6px)
 - Removed the legacy idle-animation video layer and 115 webm files; the double image is gone and the Android package drops from 60MB to 4.2MB
