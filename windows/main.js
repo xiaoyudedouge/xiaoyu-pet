@@ -7,6 +7,7 @@ const os = require('os');
 const net = require('net');
 
 const isWin = process.platform === 'win32';
+const isMac = process.platform === 'darwin';
 let loginWin = null;
 let win = null, tray = null, sapi = null, danmuServer = null, clipTimer = null, lastClip = '';
 
@@ -365,7 +366,42 @@ function ttsRoot() {
 let ttsChild = null;
 let ttsLastError = '';
 
+/* macOS 没有 piper.exe，改用系统自带的 say 合成、afconvert 转成 wav。
+   语音优先挑中文音色（Tingting / Meijia / Sinji），没有就退回系统默认音色。 */
+function runCmd(cmd, args) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, args, { windowsHide: true });
+    ttsChild = p;
+    let err = '';
+    p.stderr.on('data', b => { err += b.toString(); if (err.length > 3000) err = err.slice(-3000); });
+    p.on('error', e => { ttsChild = null; reject(e); });
+    p.on('close', code => {
+      ttsChild = null;
+      if (code === 0) return resolve();
+      reject(new Error(err.trim() || (cmd + ' 退出码 ' + code)));
+    });
+  });
+}
+
+async function speakOnMac(clean, rate, wav) {
+  const aiff = wav.replace(/\.wav$/, '.aiff');
+  const r = Number(rate) || 1;
+  const base = ['-r', String(Math.max(90, Math.min(360, Math.round(180 * r))))];
+  const voices = ['Tingting', 'Meijia', 'Sinji'];
+  let ok = false, lastErr = '';
+  for (const v of voices) {
+    try { await runCmd('say', ['-v', v, ...base, '-o', aiff, clean]); ok = true; break; }
+    catch (e) { lastErr = String((e && e.message) || e); }
+  }
+  if (!ok) { await runCmd('say', [...base, '-o', aiff, clean]); ok = true; }
+  if (!ok) throw new Error(lastErr || 'say 合成失败');
+  await runCmd('afconvert', ['-f', 'WAVE', '-d', 'LEI16@22050', aiff, wav]);
+  try { fs.unlinkSync(aiff); } catch (e) {}
+  if (!fs.existsSync(wav) || fs.statSync(wav).size < 2000) throw new Error('say 产出为空');
+}
+
 ipcMain.handle('tts:info', () => {
+  if (isMac) return { ok: true, engine: 'say', model: 'system', dir: '', lastError: ttsLastError };
   const root = ttsRoot();
   return {
     ok: !!root,
@@ -377,14 +413,27 @@ ipcMain.handle('tts:info', () => {
 });
 
 ipcMain.handle('tts:speak', async (_e, { text, rate = 1 } = {}) => {
-  const root = ttsRoot();
-  if (!root) { ttsLastError = '安装目录里没有 tts/piper/piper.exe'; return { ok: false, error: ttsLastError }; }
   const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 400);
   if (!clean) return { ok: false, error: '没有要念的字' };
   const outDir = path.join(app.getPath('temp'), 'xiaoyu-tts');
   try { fs.mkdirSync(outDir, { recursive: true }); } catch (e) {}
   const key = crypto.createHash('sha1').update(`${rate}|${clean}`).digest('hex').slice(0, 20);
   const wav = path.join(outDir, key + '.wav');
+  if (isMac) {
+    try {
+      if (fs.existsSync(wav) && fs.statSync(wav).size > 2000) {
+        return { ok: true, url: pathToFileURL(wav).href, cached: true };
+      }
+      await speakOnMac(clean, rate, wav);
+      ttsLastError = '';
+      return { ok: true, url: pathToFileURL(wav).href };
+    } catch (e) {
+      ttsLastError = String((e && e.message) || e);
+      return { ok: false, error: ttsLastError };
+    }
+  }
+  const root = ttsRoot();
+  if (!root) { ttsLastError = '安装目录里没有 tts/piper/piper.exe'; return { ok: false, error: ttsLastError }; }
   try {
     if (fs.existsSync(wav) && fs.statSync(wav).size > 2000) {
       return { ok: true, url: pathToFileURL(wav).href, cached: true };
@@ -776,6 +825,11 @@ ipcMain.handle('launchApp', async (_e, name) => {
   const target = APP_ALIAS[key] || APP_ALIAS[name] || name;
   try {
     if (/^[a-z]+:\/\//i.test(target)) { shell.openExternal(target); return { ok: true, opened: target }; }
+    if (isMac) {
+      // macOS：按应用名交给 LaunchServices 打开（等价于 open -a），没有就退回 Spotlight 查找
+      spawn('open', ['-a', String(target)], { detached: true, stdio: 'ignore' });
+      return { ok: true, opened: target };
+    }
     if (/^(chrome|msedge|notepad|calc|cmd|powershell|taskmgr|WeChat|QQ|steam)$/i.test(target)) {
       spawn('cmd', ['/c', 'start', '', target], { detached: true, stdio: 'ignore', windowsHide: true });
     } else {
@@ -893,6 +947,8 @@ if (!app.requestSingleInstanceLock()) { app.quit(); } else {
   app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
   app.whenReady().then(() => {
     app.setAppUserModelId('com.xiaoyu.pet');
+    // macOS：桌宠不占 Dock、不进 ⌘Tab，只在菜单栏留一个托盘图标
+    if (isMac && app.dock) { try { app.dock.hide(); } catch (e) {} }
 
     // 麦克风：Electron 默认对 media 权限一律拒绝，getUserMedia 直接抛错，
     // 表现就是 Windows 上「麦克风打不开」。这里显式放行，其余权限仍然拒绝。

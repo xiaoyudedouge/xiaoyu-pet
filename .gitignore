@@ -32,3 +32,4 @@ icons/*.psd
 # 构建产物：由 npm run copy:www / build-apk.sh 从 shared/www 生成，不入库
 windows/www/
 android/app/assets/www/
+ios/XiaoyuPet/www/

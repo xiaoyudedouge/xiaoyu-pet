@@ -2,8 +2,18 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>小鱼陪你打游戏</title>
+<meta name="theme-color" content="#0b1430">
+<!-- iOS：添加到主屏幕后全屏运行（PWA） -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="小鱼">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/icon180.png">
+<link rel="icon" type="image/png" href="assets/icon128.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -270,8 +280,11 @@
       <div class="pane hidden" data-pane="about">
         <div class="sec">
           <p style="font-size:13px;line-height:1.75;color:#3a4a68">
-          <b>小鱼陪你打游戏</b> v2.7.5<br>
+          <b>小鱼陪你打游戏</b> v2.7.6<br>
           形象与全部动作动画来自开源桌宠 dsh-pet（原作者 PC2005-cloud），共 115 段透明动画。<br><br>
+          · 四端同一份界面：Windows / macOS / 安卓 / iOS<br>
+          · macOS 版：菜单栏托盘 + 全屏透明桌宠，朗读走系统语音<br>
+          · iOS 版：可「添加到主屏幕」当 App 用，另附 Xcode 工程可自己编译
           · 界面五语：简体中文 / 繁體中文（HK）/ 繁體中文（TW）/ English / 日本語<br>
           · 拖拽手感对齐 dsh-pet：过阻尼弹簧跟手、松手甩抛、落地 Q 弹、飞行倾斜<br>
           · 右下角手柄直接拖着改大小（Windows 改窗口，安卓改角色 / 悬浮窗）<br>
@@ -383,5 +396,13 @@
 <script src="js/voice.js"></script>
 <script src="js/live.js"></script>
 <script src="js/app.js"></script>
+<script>
+// PWA：只在 http(s) 下注册 Service Worker（file:// 和 WebView 里跳过）
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
 </body>
 </html>

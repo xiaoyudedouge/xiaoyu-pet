@@ -1,0 +1,22 @@
+{
+  "name": "小鱼陪你打游戏",
+  "short_name": "小鱼",
+  "description": "养在屏幕上的蓝色小鱼，陪你打游戏、跟你说话，也能接你自己电脑上的本地大模型。",
+  "lang": "zh-Hans",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1430",
+  "theme_color": "#0b1430",
+  "icons": [
+    { "src": "assets/icon180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "assets/icon256.png", "sizes": "256x256", "type": "image/png" },
+    { "src": "assets/icon512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "打开对话", "url": "./index.html?panel=chat" }
+  ]
+}

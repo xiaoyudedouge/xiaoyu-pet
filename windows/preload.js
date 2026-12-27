@@ -10,7 +10,8 @@ ipcRenderer.on('asr', (_e, d) => emit('asr', d));
 ipcRenderer.on('tray', (_e, d) => emit('tray', d));
 
 contextBridge.exposeInMainWorld('NativeBridge', {
-  platform: 'windows',
+  platform: 'windows',  // 桌面 Electron 桥的语义标识，保持与老的判断一致
+  os: process.platform,
   http: (opts) => ipcRenderer.invoke('http', opts),
   localIps: () => ipcRenderer.invoke('localIps'),
   screenInfo: () => ipcRenderer.invoke('screen:info'),
