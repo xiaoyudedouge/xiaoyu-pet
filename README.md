@@ -2,7 +2,7 @@
 
 **简体中文** | [繁體中文（HK）](README.zh-HK.md) | [繁體中文（TW）](README.zh-TW.md) | [English](README.en.md) | [日本語](README.ja.md)
 
-蓝色大肥鱼桌宠，**安卓 + Windows 双端，功能对等**。养在桌面上陪你打游戏、跟你说话，也能接你自己电脑上的本地大模型。
+蓝色大肥鱼桌宠，**安卓 + Windows + Linux 三端，功能对等**。养在桌面上陪你打游戏、跟你说话，也能接你自己电脑上的本地大模型。
 
 界面自带五种语言：简体中文 / 繁體中文（HK）/ 繁體中文（TW）/ English / 日本語，默认跟随系统，也能在「关于 → 语言」里手动锁死。
 
@@ -14,6 +14,7 @@
 |---|---|---|
 | Windows | `xiaoyu-pet-x.x.x-win-x64-setup.exe` | 双击安装，装完从桌面/开始菜单启动 |
 | 安卓 | `xiaoyu-pet-x.x.x-android.apk` | 直接安装（覆盖装要同一个签名） |
+| Linux | `xiaoyu-pet-x.x.x-linux-x64.tar.gz` | 解压即用，运行目录里的 `小鱼陪你打游戏` |
 > 本仓库 Release 同时放 Windows 安装包、安卓 APK 和源码 zip；DSH 插件在 [dsh-xiaoyu-plugin](https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/releases)。
 
 ## 能干什么
@@ -86,6 +87,12 @@ https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
 ## 更新记录
 
 
+
+### 2.8.2（配套插件 2.3.15）
+- **接回全套动作动画**：dsh-pet 的 115 段透明 webm，双 video 交叉播放避免切换黑帧；待机、点击回应、拖拽反馈、移动、随机小动作自动轮播。
+- **原版同款右键菜单**：桌面端右键桌宠弹出级联菜单（对话、碎碎念、睡觉、起床、动作、回到初始位置）；「动作」下分 13 个分类、100 多个动作可逐个点播；安卓端在「动作」面板里分组点菜。
+- **节日动作联动**：换到节日当天自动播一段对应的时节动画（春节收红包、中秋赏月、万圣讨糖、圣诞装饰等）。
+- **新增 Linux 版**：除 Windows、安卓外提供 Linux 解压即用包。
 
 ### 2.8.1（配套插件 2.3.14）
 - 修点击桌宠气泡只显示 `null`：中文是源语言，`I18N.tr()` 对中文原本返回 `null` 表示「保持原文」，气泡却把它 `String()` 成了 `"null"`。新增 `I18N.tx()`（翻不了就回原文），气泡、帧率状态行都改用；`Pet.say` / `sayQuiet` 再加一道 `"null"` 兜底。

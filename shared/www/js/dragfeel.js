@@ -161,10 +161,11 @@
 
     targets() {
       const out = [];
-      for (const id of ['pet', 'petB', 'petV']) {
+      for (const id of ['pet', 'petB']) {
         const el = document.getElementById(id);
         if (el) out.push(el);
       }
+      document.querySelectorAll('.petV').forEach(el => out.push(el));
       return out;
     },
     write(tilt, scaleY) {

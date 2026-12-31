@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [繁體中文（HK）](README.zh-HK.md) | [繁體中文（TW）](README.zh-TW.md) | **English** | [日本語](README.ja.md)
 
-A big blue fish that lives on your desktop — **Android + Windows, feature parity**. It hangs out while you play games, talks with you, and can plug into a local LLM running on your own PC.
+A big blue fish that lives on your desktop — **Android + Windows + Linux, feature parity**. It hangs out while you play games, talks with you, and can plug into a local LLM running on your own PC.
 
 The UI ships in five languages: Simplified Chinese, Traditional Chinese (HK), Traditional Chinese (TW), English and Japanese. It follows your system language by default and can be locked manually under **About → Language**.
 
@@ -14,6 +14,7 @@ Grab it from [Releases](../../releases):
 |---|---|---|
 | Windows | `xiaoyu-pet-x.x.x-win-x64-setup.exe` | Double-click to install, then launch from the desktop or Start menu |
 | Android | `xiaoyu-pet-x.x.x-android.apk` | Install directly (updates must be signed with the same key) |
+| Linux | `xiaoyu-pet-x.x.x-linux-x64.tar.gz` | Extract and run the `小鱼陪你打游戏` binary inside |
 > This repo's Releases carry the Windows installer, the Android APK and the source zip. The DSH plugin lives in [dsh-xiaoyu-plugin](https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/releases).
 
 ## What it does

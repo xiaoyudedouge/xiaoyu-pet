@@ -481,24 +481,26 @@ body.android.glasshd .bubble{ background:rgba(255,255,255,.92); }
 .comboList .item .src.dsh, #epPop .item .src.dsh { background:#dff0ff; color:#1668c7; }
 .comboList .item .src.own, #epPop .item .src.own { background:#eceff6; color:#78859c; }
 
-/* ===== dsh-pet 动作层（webm 透明动画）===== */
-#petV {
+/* ===== dsh-pet 动作层（webm 透明动画，双 video 交叉播放）===== */
+#petWrap .petV {
   position:absolute; left:0; bottom:0; height:220px; width:auto;
   display:none; pointer-events:none; background:transparent;
   object-fit:contain; object-position:50% 100%;
+  z-index:2;
 }
-#petWrap.hasvid #petV { display:block; }
+#petWrap.hasvid .petV { display:block; }
+#petWrap.hasvid .petV:not(.is-front) { opacity:0; }
 #petWrap.hasvid #pet, #petWrap.hasvid #petWrap.hasvid #shadow { opacity:1; }
 /* 视频自己带动作，别再叠加 CSS 摆动 */
 #petWrap.hasvid.walk, #petWrap.hasvid.talk, #petWrap.hasvid.dance,
 #petWrap.hasvid.happy, #petWrap.hasvid.hiss { animation:none; }
-body.landscape #petWrap #petV { height:min(210px, 52vh) !important; }
-body.app #petWrap #petV { height:min(300px, 32vh); }
-@media (max-height:700px){ body.app #petWrap #petV { height:min(240px, 34vh); } }
+body.landscape #petWrap .petV { height:min(210px, 52vh) !important; }
+body.app #petWrap .petV { height:min(300px, 32vh); }
+@media (max-height:700px){ body.app #petWrap .petV { height:min(240px, 34vh); } }
 
 /* ===== 拖动回馈：跟手、被拎起来的样子 ===== */
 #petWrap.dragging { transition:none !important; z-index:70; cursor:grabbing; }
-#petWrap.dragging #pet, #petWrap.dragging #petV {
+#petWrap.dragging #pet, #petWrap.dragging .petV {
   animation:none !important;
   transform:rotate(-6deg) scale(1.05);
   transform-origin:50% 60%;
@@ -534,8 +536,8 @@ body.app #petWrap { touch-action:none; }
 body.desk #agentAsk .askCard { background:#fff; }
 
 /* ===== 拖拽手感（与 dsh-pet 同源）：运动姿态交给 JS 驱动，停掉自身摆动 ===== */
-#petWrap.felt #pet, #petWrap.felt #petV { animation:none !important; }
-#petV { transform-origin:50% 100%; }
+#petWrap.felt #pet, #petWrap.felt .petV { animation:none !important; }
+.petV { transform-origin:50% 100%; }
 #petWrap.felt { transition:none !important; }
 #petWrap.felt #shadow { opacity:.25; }
 
@@ -549,7 +551,7 @@ body.desk #agentAsk .askCard { background:#fff; }
 #sizeGrip i:nth-child(2) { width:66%; }
 #sizeGrip i:nth-child(3) { width:33%; }
 body.app #sizeGrip i { background:#cfe0ff; }
-#petWrap.felt #pet, #petWrap.felt #petV { transition:none !important; }
+#petWrap.felt #pet, #petWrap.felt .petV { transition:none !important; }
 
 /* 下拉刷新指示器：挂在 #panel 里，跟着手指出现 */
 .pullTip { position:absolute; left:0; right:0; top:96px; height:34px; display:flex; align-items:center;
@@ -592,3 +594,31 @@ body.still #stage{ transition:none; }
 
 #festBox .now{ margin-top:8px; font-size:12.5px; line-height:1.65; color:#5c6b86; }
 #festBox .row{ display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+
+/* ===== 右键动作菜单（级联浮层）===== */
+.xy-menu{ position:fixed; left:0; top:0; z-index:99999; pointer-events:none; }
+.xy-menu-col{
+  position:fixed; min-width:168px; max-height:70vh; overflow-y:auto;
+  background:rgba(28,32,46,.92); backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.12); border-radius:12px;
+  padding:6px; box-shadow:0 14px 34px rgba(0,12,40,.42);
+  pointer-events:auto;
+}
+.xy-menu-item{
+  display:flex; align-items:center; gap:8px; padding:8px 12px;
+  border-radius:8px; color:#eef2fb; font-size:13.5px; cursor:pointer; white-space:nowrap;
+}
+.xy-menu-item:hover{ background:rgba(120,170,255,.18); }
+.xy-menu-branch{ justify-content:space-between; }
+.xy-menu-arrow{ color:#9fb4d8; font-size:11px; }
+.xy-menu-label{ flex:1; overflow:hidden; text-overflow:ellipsis; }
+
+/* ===== 面板内动作点菜分组 ===== */
+#menuActList{ margin-top:6px; display:flex; flex-direction:column; gap:12px; }
+.menu-grp-head{ font-size:12.5px; color:#6b7a99; margin:2px 0 6px; }
+.menu-pills{ display:flex; flex-wrap:wrap; gap:6px; }
+.menu-pill{
+  padding:6px 11px; border-radius:20px; background:#f0f4fd;
+  color:#41557a; font-size:12.5px; cursor:pointer; border:1.5px solid transparent;
+}
+.menu-pill:hover{ background:#e6efff; border-color:#6f9df5; color:#2255cc; }

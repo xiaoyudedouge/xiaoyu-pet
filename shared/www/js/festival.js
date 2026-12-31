@@ -25,6 +25,15 @@
   const LEAD = 3;      // 提前几天换装，免得节日一闪就过
   const KEEP = 1;      // 过完还留一天
 
+  /* 节日 → 对应时节动作（dsh-pet webm slug）；换节当天自动播一段，动作素材见 actions.json */
+  const SEASON_ANIM = {
+    newyear: 'anim-057', spring: 'anim-054', lantern: 'anim-028', valentine: 'anim-013',
+    qingming: 'anim-074', labour: 'anim-079', dragon: 'anim-029', child: 'anim-015',
+    qixi: 'anim-067', midautumn: 'anim-003', national: 'anim-057', halloween: 'anim-076',
+    christmas: 'anim-075',
+  };
+  let lastFestAnim = '';
+
   const deco = document.createElement('div');
   deco.id = 'festDeco';
 
@@ -84,6 +93,12 @@
     deco.classList.toggle('on', !!fest);
     const quiet = !!(window.CFG && (window.CFG.perf || window.CFG.lowfx));
     if (window.XY_SNOW) window.XY_SNOW.set(!!(fest && fest.snow) && !quiet);
+    // 换节当天自动播一段对应时节动作；同一节日不重复播
+    const anim = fest ? SEASON_ANIM[fest.id] : null;
+    if (anim && anim !== lastFestAnim) {
+      lastFestAnim = anim;
+      setTimeout(() => { try { window.PetAct && window.PetAct.season(anim); } catch (e) {} }, 1200);
+    } else if (!fest) lastFestAnim = '';
     renderBox();
   }
 

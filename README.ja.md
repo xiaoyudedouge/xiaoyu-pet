@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | [繁體中文（HK）](README.zh-HK.md) | [繁體中文（TW）](README.zh-TW.md) | [English](README.en.md) | **日本語**
 
-デスクトップに住む青い大きな魚のペット。**Android + Windows の両対応で機能は同等**。ゲーム中もそばにいて、話しかければ返事をし、自分の PC で動くローカル LLM にもつなげられます。
+デスクトップに住む青い大きな魚のペット。**Android + Windows + Linux の三対応で機能は同等**。ゲーム中もそばにいて、話しかければ返事をし、自分の PC で動くローカル LLM にもつなげられます。
 
 UI は 5 言語対応：简体中文 / 繁體中文（HK）/ 繁體中文（TW）/ English / 日本語。既定ではシステム言語に従い、**このアプリ → 言語** で手動固定もできます。
 
@@ -14,6 +14,7 @@ UI は 5 言語対応：简体中文 / 繁體中文（HK）/ 繁體中文（TW�
 |---|---|---|
 | Windows | `xiaoyu-pet-x.x.x-win-x64-setup.exe` | ダブルクリックでインストール、デスクトップまたはスタートメニューから起動 |
 | Android | `xiaoyu-pet-x.x.x-android.apk` | そのままインストール（上書きは同じ署名が必要） |
+| Linux | `xiaoyu-pet-x.x.x-linux-x64.tar.gz` | 展開後、フォルダ内の `小鱼陪你打游戏` を実行 |
 > このリポジトリの Release には Windows インストーラ、Android APK、ソース zip が入っています。DSH プラグインは [dsh-xiaoyu-plugin](https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/releases) にあります。
 
 ## できること

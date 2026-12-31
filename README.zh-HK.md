@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | **繁體中文（HK）** | [繁體中文（TW）](README.zh-TW.md) | [English](README.en.md) | [日本語](README.ja.md)
 
-藍色大肥魚桌寵，**安卓 + Windows 雙端，功能對等**。養在桌面上陪你打遊戲、跟你說話，也能接你自己電腦上的本地大模型。
+藍色大肥魚桌寵，**安卓 + Windows + Linux 三端，功能對等**。養在桌面上陪你打遊戲、跟你說話，也能接你自己電腦上的本地大模型。
 
 介面內建五種語言：簡體中文 / 繁體中文（HK）/ 繁體中文（TW）/ English / 日本語，預設跟隨系統，也能在「關於 → 語言」手動固定。
 
@@ -14,6 +14,7 @@
 |---|---|---|
 | Windows | `xiaoyu-pet-x.x.x-win-x64-setup.exe` | 雙擊安裝，裝完從桌面／開始選單啟動 |
 | 安卓 | `xiaoyu-pet-x.x.x-android.apk` | 直接安裝（覆蓋安裝要同一個簽章） |
+| Linux | `xiaoyu-pet-x.x.x-linux-x64.tar.gz` | 解壓後執行目錄入面嘅 `小鱼陪你打游戏` |
 > 本倉庫 Release 同時放 Windows 安裝包、安卓 APK 同源碼 zip；DSH 外掛喺 [dsh-xiaoyu-plugin](https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/releases)。
 
 ## 能做什麼
