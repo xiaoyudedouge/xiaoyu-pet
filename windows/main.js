@@ -162,6 +162,8 @@ function createWindow() {
       m.popup({ window: win });
       return;
     }
+    // 点在桌宠本体上时，由页面内菜单（XY_MENU）接管，不再叠原生兜底菜单
+    if (inHotRect(params.x, params.y)) return;
     const m = Menu.buildFromTemplate([
       { label: L('panel'), click: () => { win.show(); win.webContents.send('tray', 'panel'); } },
       { label: L('hide'), click: () => win.hide() },
@@ -687,6 +689,13 @@ ipcMain.on('getBoundsSync', (e) => {
    做法：主进程每 30ms 读一次系统光标坐标，和渲染进程上报的热区矩形比对，自己决定穿透开关，
    完全不依赖任何 DOM 事件。 */
 let hotRects = [];        // 渲染进程上报的热区（窗口内坐标）
+function inHotRect(x, y) {
+  const PAD = 10;
+  for (const r of hotRects) {
+    if (x >= r.x - PAD && x <= r.x + r.w + PAD && y >= r.y - PAD && y <= r.y + r.h + PAD) return true;
+  }
+  return false;
+}
 let ignoreNow = false;    // 当前穿透状态
 let guardTimer = null;
 let mouseGuardOn = false;
