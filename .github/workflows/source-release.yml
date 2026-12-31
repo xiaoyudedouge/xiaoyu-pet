@@ -44,7 +44,18 @@ jobs:
         run: |
           TAG="v${{ steps.v.outputs.v }}"
           TITLE="v${{ steps.v.outputs.v }} · Android ${{ steps.v.outputs.a }}"
-          BODY="源码快照 v${{ steps.v.outputs.v }}（安卓版 ${{ steps.v.outputs.a }}）。本仓库不含大二进制：tts 语音模型（windows/tts）、安装包 exe/apk、宣传片 mp4 均不在源码 zip 内；安装包请到插件仓库的 Release 取，或按 README 自行构建。"
+          BODY="## v${{ steps.v.outputs.v }} · 配套插件 2.3.15
+
+三端安装包与源码都在本 Release 附件：Windows 安装包、安卓 APK、Linux 解压包、源码 zip。DSH 插件请到 [dsh-xiaoyu-plugin](https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/releases) 的 Release 取。
+
+### 本次更新
+
+- **接回全套动作动画**：dsh-pet 的 115 段透明 webm，双 video 交叉播放避免切换黑帧；待机、点击回应、拖拽反馈、移动、随机小动作自动轮播。
+- **原版同款右键菜单**：桌面端右键桌宠弹出级联菜单（对话、碎碎念、睡觉、起床、动作、回到初始位置）；「动作」下分 13 个分类、100 多个动作可逐个点播；安卓端在「动作」面板里分组点菜。
+- **节日动作联动**：节日当天自动播一段对应的时节动画。
+- **新增 Linux 版**：除 Windows、安卓外提供 Linux x64 解压即用包。
+
+> 源码 zip 不含 tts 语音模型、安装包与宣传片；素材动画用 `node scripts/fetch-assets.mjs` 从官方 dsh-pet 包拉取。"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$OUT" --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$BODY"
