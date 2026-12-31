@@ -88,6 +88,12 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
+### 2.8.2 (plugin 2.3.15)
+- **Full animation set restored**: 115 transparent dsh-pet webm clips, two videos cross-fading to avoid black frames; idle, tap response, drag feedback, movement and random idle loops play automatically.
+- **Original-style right-click menu**: on desktop, right-click the pet to open the cascading menu (chat, mumble, sleep, wake, actions, reset position); “Actions” has 13 categories with 100+ clips to pick; on Android, pick actions by group in the panel.
+- **Festival action linkage**: a seasonal clip plays automatically on festival days (red envelope, moon viewing, Halloween trick-or-treat, Christmas decoration, etc.).
+- **New Linux build**: a Linux x64 tarball, alongside Windows and Android.
+
 ### 2.8.1 (plugin 2.3.14)
 - Fix the pet bubble showing only `null` when tapped: Chinese is the source language, so `I18N.tr()` returns `null` there to mean “keep the original”, but the bubble ran it through `String()` and printed `"null"`. Added `I18N.tx()` (falls back to the original text) for the bubble and the FPS status line, plus a `"null"` guard in `Pet.say` / `sayQuiet`.
 
