@@ -72,12 +72,19 @@
       if (failed >= 2) { setHas(false); cur = ''; }
       else backToIdle();
     };
+
+    // 等新视频首帧出来再切到前台：旧视频先留着，避免空帧/两帧叠加重影
+    const show = () => {
+      el.classList.add('is-front');
+      other.classList.remove('is-front');
+      front = 1 - front;
+      setHas(true);
+    };
+    if (el.readyState >= 2) show();
+    else el.addEventListener('loadeddata', show, { once: true });
+
     const p = el.play();
     if (p && p.catch) p.catch(() => { /* 自动播放被拦，等用户点一下 */ });
-    el.classList.add('is-front');
-    other.classList.remove('is-front');
-    front = 1 - front;
-    setHas(true);
 
     if (!opt.loop) {
       // 兜底超时：素材加载失败/ended 不触发时，到时也回待机（不硬编码动画长度）

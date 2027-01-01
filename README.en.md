@@ -88,6 +88,10 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
+### 2.8.3 (plugin 2.3.16)
+- **Fix pet ghosting**: once the video takes over, the fallback static PNG is hidden so it no longer stacks on the video; the two videos switch to front only after the new video's first frame is ready, avoiding two frames overlaid.
+- Video horizontal centering no longer uses the transform reserved for drag tilt, so the drag pose stays aligned.
+
 ### 2.8.2 (plugin 2.3.15)
 - **Full animation set restored**: 115 transparent dsh-pet webm clips, two videos cross-fading to avoid black frames; idle, tap response, drag feedback, movement and random idle loops play automatically.
 - **Original-style right-click menu**: on desktop, right-click the pet to open the cascading menu (chat, mumble, sleep, wake, actions, reset position); “Actions” has 13 categories with 100+ clips to pick; on Android, pick actions by group in the panel.

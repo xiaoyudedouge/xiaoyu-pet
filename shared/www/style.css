@@ -483,14 +483,19 @@ body.android.glasshd .bubble{ background:rgba(255,255,255,.92); }
 
 /* ===== dsh-pet 动作层（webm 透明动画，双 video 交叉播放）===== */
 #petWrap .petV {
-  position:absolute; left:0; bottom:0; height:220px; width:auto;
+  position:absolute; left:0; right:0; bottom:0;
+  height:220px; width:100%;
   display:none; pointer-events:none; background:transparent;
   object-fit:contain; object-position:50% 100%;
+  opacity:0; visibility:hidden;
+  transition:opacity .16s ease, visibility 0s linear .16s;
   z-index:2;
 }
 #petWrap.hasvid .petV { display:block; }
-#petWrap.hasvid .petV:not(.is-front) { opacity:0; }
-#petWrap.hasvid #pet, #petWrap.hasvid #petWrap.hasvid #shadow { opacity:1; }
+#petWrap.hasvid .petV.is-front { opacity:1; visibility:visible; transition:opacity .16s ease; }
+/* 视频接管后隐藏兜底静态 PNG，避免 PNG 与视频叠在一起重影 */
+#petWrap.hasvid #pet { opacity:0; visibility:hidden; }
+#petWrap.hasvid #shadow { opacity:1; }
 /* 视频自己带动作，别再叠加 CSS 摆动 */
 #petWrap.hasvid.walk, #petWrap.hasvid.talk, #petWrap.hasvid.dance,
 #petWrap.hasvid.happy, #petWrap.hasvid.hiss { animation:none; }
