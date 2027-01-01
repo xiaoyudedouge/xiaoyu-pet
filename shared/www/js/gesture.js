@@ -11,7 +11,7 @@
   const PULL_TRIGGER = 62;
   const PULL_RESIST = 0.55;
   const SLIDE_MS = 260;
-  const EASE = 'cubic-bezier(.22,.61,.36,1)';
+  const EASE = 'cubic-bezier(.2, 0, 0, 1)';   // HyperOS 标准减速（位移切页不做回弹，避免晃出边界）
 
   const pbody = document.querySelector('.pbody');
   const panel = document.getElementById('panel');

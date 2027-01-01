@@ -112,7 +112,7 @@
     $('#btnAct').onclick = () => openPanel('act');
     $('#btnLive').onclick = () => openPanel('live');
     $('#btnHide').onclick = () => Bridge.minimizeToTray();
-    $('#panelClose').onclick = () => { panel.classList.add('hidden'); document.body.classList.remove('panelOpen'); };
+    $('#panelClose').onclick = () => closePanel();
     $('#welcomeOk').onclick = () => { $('#welcome').classList.add('hidden'); c.firstRun = false; window.CONFIG.save(); Pet.say('本鱼上线，先打一局？'); };
 
     $('#chatSend').onclick = sendChat;
@@ -1086,10 +1086,19 @@
   function syncDepth() { try { Bridge.setUiDepth(uiDepthNow()); } catch (e) {} }
   window.__syncDepth = syncDepth;
 
+  let panelCloseTimer = null;
+  const PANEL_OUT_MS = 220;   // 面板退出动画时长（比进入快，HyperOS 弱回弹）
+
   function closePanel() {
-    panel.classList.add('hidden');
+    if (panelCloseTimer) { clearTimeout(panelCloseTimer); panelCloseTimer = null; }
+    panel.classList.remove('open');
     document.body.classList.remove('panelOpen');
     syncDepth();
+    // 先播退出过渡，结束后再 display:none，避免面板先闪没
+    panelCloseTimer = setTimeout(() => {
+      panel.classList.add('hidden');
+      panelCloseTimer = null;
+    }, PANEL_OUT_MS);
   }
   window.__onBack = function () {
     try {
@@ -1131,9 +1140,12 @@
   })();
 
   function openPanel(tab) {
+    if (panelCloseTimer) { clearTimeout(panelCloseTimer); panelCloseTimer = null; }
     panel.classList.remove('hidden');
     document.body.classList.add('panelOpen');
     syncDepth();
+    // 双 rAF 等 display 生效后再加可见态，触发面板入场过渡
+    requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('open')));
     if (tab) {
       const b = document.querySelector('.tabs button[data-tab="' + tab + '"]');
       if (b) b.click();

@@ -88,6 +88,10 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
+### 2.8.4 (plugin 2.3.17)
+- **Unify UI transitions in the HyperOS4 style**: soft spring, standard ease-out, entry with a slight scale and fade. Covers panel open/close, tab swipes, popovers/bubbles/right-click menu, switch slides, button press, pull-to-refresh.
+- Pet idle sway, talk/dance/hop character animations and the drag squash spring stay as before.
+
 ### 2.8.3 (plugin 2.3.16)
 - **Fix pet ghosting**: once the video takes over, the fallback static PNG is hidden so it no longer stacks on the video; the two videos switch to front only after the new video's first frame is ready, avoiding two frames overlaid.
 - Video horizontal centering no longer uses the transform reserved for drag tilt, so the drag pose stays aligned.
