@@ -143,7 +143,8 @@
     if (window.XY_SNOW) window.XY_SNOW.set(!!(fest && fest.snow));
     // 换节当天自动播一段对应时节动作；同一节日不重复播
     const anim = fest ? SEASON_ANIM[fest.id] : null;
-    if (anim && anim !== lastFestAnim) {
+    // 有节日皮肤动画的节日不用再单独触发一遍同时节动作（2.8.9：皮肤本身就按节奏在放，别重复起播）
+    if (anim && anim !== lastFestAnim && !skinAnimOf(fest)) {
       lastFestAnim = anim;
       setTimeout(() => { try { window.PetAct && window.PetAct.season(anim); } catch (e) {} }, 1200);
     } else if (!fest) lastFestAnim = '';

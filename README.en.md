@@ -88,7 +88,12 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
-### 2.8.8 (plugin 2.3.21)
+### 2.8.9 (plugin 2.3.22)
+- **Festival skin no longer loops the same action forever**: the seasonal animation plays once (~10 s for the New Year fireworks), then the still festival skin is shown for a random 9–18 s rest while random little actions can interleave, and then it plays again.
+- **Random acts and click responses no longer pick the same action twice in a row** (30 rapid clicks: 0 adjacent repeats, all 5 responses seen).
+- **Fixed a display bug found along the way**: resetting the pet wrapper's className on every state change also wiped the "video playing" marker, hiding the animation mid-play back to the static image; it now uses a `data-hasvid` attribute, so state changes no longer interrupt playback.
+
+
 - **Festival skins now animate**: during festival days the pet's idle is the **looping original dsh-pet seasonal animation** (New Year fireworks wand fires, Spring Festival lion head bobs, Mid-Autumn/Lantern Festival eats mooncakes and tangyuan… 13 festivals). Only if the animation fails to load does it fall back to the still PNG skin / normal idle.
 - **No more duplicate emoji stickers when a skin is active**: the corner badge and the emoji headpiece are hidden while a skin is shown; background tones and snow stay.
 - **The listening chip no longer stays on screen**: 「正在倾听…」 auto-hides after 5 s without speech (12 s while transcribing) and reappears when you speak or a result arrives, so it stops covering the pet.

@@ -552,14 +552,14 @@ body.android.glasshd .bubble{ background:rgba(255,255,255,.92); }
   transition:opacity .16s ease, visibility 0s linear .16s;
   z-index:2;
 }
-#petWrap.hasvid .petV { display:block; }
-#petWrap.hasvid .petV.is-front { opacity:1; visibility:visible; transition:opacity .16s ease; }
+#petWrap[data-hasvid="1"] .petV { display:block; }
+#petWrap[data-hasvid="1"] .petV.is-front { opacity:1; visibility:visible; transition:opacity .16s ease; }
 /* 视频接管后隐藏兜底静态 PNG，避免 PNG 与视频叠在一起重影 */
-#petWrap.hasvid #pet { opacity:0; visibility:hidden; }
-#petWrap.hasvid #shadow { opacity:1; }
+#petWrap[data-hasvid="1"] #pet { opacity:0; visibility:hidden; }
+#petWrap[data-hasvid="1"] #shadow { opacity:1; }
 /* 视频自己带动作，别再叠加 CSS 摆动 */
-#petWrap.hasvid.walk, #petWrap.hasvid.talk, #petWrap.hasvid.dance,
-#petWrap.hasvid.happy, #petWrap.hasvid.hiss { animation:none; }
+#petWrap[data-hasvid="1"].walk, #petWrap[data-hasvid="1"].talk, #petWrap[data-hasvid="1"].dance,
+#petWrap[data-hasvid="1"].happy, #petWrap[data-hasvid="1"].hiss { animation:none; }
 body.landscape #petWrap .petV { height:min(210px, 52vh) !important; }
 body.app #petWrap .petV { height:min(300px, 32vh); }
 @media (max-height:700px){ body.app #petWrap .petV { height:min(240px, 34vh); } }

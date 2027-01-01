@@ -60,6 +60,7 @@ Plugin and app ship as a matched pair. The plugin declares the matching app vers
 
 | Plugin | Client | Notes |
 |---|---|---|
+| 2.3.22 | 2.8.9 | See CHANGELOG — 2.3.22 (no API change; client 2.8.9: festival skin plays once then rests instead of looping the same action forever, random/click actions never repeat back-to-back, fixed animation hidden on state change) |
 | 2.3.21 | 2.8.8 | See CHANGELOG — 2.3.21 (no API change; client 2.8.8: festival skins play the original looping dsh-pet seasonal animation, emoji stickers hidden while a skin is active, listening chip auto-hides after 5 s, accessibility prompt shown only on demand) |
 | 2.3.20 | 2.8.7 | See CHANGELOG — 2.3.20 (no API change; client 2.8.7: signed remote charity list, tamper/supply-chain guards, charity platform by region incl. optional location permission, 13 festival skins, Korean UI, fix stuck-after-background) |
 | 2.3.19 | 2.8.6 | See CHANGELOG — 2.3.19 (no API change; client 2.8.6 fixes missed/double clicks and the dance animation, adds a public-service tab) |

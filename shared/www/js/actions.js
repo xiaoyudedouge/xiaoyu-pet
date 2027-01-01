@@ -49,7 +49,9 @@
   let lastOpt = { loop: true };
   let curLoop = false;   // 当前这次播放是不是循环
 
-  function setHas(on) { wrap.classList.toggle('hasvid', !!on); }
+  // 2.8.9：状态类会被 pet.js 的 wrap.className='' 整个清掉（hasvid 一掉视频就被藏起来、动画被吃掉一半），
+  // 改用 data-* 属性挂，className 怎么重置都不影响
+  function setHas(on) { wrap.classList.toggle('hasvid', !!on); if (on) wrap.dataset.hasvid = '1'; else delete wrap.dataset.hasvid; }
 
   let activeEl = null;
   function curEl() { return activeEl || videos[front]; }
@@ -59,28 +61,60 @@
   const festSkinAnim = () => { try { return (window.XY_FEST && XY_FEST.skinAnim && XY_FEST.skinAnim()) || ''; } catch (e) { return ''; } };
   let skinFailed = '';   // 哪条皮肤动画加载失败过，失败后就永远走 PNG 定格兜底
 
+  /* 2.8.9：节日皮肤不再把同一个动画死循环——
+     放一遍原时节动画 → 收起来露圣诞/元旦皮肤定格图歇 9~18 秒（期间随机小动作照常穿插）→ 再放下一遍。
+     这样烟花会炸、舞狮头会摆，但不会从头到尾重复同一个动作。 */
+  let skinResting = false;     // true = 正在「歇着」，只显示皮肤静帧
+  let skinGapTimer = null;
+  const SKIN_GAP_MIN = 9000, SKIN_GAP_MAX = 18000;
+
+  function hideVideosForPng() {
+    cur = ''; curLoop = false;
+    clearTimeout(actTimer);
+    onceNext = null;
+    activeEl = null;
+    setHas(false);
+    for (const v of videos) { try { v.pause(); v.classList.remove('is-front'); } catch (e) {} }
+  }
+  // 皮肤动画放完（或被点播打断）：露出皮肤 PNG 歇一会，别一直重复同一个动作
+  function skinRest(schedule) {
+    hideVideosForPng();
+    skinResting = true;
+    if (schedule === false) return;
+    clearTimeout(skinGapTimer);
+    const wait = SKIN_GAP_MIN + Math.floor(Math.random() * (SKIN_GAP_MAX - SKIN_GAP_MIN));
+    skinGapTimer = setTimeout(() => {
+      skinResting = false;
+      try { play(PRE, { loop: true, restart: true }); } catch (e) {}
+    }, wait);
+  }
+  function skinReset() { clearTimeout(skinGapTimer); skinResting = false; }
+
   function play(slug, opt) {
     opt = opt || {};
     if (!slug || !videos.length) return;
-    if (slug === PRE && opt.loop && festSkinOn()) {
-      const fa = festSkinAnim();
-      if (fa && skinFailed !== fa) {
-        slug = fa;            // 节日有限：待机 = 循环播放 dsh-pet 原时节动画（烟花会炸、舞狮头会摆）
-      } else {
-        // 兜底：露出 #pet（节日皮肤定格 PNG），把循环待机视频收掉
-        cur = '';
-        clearTimeout(actTimer);
-        onceNext = null;
-        activeEl = null;
-        setHas(false);
-        for (const v of videos) { try { v.pause(); v.classList.remove('is-front'); } catch (e) {} }
-        return;
+    if (slug === PRE) {
+      if (!festSkinOn()) { skinReset(); }
+      else if (opt.loop) {
+        const fa = festSkinAnim();
+        if (fa && skinFailed !== fa) {
+          if (skinResting) { skinRest(); return; }   // 正歇着：继续露皮肤静帧 + 续上休息计时
+          // 只放一遍（loop=false，ms 给足动画时长 + 复用 onended 提前结束），放完就歇
+          slug = fa;
+          opt = Object.assign({}, opt, { loop: false, ms: 13000 });
+        } else {
+          skinRest(false);   // 兜底：动画资源不可用，常驻 PNG 静帧
+          return;
+        }
       }
     }
     // 同一个动作、同一种播放方式（循环/一次性）已在播就不重起；
     // 一次性播完要切回同名皮肤循环动画（或反过来）时必须重起，否则会卡住不动
     const wantLoop = !!opt.loop;
-    if (cur === slug && !opt.restart && wantLoop === curLoop) return;
+    // 已经播完停在结尾的视频（paused && ended）不算「正在播」，该重起就重起，别卡在最后一帧
+    const curVid = activeEl || videos[front];
+    const curEnded = !!(curVid && curVid.ended && curVid.paused);
+    if (cur === slug && !opt.restart && wantLoop === curLoop && !curEnded) return;
     cur = slug;
     curLoop = wantLoop;
     lastOpt = opt;
@@ -131,6 +165,8 @@
   function backToIdle() {
     clearTimeout(actTimer);
     if (onceNext) { const n = onceNext; onceNext = null; play(n, { loop: true }); return; }
+    // 节日里刚放完皮肤动画 → 不是马上重播，而是先歇一会（露出皮肤 PNG，期间随机小动作照常穿插）
+    if (festSkinOn() && cur === festSkinAnim()) { skinRest(); return; }
     play(PRE, { loop: true });
   }
 
@@ -212,9 +248,17 @@
 
   /* ---------- 点击回应 ---------- */
   const CLICKS = GROUPS.find(g => g.id === 'clicks').pool;
+  let lastPick = '';     // 上一次随机到的动作，避免连抽同一个
+  function pickNonRepeat(pool) {
+    if (!pool || !pool.length) return '';
+    let p = pool[Math.floor(Math.random() * pool.length)];
+    for (let i = 0; i < 8 && pool.length > 1 && (p === lastPick || p === cur); i++) p = pool[Math.floor(Math.random() * pool.length)];
+    lastPick = p;
+    return p;
+  }
   function clickRandom() {
     if (lastState === 'sleep') { play('sleep-out', { ms: 1200 }); return; }
-    play(CLICKS[Math.floor(Math.random() * CLICKS.length)], { ms: 2600, restart: true });
+    play(pickNonRepeat(CLICKS), { ms: 2600, restart: true });
   }
   /* 点击回应已由 pet.js 的触摸/鼠标轨道统一处理（up 里 moved<10 触发 clickRandom）。
      这里不再挂 pointer 兜底：pointerup 与 touchend/mouseup 会同时派发，重复触发一次动作。 */
@@ -226,7 +270,7 @@
   ];
   function randomAct() {
     if (lastState !== 'idle') return;
-    play(RANDOM_POOL[Math.floor(Math.random() * RANDOM_POOL.length)], { ms: 3600 });
+    play(pickNonRepeat(RANDOM_POOL), { ms: 3600 });
   }
   setInterval(() => { if (Math.random() < 0.5) randomAct(); }, 26000);
 
@@ -272,6 +316,8 @@
     random: randomAct,
     /* 按 slug 点播一个时节/任意动作（菜单点菜、节日联动共用） */
     season: (slug) => play(slug, { ms: 4200 }),
+    lastPick: () => lastPick,
+    skinState: () => ({ resting: skinResting, failed: skinFailed, cur, curLoop }),
     groups: GROUPS,
     zh,
     credits: '角色与动作素材：PC2005-cloud · https://github.com/PC2005-cloud/dsh-pet',
