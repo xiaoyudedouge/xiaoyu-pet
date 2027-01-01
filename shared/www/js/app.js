@@ -368,6 +368,17 @@
       const el = $('#acctLine');
       if (!el) return;
       const b = (c.apiBase || '').trim();
+      const tag = $('#brainTag');
+      const isLocalBrain = (c.preset === 'local') || /:18082(\/|$)/.test(b) || c.apiModel === 'xiaoyu-local';
+      if (isLocalBrain) {
+        // 明确标注：这是本地模型，跑在本机，不联网
+        const acct = (window.LocalModel && LocalModel.t) ? LocalModel.t('acct') : '🧠 本地模型（本机运行 · 不联网）';
+        const lmn = (window.LocalModel && LocalModel.modelName) ? LocalModel.modelName() : '本地小模型';
+        el.textContent = acct + ' · ' + (b || 'http://127.0.0.1:18082/v1') + ' · 模型 ' + (c.apiModel || 'xiaoyu-local') + ' · ' + lmn + ' · llama.cpp';
+        if (tag) { tag.textContent = (window.LocalModel && LocalModel.t) ? LocalModel.t('tag', lmn) : ('🧠 当前大脑：本地模型 · ' + lmn + ' · 本机运行，不联网，不用 DSH/DSHA'); tag.classList.remove('hidden'); }
+        return;
+      }
+      if (tag) { tag.textContent = ''; tag.classList.add('hidden'); }
       if (!b) { el.textContent = '还没接大脑，现在只能离线唠嗑'; return; }
       let who = c.acctLabel || '';
       if (!who) {
@@ -446,6 +457,16 @@
       const kind = p.dataset.conn;
       $$('#connPills .pill').forEach(x => x.classList.remove('on'));
       p.classList.add('on');
+      const lb = $('#localBox');
+      if (lb) lb.classList.toggle('hidden', kind !== 'local');
+
+      if (kind === 'local') {
+        $('#dsBox').classList.add('hidden');
+        $('#pairBox').classList.add('hidden');
+        $('#scanBox').classList.add('hidden');
+        if (window.LocalModel) LocalModel.refresh();
+        return;
+      }
 
       if (kind === 'pair') {
         $('#dsBox').classList.add('hidden');
@@ -732,10 +753,15 @@
       if (ps) {
         $('#apiBase').value = ps.base;
         $('#apiModel').value = ps.model;
-        if (p.dataset.preset === 'dsh' || p.dataset.preset === 'dsha' || p.dataset.preset === 'ollama') $('#apiKey').value = '';
+        if (p.dataset.preset === 'dsh' || p.dataset.preset === 'dsha' || p.dataset.preset === 'ollama' || p.dataset.preset === 'local') $('#apiKey').value = '';
         c.apiOkUrl = '';
       }
       c.preset = p.dataset.preset;
+      if (p.dataset.preset === 'local') {
+        const lb = $('#localBox');
+        if (lb) { lb.classList.remove('hidden'); lb.scrollIntoView && lb.scrollIntoView({ block: 'nearest' }); }
+        if (window.LocalModel) LocalModel.refresh();
+      }
     });
     $('#aiSave').onclick = () => {
       c.apiBase = $('#apiBase').value.trim();
@@ -770,6 +796,53 @@
       out.textContent = r.lines.join('\n') + (r.ok ? '\n（已自动填好并保存，直接说话就行）' : '');
       if (r.ok) { await AI.chat('在吗？一句话回我', { forceLLM: true, noStore: true }); Pet.say('脑子通了，本鱼在。'); }
     };
+
+    // 本地小模型：下载并启用 / 停止
+    const llmGoBtn = $('#llmGo');
+    if (llmGoBtn) {
+      llmGoBtn.onclick = async () => {
+        if (!window.LocalModel) return;
+        const out = $('#aiTestOut');
+        llmGoBtn.disabled = true;
+        const r = await LocalModel.enable(LocalModel.tierId());
+        if (!r || !r.ok) {
+          Pet.say(LocalModel.t ? LocalModel.t('say_fail') : '本地模型没启动成功，看看大脑页写的出错原因。');
+          window.__syncAcct && window.__syncAcct();
+          return;
+        }
+        syncFormFromCfg();
+        c.preset = 'local';
+        window.CONFIG.save();
+        window.__syncAcct && window.__syncAcct();
+        try { window.__renderEps && window.__renderEps(); } catch (e) {}
+        if (out) out.textContent = '正在测试本地小模型…';
+        const lines = await AI.probe(partial => { if (out) out.textContent = partial.join('\n'); });
+        const cr = await AI.chat('在吗？一句话回我', { forceLLM: true, noStore: true });
+        if (out) out.textContent = lines.join('\n') + '\n' + (cr.error ? ('❌ ' + AI.lastErr) : ('✅ 它说：' + cr.text));
+        Pet.say(cr.error ? '本地模型起来了但说话没通，再看看。' : (LocalModel.t ? LocalModel.t('say_on', LocalModel.modelName()) : '本地小模型装好了，现在不联网也能聊。'));
+      };
+    }
+    // 本地小模型两档切换：极速 Qwen3-0.6B / 好一点 Qwen3-1.7B（正在跑时点另一档直接下载并切换）
+    document.querySelectorAll('#llmTiers .pill').forEach(p => p.onclick = async () => {
+      if (!window.LocalModel) return;
+      const id = p.dataset.tier;
+      const wasRunning = !!(LocalModel._last && LocalModel._last.running);
+      window.CFG.localTier = id; window.CONFIG.save();
+      LocalModel._syncTierPills();
+      if (wasRunning && (LocalModel._last.tier || '') !== id) {
+        const r = await LocalModel.enable(id);
+        if (r && r.ok) { window.__syncAcct && window.__syncAcct(); Pet.say(LocalModel.t('say_on', LocalModel.modelName())); }
+      } else {
+        await LocalModel.refresh();
+      }
+    });
+    const llmStopBtn = $('#llmStop');
+    if (llmStopBtn) {
+      llmStopBtn.onclick = async () => {
+        if (window.LocalModel) await LocalModel.stop();
+        Pet.say('本地小模型停下了。');
+      };
+    }
 
     /* 说话的音色：本鱼原声（预录片段先开口，正文仍由引擎念）。
      * 片段是项目自带录音的截取，只做「原声开场」，不做任意文本的音色克隆。 */
@@ -1094,6 +1167,23 @@
     }
     try { window.__syncAcct && window.__syncAcct(); } catch (e) {}
     try { window.__renderEps && window.__renderEps(); } catch (e) {}
+    try {
+      if (window.LocalModel) {
+        if (LocalModel.isLocalCfg()) {
+          const lb = $('#localBox');
+          if (lb) lb.classList.remove('hidden');
+          // 上次用的就是本地小模型：静默把本机引擎拉起来（模型已下好，不联网也能起）
+          LocalModel.refresh().then(st0 => {
+            if (st0 && st0.running) { LocalModel.apply(); return; }
+            LocalModel.autoStart().then(st => {
+              if (st && st.ok) { syncFormFromCfg(); try { window.__renderEps && window.__renderEps(); } catch (e) {} }
+            });
+          });
+        } else {
+          LocalModel.refresh();
+        }
+      }
+    } catch (e) {}
   }
 
   /* ---------------- 返回键：先退 UI 层级，再退页面，最后才退应用 ---------------- */

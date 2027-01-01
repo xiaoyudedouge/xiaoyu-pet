@@ -1,5 +1,10 @@
 # 更新记录
 
+### 2.3.26 — 配套客户端 2.9.3（接口零改动 + 客户端内置本地小模型）
+
+- 插件接口、配置项、会话格式不变，纯版本跟随；`xiaoyu.clientVersion` 跟到 2.9.3。
+- 客户端 2.9.3：没有 DSH / DSHA 的用户可直接用内置本地小模型（llama.cpp + Qwen3，Apache-2.0；两档 Qwen3-0.6B 极速 / Qwen3-1.7B 好一点；首次下载模型后完全本机离线；Android arm64-v8a、Windows、Linux 三端都带引擎）；启动带 `--reasoning-budget 0` + `enable_thinking=false` 关思考；界面明确标注「本地模型（本机运行 · 不联网）」。
+
 ### 2.3.25 — 配套客户端 2.9.2（接口零改动 + 连接自愈 / 拖拽边界修正）
 
 - 插件接口、配置项、会话格式不变，纯版本跟随；`xiaoyu.clientVersion` 跟到 2.9.2。

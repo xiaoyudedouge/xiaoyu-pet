@@ -8,6 +8,7 @@ function emit(kind, payload) {
 ipcRenderer.on('danmu', (_e, d) => emit('danmu', d));
 ipcRenderer.on('asr', (_e, d) => emit('asr', d));
 ipcRenderer.on('tray', (_e, d) => emit('tray', d));
+ipcRenderer.on('llm', (_e, d) => emit('llm', d));
 
 contextBridge.exposeInMainWorld('NativeBridge', {
   platform: 'windows',  // 桌面 Electron 桥的语义标识，保持与老的判断一致
@@ -49,5 +50,9 @@ contextBridge.exposeInMainWorld('NativeBridge', {
   ttsInfo: () => ipcRenderer.invoke('tts:info'),
   ttsSpeak: (o) => ipcRenderer.invoke('tts:speak', o),
   ttsStop: () => ipcRenderer.invoke('tts:stop'),
+  // 内置本地小模型（llama.cpp + Qwen2.5-0.5B-Instruct，本机跑）
+  llmStatus: () => ipcRenderer.invoke('llm:status'),
+  llmStart: (tier) => ipcRenderer.invoke('llm:start', tier || 'fast'),
+  llmStop: () => ipcRenderer.invoke('llm:stop'),
   on: (kind, fn) => { (listeners[kind] = listeners[kind] || []).push(fn); }
 });

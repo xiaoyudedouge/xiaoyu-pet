@@ -7,6 +7,7 @@
     dsha:   { base: 'http://127.0.0.1:8080/v1', model: 'deepseek-chat' },
     deepseek:{ base: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
     ollama: { base: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b' },
+    local:  { base: 'http://127.0.0.1:18082/v1', model: 'xiaoyu-local' },   // 内置本地小模型（llama.cpp + Qwen2.5-0.5B-Instruct，本机离线跑）
     custom: { base: '', model: '' }
   };
 

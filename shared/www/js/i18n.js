@@ -39,6 +39,16 @@
   };
     // 中文原文 → English
   const DICT = {
+    '本地小模型（不用 DSH/DSHA）': 'Local mini model (no DSH/DSHA)',
+    '本地小模型（本机跑 · 不用 DSH/DSHA / 不用联网）': 'Local mini model (on-device · no DSH/DSHA · no internet)',
+    '内置 llama.cpp 引擎 + Qwen3 小模型（Apache-2.0 许可）：极速档 Qwen3-0.6B 约 378MB，好一点档 Qwen3-1.7B 约 1.03GB。模型文件首次使用时下载（只下一次，选哪档下哪档）；之后完全在你手机/电脑本机运行，说话不上传任何服务器。': 'Built-in llama.cpp engine + Qwen3 mini models (Apache-2.0): Fast tier Qwen3-0.6B ~378 MB, Better tier Qwen3-1.7B ~1.03 GB. The model file is downloaded on first use (once only, whichever tier you pick); after that it runs entirely on your phone/PC and nothing you say is uploaded.',
+    '未启用': 'Not enabled',
+    '下载并启用本地小模型': 'Download & enable local model',
+    '停止本地小模型': 'Stop local model',
+    '本地小模型': 'Local mini model',
+    '· 内置本地小模型：不用 DSH / DSHA / 联网，可选 Qwen3-0.6B（极速，约 378MB）/ Qwen3-1.7B（好一点，约 1.03GB），首次下载模型后完全本机离线聊天（llama.cpp + Qwen3，Apache-2.0，默认关思考）': '· Built-in local mini model: no DSH / DSHA / internet needed; choose Qwen3-0.6B (Fast, ~378 MB) or Qwen3-1.7B (Better, ~1.03 GB); after a one-time model download it chats fully offline on this device (llama.cpp + Qwen3, Apache-2.0, thinking off by default)',
+    '极速 · Qwen3-0.6B（约 378MB）': 'Fast · Qwen3-0.6B (~378 MB)',
+    '好一点 · Qwen3-1.7B（约 1.03GB）': 'Better · Qwen3-1.7B (~1.03 GB)',
     "要鉴权": "auth required",
     "这个路径没接口（忽略就行）": "no such endpoint here (ignore)",
     "（自动找）": "(auto-find) ",
@@ -629,6 +639,16 @@
 
   // 中文原文 → 繁體中文（台灣用語，OpenCC s2twp）
   const TW = {
+    '本地小模型（不用 DSH/DSHA）': '本地小模型（不用 DSH/DSHA）',
+    '本地小模型（本机跑 · 不用 DSH/DSHA / 不用联网）': '本地小模型（本機跑 · 不用 DSH/DSHA / 不用連網）',
+    '内置 llama.cpp 引擎 + Qwen3 小模型（Apache-2.0 许可）：极速档 Qwen3-0.6B 约 378MB，好一点档 Qwen3-1.7B 约 1.03GB。模型文件首次使用时下载（只下一次，选哪档下哪档）；之后完全在你手机/电脑本机运行，说话不上传任何服务器。': '內建 llama.cpp 引擎 + Qwen3 小模型（Apache-2.0 授權）：極速檔 Qwen3-0.6B 約 378MB，好一點檔 Qwen3-1.7B 約 1.03GB。模型檔案首次使用時下載（只下一次，選哪檔下哪檔）；之後完全在你手機/電腦本機執行，說話不會上傳任何伺服器。',
+    '未启用': '未啟用',
+    '下载并启用本地小模型': '下載並啟用本地小模型',
+    '停止本地小模型': '停止本地小模型',
+    '本地小模型': '本地小模型',
+    '· 内置本地小模型：不用 DSH / DSHA / 联网，可选 Qwen3-0.6B（极速，约 378MB）/ Qwen3-1.7B（好一点，约 1.03GB），首次下载模型后完全本机离线聊天（llama.cpp + Qwen3，Apache-2.0，默认关思考）': '· 內建本地小模型：不用 DSH / DSHA / 連網，可選 Qwen3-0.6B（極速，約 378MB）/ Qwen3-1.7B（好一點，約 1.03GB），首次下載模型後完全本機離線聊天（llama.cpp + Qwen3，Apache-2.0，預設關思考）',
+    '极速 · Qwen3-0.6B（约 378MB）': '極速 · Qwen3-0.6B（約 378MB）',
+    '好一点 · Qwen3-1.7B（约 1.03GB）': '好一點 · Qwen3-1.7B（約 1.03GB）',
     "要鉴权": "要驗證",
     "这个路径没接口（忽略就行）": "這個路徑沒介面（忽略就行）",
     "（自动找）": "（自動尋找）",
@@ -1202,6 +1222,16 @@
     "全球 · 193 个会员国": "全球 · 193 個會員國",
   };
   const JA = {
+    '本地小模型（不用 DSH/DSHA）': 'ローカル小型モデル（DSH/DSHA 不要）',
+    '本地小模型（本机跑 · 不用 DSH/DSHA / 不用联网）': 'ローカル小型モデル（この端末で実行 · DSH/DSHA 不要 / オフライン可）',
+    '内置 llama.cpp 引擎 + Qwen3 小模型（Apache-2.0 许可）：极速档 Qwen3-0.6B 约 378MB，好一点档 Qwen3-1.7B 约 1.03GB。模型文件首次使用时下载（只下一次，选哪档下哪档）；之后完全在你手机/电脑本机运行，说话不上传任何服务器。': '内蔵 llama.cpp エンジン + Qwen3 小型モデル（Apache-2.0 ライセンス）：高速枠 Qwen3-0.6B 約 378MB、高品質枠 Qwen3-1.7B 約 1.03GB。モデルは初回利用時にダウンロード（1 回のみ、選んだ枠だけ）。その後はすべてこの端末内で動作し、発言はどこにも送信されません。',
+    '未启用': '未起動',
+    '下载并启用本地小模型': 'ローカルモデルをダウンロードして有効化',
+    '停止本地小模型': 'ローカルモデルを停止',
+    '本地小模型': 'ローカル小型モデル',
+    '· 内置本地小模型：不用 DSH / DSHA / 联网，可选 Qwen3-0.6B（极速，约 378MB）/ Qwen3-1.7B（好一点，约 1.03GB），首次下载模型后完全本机离线聊天（llama.cpp + Qwen3，Apache-2.0，默认关思考）': '· 内蔵ローカル小型モデル：DSH / DSHA / ネット不要、Qwen3-0.6B（高速・約 378MB）または Qwen3-1.7B（高品質・約 1.03GB）を選択可。初回のモデルダウンロード後は完全にオフラインで会話できます（llama.cpp + Qwen3、Apache-2.0、思考は既定でオフ）',
+    '极速 · Qwen3-0.6B（约 378MB）': '高速 · Qwen3-0.6B（約 378MB）',
+    '好一点 · Qwen3-1.7B（约 1.03GB）': '高品質 · Qwen3-1.7B（約 1.03GB）',
     "要鉴权": "認証が必要",
     "这个路径没接口（忽略就行）": "このパスにAPIなし（無視でOK）",
     "（自动找）": "（自動検索）",
@@ -1777,6 +1807,16 @@
   };
 
   const HK = {
+    '本地小模型（不用 DSH/DSHA）': '本地小模型（不用 DSH/DSHA）',
+    '本地小模型（本机跑 · 不用 DSH/DSHA / 不用联网）': '本地小模型（本機跑 · 不用 DSH/DSHA / 不用連網）',
+    '内置 llama.cpp 引擎 + Qwen3 小模型（Apache-2.0 许可）：极速档 Qwen3-0.6B 约 378MB，好一点档 Qwen3-1.7B 约 1.03GB。模型文件首次使用时下载（只下一次，选哪档下哪档）；之后完全在你手机/电脑本机运行，说话不上传任何服务器。': '內置 llama.cpp 引擎 + Qwen3 小模型（Apache-2.0 授權）：極速檔 Qwen3-0.6B 約 378MB，好一點檔 Qwen3-1.7B 約 1.03GB。模型檔案首次使用時下載（只下一次，選哪檔下哪檔）；之後完全在你手機/電腦本機運行，說話不會上傳任何伺服器。',
+    '未启用': '未啟用',
+    '下载并启用本地小模型': '下載並啟用本地小模型',
+    '停止本地小模型': '停止本地小模型',
+    '本地小模型': '本地小模型',
+    '· 内置本地小模型：不用 DSH / DSHA / 联网，可选 Qwen3-0.6B（极速，约 378MB）/ Qwen3-1.7B（好一点，约 1.03GB），首次下载模型后完全本机离线聊天（llama.cpp + Qwen3，Apache-2.0，默认关思考）': '· 內置本地小模型：不用 DSH / DSHA / 連網，可選 Qwen3-0.6B（極速，約 378MB）/ Qwen3-1.7B（好一點，約 1.03GB），首次下載模型後完全本機離線聊天（llama.cpp + Qwen3，Apache-2.0，預設關思考）',
+    '极速 · Qwen3-0.6B（约 378MB）': '極速 · Qwen3-0.6B（約 378MB）',
+    '好一点 · Qwen3-1.7B（约 1.03GB）': '好一點 · Qwen3-1.7B（約 1.03GB）',
     "要鉴权": "要驗證",
     "这个路径没接口（忽略就行）": "這個路徑沒介面（忽略就行）",
     "（自动找）": "（自動尋找）",
@@ -2353,6 +2393,16 @@
 
   // 中文原文 → 한국어（2.8.7 新增：主界面/按钮/提示/公益/节日词条；未覆盖的长句回落英文）
   const KO = {
+    '本地小模型（不用 DSH/DSHA）': '로컬 소형 모델(DSH/DSHA 불필요)',
+    '本地小模型（本机跑 · 不用 DSH/DSHA / 不用联网）': '로컬 소형 모델(이 기기에서 실행 · DSH/DSHA 불필요 / 오프라인 가능)',
+    '内置 llama.cpp 引擎 + Qwen3 小模型（Apache-2.0 许可）：极速档 Qwen3-0.6B 约 378MB，好一点档 Qwen3-1.7B 约 1.03GB。模型文件首次使用时下载（只下一次，选哪档下哪档）；之后完全在你手机/电脑本机运行，说话不上传任何服务器。': '내장 llama.cpp 엔진 + Qwen3 소형 모델(Apache-2.0 라이선스): 고속 단계 Qwen3-0.6B 약 378MB, 고품질 단계 Qwen3-1.7B 약 1.03GB. 모델 파일은 처음 사용할 때 다운로드하며(한 번만, 선택한 단계만), 이후 전부 이 기기에서 실행되고 말한 내용은 어디에도 업로드되지 않습니다.',
+    '未启用': '미사용',
+    '下载并启用本地小模型': '로컬 모델 다운로드 및 활성화',
+    '停止本地小模型': '로컬 모델 중지',
+    '本地小模型': '로컬 소형 모델',
+    '· 内置本地小模型：不用 DSH / DSHA / 联网，可选 Qwen3-0.6B（极速，约 378MB）/ Qwen3-1.7B（好一点，约 1.03GB），首次下载模型后完全本机离线聊天（llama.cpp + Qwen3，Apache-2.0，默认关思考）': '· 내장 로컬 소형 모델: DSH / DSHA / 인터넷 불필요, Qwen3-0.6B(고속, 약 378MB) / Qwen3-1.7B(고품질, 약 1.03GB) 선택 가능. 처음 모델을 한 번 다운로드하면 이후 완전히 오프라인으로 대화합니다(llama.cpp + Qwen3, Apache-2.0, 기본적으로 생각 끔)',
+    '极速 · Qwen3-0.6B（约 378MB）': '고속 · Qwen3-0.6B(약 378MB)',
+    '好一点 · Qwen3-1.7B（约 1.03GB）': '고품질 · Qwen3-1.7B(약 1.03GB)',
     "要鉴权": "인증 필요",
     "这个路径没接口（忽略就行）": "이 경로엔 API 없음(무시 가능)",
     "（自动找）": "(자동 검색) ",

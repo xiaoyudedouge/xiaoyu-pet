@@ -61,6 +61,7 @@ Plugin and app ship as a matched pair. The plugin declares the matching app vers
 | Plugin | Client | Notes |
 |---|---|---|
 | 2.3.25 | 2.9.2 | see CHANGELOG — 2.3.25 entry (plugin API unchanged, version sync; client 2.9.2: connection test auto-discovers the plugin and adopts token, LAN auto-find uses the real host:port + token, drag bounds use the visible body so horizontal dragging is free again, probe text localized) |
+| 2.3.26 | 2.9.3 | See CHANGELOG — 2.3.26 (no API changes, version follows; client 2.9.3: built-in local mini model with Qwen3-0.6B Fast / Qwen3-1.7B Better tiers, thinking off by default, engine shipped on Android arm64-v8a + Windows + Linux, clearly labelled as local model) |
 | 2.3.24 | 2.9.1 | See CHANGELOG — 2.3.24 (status page shows the token with a copy button, hidden from cross-site/tunnel requests, `/pet/info` adds `auth_required`; client 2.9.1: auto-fetch token on 401, festival skin keeps rotating, action names in six languages, fixed Japanese leftovers after language switch, pet stays inside the screen) |
 | 2.3.23 | 2.9.0 | See CHANGELOG — 2.3.23 (bind 127.0.0.1 by default, auto-generate token on first start, pairing carries token; client 2.9.0: action names, festival action rotation, weather effects, single-source version) |
 | 2.3.22 | 2.8.9 | See CHANGELOG — 2.3.22 (no API change; client 2.8.9: festival skin plays once then rests instead of looping the same action forever, random/click actions never repeat back-to-back, fixed animation hidden on state change) |

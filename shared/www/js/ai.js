@@ -7,6 +7,12 @@
     cfg() { return window.CFG; },
     ready() { const c = window.CFG; return !!(c.apiBase && c.apiModel); },
 
+    /** 当前大脑是不是内置本地小模型（本机 llama.cpp + Qwen2.5-0.5B-Instruct，离线跑） */
+    isLocal() {
+      const c = window.CFG || {};
+      return c.preset === 'local' || /:18082(\/|$)/.test(String(c.apiBase || '')) || c.apiModel === 'xiaoyu-local';
+    },
+
     sysPrompt() {
       const c = window.CFG;
       let p = window.CONFIG.personaText;
@@ -150,8 +156,10 @@
 
     async raw(messages, useTools, opts) {
       const c = window.CFG;
-      const body = { model: c.apiModel, messages: messages, temperature: 0.85, max_tokens: 400, stream: false };
-      if (useTools && c.agentOn) { body.tools = this.tools(); body.tool_choice = 'auto'; }
+      const local = this.isLocal();
+      // 本地小模型只有 0.5B：不发 tools（它不会用还容易吐乱码），回复上限压短一点，语气放稳一点
+      const body = { model: c.apiModel, messages: messages, temperature: local ? 0.75 : 0.85, max_tokens: local ? 160 : 400, stream: false };
+      if (!local && useTools && c.agentOn) { body.tools = this.tools(); body.tool_choice = 'auto'; }
       const headers = { 'Content-Type': 'application/json' };
       if (c.apiKey) headers['Authorization'] = 'Bearer ' + c.apiKey;   // 不填就不带，本地 DSH/DSHA 一般不需要
       if (c.dshConv) { headers['X-Conversation-Id'] = c.dshConv; headers['X-Session-Id'] = c.dshConv; }
@@ -187,7 +195,11 @@
         const ch = (data.choices && data.choices[0]) || null;
         const raw = ch && (ch.message || ch.delta) || data.message || {};
         // 正文可能在 content，也可能在 reasoning_content（推理模型 content 常是 null）
-        const txt = raw.content ?? raw.reasoning_content ?? data.response ?? data.content ?? '';
+        let txt = raw.content ?? raw.reasoning_content ?? data.response ?? data.content ?? '';
+        if (typeof txt === 'string') {
+          // Qwen3 偶尔还是会漏出思考标签：整段 <think>…</think> 或开头孤零零的 </think> 都去掉
+          txt = txt.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^\s*<\/think>\s*/i, '').trim();
+        }
         const msg = (typeof txt === 'string' ? txt.trim() : '')
           ? { role: 'assistant', content: typeof txt === 'string' ? txt : String(txt), tool_calls: raw.tool_calls }
           : null;
@@ -325,12 +337,20 @@
       const o = oai.filter(Boolean)[0];
       if (o) {
         const ids = (o.j.data || o.j.models || []).map(m => m.id || m.name).filter(Boolean);
+        const isLocalModel = o.port === 18082 || ids.indexOf('xiaoyu-local') >= 0;
         window.CFG.apiBase = 'http://' + o.host + ':' + o.port + '/v1';
         if (ids.length) window.CFG.apiModel = ids[0];
-        window.CFG.apiKey = ''; window.CFG.apiOkUrl = ''; window.CFG.preset = 'custom';
+        window.CFG.apiKey = ''; window.CFG.apiOkUrl = '';
+        window.CFG.preset = isLocalModel ? 'local' : 'custom';
+        if (isLocalModel) {
+          const _lmn = (window.LocalModel && LocalModel.modelName) ? LocalModel.modelName() : '本地小模型';
+          window.CFG.acctLabel = '本地模型 · ' + _lmn + '（本机运行）';
+          try { window.__renderEps && window.__renderEps(); } catch (e) {}
+        }
         try { window.CONFIG.save(); } catch (e) {}
-        say('✅ 找到 OpenAI 兼容服务：127.0.0.1:' + o.port + '，模型 ' + (ids[0] || '需手填'));
-        return { ok: true, kind: 'openai', lines: found };
+        say(isLocalModel ? ('✅ 找到本地小模型（本机运行 · 不联网）：127.0.0.1:' + o.port)
+                         : ('✅ 找到 OpenAI 兼容服务：127.0.0.1:' + o.port + '，模型 ' + (ids[0] || '需手填')));
+        return { ok: true, kind: isLocalModel ? 'localmodel' : 'openai', lines: found };
       }
 
       // 第三优先：Ollama
@@ -371,7 +391,7 @@
     DEEPSEEK_API: 'https://api.deepseek.com',
 
     /** 各家的默认端口，按命中概率排序 */
-    PORTS_LOCAL: [8000, 8080, 8001, 11434, 1234, 3001, 5000, 9000, 18080, 7860],
+    PORTS_LOCAL: [8000, 8080, 18082, 8001, 11434, 1234, 3001, 5000, 9000, 18080, 7860],
     PORTS_LAN: [8000, 8080, 8001],
 
     /** 会话接口的候选地址：有的端点根是 host:port，有的直接给到 /v1 */
@@ -565,6 +585,10 @@
       const ms = await getJson(base + '/v1/models');
       if (ms && (ms.data || ms.models)) {
         const ids = (ms.data || ms.models || []).map(m => m.id || m.name).filter(Boolean);
+        if (port === 18082 || ids.indexOf('xiaoyu-local') >= 0) {
+          return { ok: true, kind: 'localmodel', base: base + '/v1', model: 'xiaoyu-local',
+                   host, port, models: ids, label: '本地小模型（本机运行）' };
+        }
         return { ok: true, kind: 'openai', base: base + '/v1', model: ids[0] || 'deepseek-chat',
                  host, port, models: ids, label: 'OpenAI 兼容服务' };
       }
@@ -695,9 +719,11 @@
 
       const local = await this.scanLocal(m => { lines.push(m); if (onLine) onLine(lines.slice()); });
       if (local.ok) {
-        this.applyEndpoint({ base: local.best.base, model: local.best.model, key: local.best.token || '', preset: local.best.kind === 'ollama' ? 'ollama' : 'dsha',
-                             label: '手机本机 · ' + local.best.label });
-        say('👉 已经接到手机上，直接能用。');
+        const kl = local.best.kind;
+        this.applyEndpoint({ base: local.best.base, model: local.best.model, key: local.best.token || '',
+                             preset: kl === 'ollama' ? 'ollama' : (kl === 'localmodel' ? 'local' : 'dsha'),
+                             label: kl === 'localmodel' ? ('本地模型 · ' + ((window.LocalModel && LocalModel.modelName) ? LocalModel.modelName() : '本地小模型') + '（本机运行）') : ('手机本机 · ' + local.best.label) });
+        say(kl === 'localmodel' ? '👉 已经接到本机本地小模型（离线跑，不联网）。' : '👉 已经接到手机上，直接能用。');
         return { ok: true, where: 'phone', best: local.best, lines };
       }
 
@@ -749,7 +775,15 @@
         this.lastErr = '';
         return { text: reply };
       } catch (e) {
+        // 本地小模型：App 重启后引擎还没拉起来时，自动再拉一次并重试（不劳用户去点）
+        if (this.isLocal() && !opts._localRetried && window.LocalModel && window.LocalModel.autoStart) {
+          try {
+            const st = await window.LocalModel.autoStart();
+            if (st && st.ok) return await this.chat(text, Object.assign({}, opts, { _localRetried: true }));
+          } catch (e2) {}
+        }
         this.lastErr = e.message;
+        if (this.isLocal()) return { text: '本地模型没起来（' + e.message + '）。去「设置 → 大脑 → 本地小模型」点「启用本地小模型」试试。', error: true };
         return { text: '本鱼连不上脑子了（' + e.message + '）。先去「设置 → 大脑」看看地址填对没？', error: true };
       }
     },

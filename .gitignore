@@ -38,3 +38,10 @@ ios/XiaoyuPet/www/
 android/app/build/
 # 插件市场是独立仓库（xiaoyudedouge/dsh-plugin-market），不随主仓库提交
 dsh-plugin-market/
+
+
+# 内置本地小模型运行库与模型文件（大二进制，用 node scripts/fetch-llm.mjs 取，见 native/llm/README.md）
+native/llm/linux/
+native/llm/win/
+native/llm/android/
+native/llm/model/

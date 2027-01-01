@@ -88,6 +88,13 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
+### 2.9.3 (plugin 2.3.26)
+- **Chat without DSH / DSHA: built-in local mini model**. The Brain tab adds "Local mini model (no DSH/DSHA)": bundled llama.cpp engine (MIT) + Qwen3 mini model (Apache-2.0). The model downloads on one tap the first time (once only), then runs fully offline on the device — nothing you say is uploaded. **All three platforms ship the engine** (Android arm64-v8a, Windows x64, Linux x64), so phones can run it too.
+- **Two tiers**: Fast Qwen3-0.6B (~378 MB, quicker) and Better Qwen3-1.7B (~1.03 GB, noticeably better Chinese). Tapping the other tier while running switches to it (downloading first if needed).
+- **Thinking disabled**: llama-server always starts with `--reasoning-budget 0` and `enable_thinking=false`, so Qwen3 answers directly instead of "thinking" for ages; any leaked thinking tags are stripped client-side too.
+- **Clearly labelled "local model"**: Brain tab block, "currently connected to", and a persistent line at the top of the chat pane — "🧠 Current brain: local model · Qwen3-… · runs on this device, offline, no DSH/DSHA needed" (six languages).
+- **Download & self-heal**: model URL order is this project's Release asset → hf-mirror → huggingface, verified by size + sha256. For the local model the client sends no tools and caps reply length; on restart it launches the local engine automatically, and retries once if a chat fails.
+
 ### 2.9.2 (plugin 2.3.25)
 - **"Can't connect" heals itself**: if nothing answers at the saved address (for example a stale `127.0.0.1:8080` preset left after a reinstall, while the plugin is on `8000`), the test now scans local `8000` and the LAN for the Xiaoyu plugin / DSH, switches to it, grabs the token into API Key and retries.
 - **Auto-find no longer writes 127.0.0.1**: when the plugin is found over the LAN, the address uses the actual `IP:port` that answered instead of the plugin's self-reported `127.0.0.1`; the find buttons also save the token they got.

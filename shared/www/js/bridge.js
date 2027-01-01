@@ -18,6 +18,11 @@
     try { fn(JSON.parse(jsonStr)); } catch (e) { fn({ hosts: [], localIps: [] }); }
   };
   const __calPending = {};
+  const __llmPending = {};
+  window.__nativeLlmResult = function (id, jsonStr) {
+    const fn = __llmPending[id]; if (!fn) return; delete __llmPending[id];
+    try { fn(JSON.parse(jsonStr)); } catch (e) { fn({ ok: false, error: String(jsonStr) }); }
+  };
   window.__nativeCalendarResult = function (id, jsonStr) {
     const fn = __calPending[id]; if (!fn) return; delete __calPending[id];
     try { fn(JSON.parse(jsonStr)); } catch (e) { fn({ ok: false, need: false, events: [] }); }
@@ -197,6 +202,35 @@
     quit() { if (NB && NB.quit) return NB.quit(); if (AB && AB.quit) return AB.quit(); },
     minimizeToTray() { if (NB && NB.hideWindow) return NB.hideWindow(); },
     openPanelWindow() { if (NB && NB.openPanel) return NB.openPanel(); },
+
+    /* ---------- 内置本地小模型（llama.cpp + Qwen2.5-0.5B-Instruct，本机离线跑） ----------
+       状态：{ supported, engine, running, modelPresent, modelSize, modelBytes, port, base, model, modelName, phase, progress, error } */
+    llmSupported() { return !!(NB && NB.llmStart) || !!(AB && AB.llmStartAsync); },
+    async llmStatus() {
+      try {
+        if (NB && NB.llmStatus) return await NB.llmStatus();
+        if (AB && AB.llmStatus) return JSON.parse(AB.llmStatus() || '{}');
+      } catch (e) {}
+      return { supported: false, engine: false, running: false, modelPresent: false };
+    },
+    llmStart(tier) {
+      tier = tier || 'fast';
+      if (NB && NB.llmStart) return NB.llmStart(tier);
+      if (AB && AB.llmStartAsync) {
+        return new Promise(resolve => {
+          const id = 'm' + (++__seq);
+          __llmPending[id] = resolve;
+          try { AB.llmStartAsync(id, tier); } catch (e) { delete __llmPending[id]; resolve({ ok: false, error: String(e) }); }
+        });
+      }
+      return Promise.resolve({ ok: false, supported: false, error: '这个平台暂不支持内置本地小模型' });
+    },
+    llmStop() {
+      if (NB && NB.llmStop) return NB.llmStop();
+      if (AB && AB.llmStop) { try { AB.llmStop(); } catch (e) {} }
+      return Promise.resolve({ ok: true });
+    },
+    onLlm(cb) { this.on('llm', cb); },
 
     /* ---------- 系统能力 ---------- */
     openUrl(url) {
@@ -382,6 +416,7 @@
     NB.on('danmu', d => fire('danmu', d));
     NB.on('asr', d => fire('asr', d));
     NB.on('tray', d => fire('tray', d));
+    NB.on('llm', d => fire('llm', d));
   }
 
   window.Bridge = Bridge;

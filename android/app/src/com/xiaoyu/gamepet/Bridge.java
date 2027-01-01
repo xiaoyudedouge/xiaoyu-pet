@@ -277,6 +277,32 @@ public class Bridge {
         }).start();
     }
 
+    /* ---------------- 内置本地小模型（llama.cpp + Qwen2.5-0.5B-Instruct，本机跑） ---------------- */
+    /** 同步查状态：引擎在不在、模型下没下、跑没跑 */
+    @JavascriptInterface
+    public String llmStatus() {
+        try { return LlmEngine.get(ctx).statusJson(); } catch (Throwable t) { return "{\"supported\":false,\"error\":\"LLM_STATUS_FAIL\"}"; }
+    }
+
+    /** 下载模型（如果还没下）+ 启动本机引擎；进度和结果都回 JS */
+    @JavascriptInterface
+    public void llmStartAsync(final String id, final String tier) {
+        new Thread(() -> {
+            String out;
+            try {
+                out = LlmEngine.get(ctx).ensureAndStart(tier, json -> emit("llm", json));
+            } catch (Throwable t) {
+                out = "{\"ok\":false,\"error\":" + JSONObject.quote(String.valueOf(t.getMessage() == null ? t : t.getMessage())) + "}";
+            }
+            js("window.__nativeLlmResult && window.__nativeLlmResult(" + JSONObject.quote(id) + "," + JSONObject.quote(out) + ");");
+        }).start();
+    }
+
+    @JavascriptInterface
+    public void llmStop() {
+        try { LlmEngine.get(ctx).stop(); } catch (Throwable ignored) { }
+    }
+
     /* ---------------- 手机日历（异步，回到 JS） ---------------- */
     /** 读未来 40 天 + 过去 25 天的日历事件标题，够认节日了；没权限就顺手申请一次 */
     @JavascriptInterface

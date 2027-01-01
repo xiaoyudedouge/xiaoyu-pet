@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, Tray, Menu, screen, shell, clipboard, nativ
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
+const https = require('https');
 const { spawn } = require('child_process');
 const os = require('os');
 const net = require('net');
@@ -473,6 +474,218 @@ ipcMain.handle('tts:stop', () => {
   try { if (ttsChild) { ttsChild.kill(); ttsChild = null; } } catch (e) {}
   return { ok: true };
 });
+
+/* ---------- 大脑：内置本地小模型（llama.cpp + Qwen3，完全跑本机，两档可选） ----------
+   给没有 DSH / DSHA 的用户用：内置 llama.cpp 的 llama-server（MIT 许可）+ Qwen3 小模型（Apache-2.0）。
+   两档：fast = Qwen3-0.6B（极速，约 378MB）；better = Qwen3-1.7B（好一点，约 1.03GB，中文更顺）。
+   启动参数带 --reasoning-budget 0 + enable_thinking=false，不让 Qwen3 一直「想」，直接出回答。
+   模型文件首次使用时下载到 userData/models（只下一次），之后完全本机离线推理，说话不上传任何服务器。
+   启动后在 127.0.0.1:18082 提供 OpenAI 兼容接口（model = xiaoyu-local），客户端里明确标注是「本地模型」。 */
+const LLM_PORT = 18082;
+const LLM_MODEL_ID = 'xiaoyu-local';
+const LLM_RELEASE_TAG = 'v2.9.3';
+const LLM_TIER_ORDER = ['fast', 'better'];
+const LLM_TIERS = {
+  fast: {
+    id: 'fast', name: 'Qwen3-0.6B', file: 'Qwen3-0.6B-Q4_K_M.gguf', size: 396705472, license: 'Apache-2.0',
+    sha: 'ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a',
+    urls: [
+      'https://github.com/xiaoyudedouge/xiaoyu-pet/releases/download/' + LLM_RELEASE_TAG + '/xiaoyu-local-model-qwen3-0.6b-q4_k_m.gguf',
+      'https://hf-mirror.com/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf',
+      'https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf'
+    ]
+  },
+  better: {
+    id: 'better', name: 'Qwen3-1.7B', file: 'Qwen3-1.7B-Q4_K_M.gguf', size: 1107409472, license: 'Apache-2.0',
+    sha: 'b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897',
+    urls: [
+      'https://github.com/xiaoyudedouge/xiaoyu-pet/releases/download/' + LLM_RELEASE_TAG + '/xiaoyu-local-model-qwen3-1.7b-q4_k_m.gguf',
+      'https://hf-mirror.com/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf',
+      'https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf'
+    ]
+  }
+};
+function llmTierOf(t) { return LLM_TIERS[t] ? t : 'fast'; }
+function llmRuntimeDir() {
+  if (isMac) return '';
+  const sub = isWin ? 'win' : (process.platform === 'linux' ? 'linux' : '');
+  if (!sub) return '';
+  const exe = isWin ? 'llama-server.exe' : 'llama-server';
+  const cands = [];
+  if (process.resourcesPath) cands.push(path.join(process.resourcesPath, 'llm'));   // 安装后（extraResources）
+  cands.push(path.join(__dirname, '..', 'native', 'llm', sub));                      // 源码里直接跑
+  for (const d of cands) { try { if (fs.existsSync(path.join(d, exe))) return d; } catch (e) {} }
+  return '';
+}
+function llmModelPath(t) { return path.join(dataDir(), 'models', LLM_TIERS[llmTierOf(t)].file); }
+
+let llmChild = null, llmChildTier = '', llmPhase = 'idle', llmProgress = 0, llmError = '', llmLogTail = '', llmBusy = null;
+function llmEmit(obj) {
+  try { for (const w of BrowserWindow.getAllWindows()) { if (!w.isDestroyed()) w.webContents.send('llm', obj); } } catch (e) {}
+}
+function sha256File(p) {
+  return new Promise((res, rej) => {
+    const h = crypto.createHash('sha256');
+    const s = fs.createReadStream(p);
+    s.on('data', d => h.update(d));
+    s.on('end', () => res(h.digest('hex')));
+    s.on('error', rej);
+  });
+}
+function llmFetchTo(url, part, tier, redirects) {
+  const total = tier.size;
+  return new Promise((resolve, reject) => {
+    const mod = url.startsWith('https:') ? https : http;
+    const req = mod.get(url, { headers: { 'User-Agent': 'xiaoyu-pet-local-model' }, timeout: 30000 }, res => {
+      const sc = res.statusCode | 0;
+      if (sc >= 300 && sc < 400 && res.headers.location && redirects > 0) {
+        res.resume();
+        let next = res.headers.location;
+        try { next = new URL(next, url).toString(); } catch (e) {}
+        return llmFetchTo(next, part, tier, redirects - 1).then(resolve, reject);
+      }
+      if (sc !== 200) { res.resume(); return reject(new Error('HTTP ' + sc)); }
+      let got = 0, lastEmit = 0;
+      const out = fs.createWriteStream(part);
+      res.on('data', chunk => {
+        got += chunk.length;
+        if (Date.now() - lastEmit > 400) {
+          lastEmit = Date.now();
+          llmProgress = Math.min(99, Math.floor(got * 100 / total));
+          llmEmit({ phase: 'download', tier: tier.id, progress: llmProgress, received: got, total: total });
+        }
+      });
+      res.on('error', err => { try { out.destroy(); } catch (e) {} reject(err); });
+      out.on('finish', () => resolve(got));
+      out.on('error', reject);
+      res.pipe(out);
+    });
+    req.on('timeout', () => { req.destroy(new Error('timeout')); });
+    req.on('error', reject);
+  });
+}
+async function llmEnsureModel(tier) {
+  const mp = llmModelPath(tier.id);
+  try {
+    const st = fs.statSync(mp);
+    if (st.size === tier.size && (await sha256File(mp)) === tier.sha) return true;
+    fs.unlinkSync(mp);
+  } catch (e) {}
+  fs.mkdirSync(path.dirname(mp), { recursive: true });
+  const part = mp + '.part';
+  let lastErr = '';
+  for (const u of tier.urls) {
+    try {
+      llmPhase = 'download'; llmProgress = 0; llmError = '';
+      llmEmit({ phase: 'download', tier: tier.id, progress: 0, url: u, total: tier.size });
+      try { fs.unlinkSync(part); } catch (e) {}
+      const got = await llmFetchTo(u, part, tier, 5);
+      if (got !== tier.size) throw new Error('下载不完整（' + got + ' 字节）');
+      if ((await sha256File(part)) !== tier.sha) throw new Error('文件校验没通过');
+      fs.renameSync(part, mp);
+      llmProgress = 100;
+      return true;
+    } catch (e) {
+      lastErr = String((e && e.message) || e);
+      try { fs.unlinkSync(part); } catch (_) {}
+    }
+  }
+  throw new Error('本地模型下载失败：' + lastErr);
+}
+function llmHealth() {
+  return new Promise(resolve => {
+    const req = http.get({ host: '127.0.0.1', port: LLM_PORT, path: '/health', timeout: 1200 }, res => {
+      let s = '';
+      res.on('data', b => { s += b; });
+      res.on('end', () => resolve((res.statusCode | 0) === 200 && /ok/i.test(s)));
+    });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+  });
+}
+async function llmStartProcess(tier) {
+  const dir = llmRuntimeDir();
+  if (!dir) throw new Error('安装包缺少本地模型引擎（resources/llm）');
+  const exe = path.join(dir, isWin ? 'llama-server.exe' : 'llama-server');
+  try { fs.chmodSync(exe, 0o755); } catch (e) {}
+  const threads = Math.max(2, Math.min(4, ((os.cpus() || []).length || 3) - 1));
+  // --reasoning-budget 0 + enable_thinking=false：Qwen3 不要一直「想」，直接出话
+  const args = ['--model', llmModelPath(tier.id), '--host', '127.0.0.1', '--port', String(LLM_PORT), '--alias', LLM_MODEL_ID,
+                '--ctx-size', '2048', '--threads', String(threads), '--no-webui',
+                '--reasoning-budget', '0', '--jinja', '--chat-template-kwargs', '{"enable_thinking":false}'];
+  const env = Object.assign({}, process.env);
+  if (!isWin) env.LD_LIBRARY_PATH = dir + (env.LD_LIBRARY_PATH ? ':' + env.LD_LIBRARY_PATH : '');
+  llmLogTail = '';
+  const p = spawn(exe, args, { cwd: dir, windowsHide: true, env });
+  llmChild = p; llmChildTier = tier.id;
+  const keep = b => { llmLogTail += b.toString(); if (llmLogTail.length > 4000) llmLogTail = llmLogTail.slice(-4000); };
+  try { p.stdout.on('data', keep); p.stderr.on('data', keep); } catch (e) {}
+  p.on('exit', code => { if (llmChild === p) { llmChild = null; llmChildTier = ''; } if (code) llmError = '本地模型退出了（代码 ' + code + '）：' + llmLogTail.slice(-300); });
+  p.on('error', e => { if (llmChild === p) { llmChild = null; llmChildTier = ''; } llmError = String((e && e.message) || e); });
+  const t0 = Date.now();
+  while (Date.now() - t0 < 90000) {
+    await new Promise(r => setTimeout(r, 500));
+    if (!llmChild) throw new Error(llmError || '本地模型启动失败');
+    if (await llmHealth()) return;
+  }
+  throw new Error('本地模型启动超时：' + llmLogTail.slice(-300));
+}
+async function llmStatus() {
+  const tiers = [];
+  let anyPresent = false;
+  for (const id of LLM_TIER_ORDER) {
+    const t = LLM_TIERS[id];
+    let bytes = 0;
+    try { const st = fs.statSync(llmModelPath(id)); bytes = st.size; } catch (e) {}
+    const present = bytes === t.size;
+    if (present) anyPresent = true;
+    tiers.push({ id: t.id, name: t.name, size: t.size, license: t.license, present, bytes });
+  }
+  const engine = !!llmRuntimeDir();
+  let running = !!llmChild;
+  if (running) running = await llmHealth();
+  const curTier = llmTierOf(llmChildTier || (llmBusy && llmBusy.tier) || 'fast');
+  const cur = LLM_TIERS[curTier];
+  return {
+    supported: engine && (isWin || process.platform === 'linux'), engine, running,
+    port: LLM_PORT, base: 'http://127.0.0.1:' + LLM_PORT + '/v1', model: LLM_MODEL_ID,
+    tier: curTier, tiers, modelName: cur.name, modelLicense: cur.license, runtime: 'llama.cpp（MIT）',
+    reasoningBudget: 0, modelFile: cur.file, modelSize: cur.size,
+    modelPresent: anyPresent, modelBytes: tiers.reduce((a, x) => a + x.bytes, 0),
+    phase: running ? 'running' : (llmBusy ? llmPhase : 'idle'), progress: llmProgress, error: llmError
+  };
+}
+async function llmEnsureAndStart(tierId) {
+  if (llmBusy) return llmBusy;
+  const tier = LLM_TIERS[llmTierOf(tierId)];
+  const run = (async () => {
+    try {
+      if (!llmRuntimeDir()) throw new Error('这个安装包没有带本地模型引擎');
+      llmError = ''; llmPhase = 'prepare'; llmEmit({ phase: 'prepare', tier: tier.id });
+      if (llmChild) {
+        if (llmChildTier === tier.id && (await llmHealth())) { llmPhase = 'running'; return Object.assign(await llmStatus(), { ok: true }); }
+        llmStop();   // 换档：先停掉旧档
+      }
+      let present = false;
+      try { const st = fs.statSync(llmModelPath(tier.id)); present = st.size === tier.size; } catch (e) {}
+      if (!present) await llmEnsureModel(tier);
+      llmPhase = 'starting'; llmProgress = 100; llmEmit({ phase: 'starting', tier: tier.id, progress: 100 });
+      await llmStartProcess(tier);
+      llmPhase = 'running'; llmError = '';
+      return Object.assign(await llmStatus(), { ok: true });
+    } catch (e) {
+      llmError = String((e && e.message) || e); llmPhase = 'error';
+      llmEmit({ phase: 'error', tier: tier.id, error: llmError });
+      return Object.assign(await llmStatus().catch(() => ({})), { ok: false, error: llmError });
+    } finally { llmBusy = null; }
+  })();
+  llmBusy = Object.assign(run, { tier: tier.id });
+  return run;
+}
+function llmStop() { try { if (llmChild) { llmChild.kill(); llmChild = null; } } catch (e) {} llmChildTier = ''; llmPhase = 'idle'; }
+ipcMain.handle('llm:status', () => llmStatus());
+ipcMain.handle('llm:start', (_e, tier) => llmEnsureAndStart(tier));
+ipcMain.handle('llm:stop', () => { llmStop(); return llmStatus(); });
 
 ipcMain.handle('moveWindow', (_e, dx, dy) => {
   if (!win) return;
@@ -975,4 +1188,5 @@ if (!app.requestSingleInstanceLock()) { app.quit(); } else {
     screen.on('display-metrics-changed', () => { if (win) { const b = win.getBounds(); win.setBounds(b); } });
   });
   app.on('window-all-closed', (e) => { e.preventDefault && e.preventDefault(); });
+  app.on('will-quit', () => { try { llmStop(); } catch (e) {} });
 }
