@@ -694,3 +694,45 @@ body.still #stage{ transition:none; }
   color:#41557a; font-size:12.5px; cursor:pointer; border:1.5px solid transparent;
 }
 .menu-pill:hover{ background:#e6efff; border-color:#6f9df5; color:#2255cc; }
+
+/* ===== 公益页 ===== */
+.gongyi{ display:flex; flex-direction:column; gap:10px; }
+.gongyi-stage{ position:relative; border-radius:14px; overflow:hidden; background:#0b1430; box-shadow:0 6px 18px rgba(20,40,90,.18); }
+.gongyi-stage img{ display:block; width:100%; aspect-ratio:4/3; object-fit:cover; }
+.gongyi-ov{ position:absolute; left:0; right:0; bottom:0; padding:14px 14px 12px;
+  background:linear-gradient(180deg, rgba(8,16,36,0) 0%, rgba(8,16,36,.55) 42%, rgba(8,16,36,.88) 100%); }
+.gongyi-tag{ display:inline-block; padding:2px 9px; border-radius:20px; background:rgba(61,123,240,.92); color:#fff; font-size:11px; font-weight:700; letter-spacing:.3px; margin-bottom:7px; }
+.gongyi-title{ font-size:16px; font-weight:700; color:#fff; line-height:1.35; margin-bottom:5px; text-shadow:0 1px 4px rgba(0,0,0,.35); }
+.gongyi-body{ font-size:12px; color:rgba(255,255,255,.92); line-height:1.6; text-shadow:0 1px 3px rgba(0,0,0,.3); }
+.gongyi-region{ margin-top:7px; font-size:11px; color:rgba(255,255,255,.72); font-weight:600; }
+.gongyi-meta{ margin-top:3px; display:flex; flex-direction:column; gap:1px; }
+.gongyi-meta-line{ font-size:10.5px; line-height:1.45; color:rgba(255,255,255,.82); font-weight:500; }
+.gongyi-nav{ display:flex; align-items:center; justify-content:center; gap:12px; }
+.gongyi-nav .btn{ width:34px; height:34px; padding:0; border-radius:50%; font-size:17px; line-height:1; display:flex; align-items:center; justify-content:center; }
+.gongyi-dots{ display:flex; gap:6px; align-items:center; }
+.gongyi-dots .dot{ width:7px; height:7px; border-radius:50%; background:#c9d6ee; cursor:pointer; transition:all 180ms var(--mo-out); }
+.gongyi-dots .dot.on{ width:18px; border-radius:4px; background:#3d7bf0; }
+
+/* 前往官方公益平台：按钮 + 不经手善款说明 + 跳转前确认 + 可改链接 */
+.gy-go-box{ display:flex; flex-direction:column; gap:8px; padding:12px 12px 10px; border-radius:14px;
+  background:linear-gradient(180deg, rgba(232,241,255,.95), rgba(222,234,255,.9)); border:1px solid rgba(118,152,228,.45); }
+.btn.gy-go{ width:100%; padding:11px 14px; border-radius:12px; font-size:14px; color:#fff;
+  background:linear-gradient(180deg, #4f8cf6, #2f6ce0); box-shadow:0 4px 12px rgba(47,108,224,.28); }
+.btn.gy-go:active{ transform:scale(.97); }
+.gy-note{ font-size:11.5px; line-height:1.55; color:#41557a; text-align:center; }
+.gy-confirm{ display:flex; flex-direction:column; gap:8px; padding:10px 12px; border-radius:12px;
+  background:#fff; border:1px solid rgba(118,152,228,.55); box-shadow:0 4px 14px rgba(20,40,90,.10);
+  animation:gyPop var(--mo-pop) var(--mo-out); }
+.gy-confirm.hidden{ display:none; }
+.gy-confirm-title{ font-size:13px; font-weight:700; color:#1f3a70; word-break:break-all; }
+.gy-confirm-ask{ font-size:12px; line-height:1.6; color:#3a4a68; }
+.gy-confirm-row{ display:flex; gap:8px; justify-content:flex-end; }
+.gy-confirm-row .btn{ padding:7px 14px; font-size:12.5px; }
+@keyframes gyPop{ from{ opacity:0; transform:translateY(-6px) scale(.97); } to{ opacity:1; transform:none; } }
+.gy-cfg{ display:flex; flex-direction:column; gap:5px; margin-top:2px; }
+.gy-cfg label{ font-size:11.5px; color:#5a6c8f; font-weight:600; }
+.gy-cfg .row{ display:flex; gap:8px; }
+.gy-cfg input{ flex:1; min-width:0; padding:7px 10px; border-radius:9px; font-size:12px; color:#22304d;
+  border:1px solid rgba(118,152,228,.55); background:rgba(255,255,255,.9); }
+.gy-cfg .btn{ padding:7px 12px; font-size:12px; }
+.gy-cfg-msg{ min-height:15px; font-size:11px; color:#2450c4; }

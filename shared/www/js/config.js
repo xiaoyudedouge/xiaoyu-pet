@@ -44,7 +44,8 @@
     firstRun: true,
     memory: [],
     endpoints: [],   // 接入端点表：[{key,label,base,model,kind,conv}]
-    convMap: {}      // 每个端点各自的对话绑定：{endpointKey: conversationId}
+    convMap: {},     // 每个端点各自的对话绑定：{endpointKey: conversationId}
+    gongyiUrl: 'https://gongyi.qq.com/'  // 公益页「前往官方公益平台」跳转地址，可在公益页改，不写死
   };
 
   let cfg = Object.assign({}, DEFAULTS);
@@ -54,13 +55,14 @@
       const raw = localStorage.getItem(KEY);
       if (raw) cfg = Object.assign({}, DEFAULTS, JSON.parse(raw));
     } catch (e) {}
+    window.CFG = cfg;   // load 会换新对象，这里必须同步引用，否则各模块拿到的还是启动时的旧对象（设置存了也读不回）
     return cfg;
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {}
     if (window.Bridge && Bridge.saveConfig) Bridge.saveConfig(JSON.stringify(cfg));
   }
-  function reset() { cfg = Object.assign({}, DEFAULTS); save(); }
+  function reset() { cfg = Object.assign({}, DEFAULTS); window.CFG = cfg; save(); }
 
   /* 端点标识：把 base 规范化成稳定的 key（去掉协议、末尾斜杠，统一小写） */
   function epKey(base) {

@@ -88,6 +88,14 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
+### 2.8.6 (plugin 2.3.19)
+- **Fix missed taps & double-fire**: panel buttons/switches no longer get swallowed by the pull gesture; pet clicks no longer fire twice from the pointer + touch paths.
+- **Fix dance/twirl animation**: the `dance` state now maps to a real animation — "dance" commands and the "twirl" pill actually play.
+- **Fix settings lost on restart**: loading config swapped in a new object without updating `window.CFG`, so saved settings (size, always-on-top, charity link…) weren't read back next launch — reference is now synced.
+- **New public-service tab**: four themes — anti-fraud/cybersecurity, environment/energy/recycling, fire/traffic safety, elder & child protection — each noting its source country/region, with global topics marked "Global". Sources cover China, Japan and the UN; UN entries (HeForShe, #BeatPlasticPollution, Zero Hunger) add a multilingual note and applicable countries/regions. Original illustrations + five-language copy, no third-party ads copied.
+- **"Go to an official charity platform" button** on that tab: not labelled "donate" (individuals may not raise funds publicly); tapping opens a confirm showing the target domain and "This app never handles donations — your gift goes directly to that platform"; only then does it open. Defaults to Tencent Gongyi; the link lives in config and can be edited on the page.
+- Wider tap threshold to reduce "tapped but nothing happened" from tiny finger jitter.
+
 ### 2.8.5 (plugin 2.3.18)
 - **Pull gesture**: pull down far to close the panel, pull slightly to refresh; indicator follows the finger, springs back, spins while refreshing.
 - **Festival mood**: festival colors + corner decoration + snow + festival animation; a festival headwear prop sits on top (character model unchanged); snow is no longer disabled by performance/lite FX mode.

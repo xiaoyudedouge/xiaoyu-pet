@@ -218,7 +218,7 @@
 
     dance() {
       this.setState('dance');
-      setTimeout(() => this.setState('idle'), 2200);
+      setTimeout(() => this.setState('idle'), 3200);
     },
 
     happy(n) {
@@ -456,7 +456,7 @@
             if (sp > 1600) { try { window.PetAct && window.PetAct.scared(); } catch (e) {} }
           } else { FEEL.rest(); savePos(); }
         }
-        if (moved < 6) {
+        if (moved < 10) {
           try { window.PetAct && window.PetAct.clickRandom(); } catch (e) {}
           this.onTap && this.onTap();
         }

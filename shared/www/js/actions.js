@@ -155,6 +155,7 @@
     if (c.contains('happy')) return 'happy';
     if (c.contains('walk')) return 'walk';
     if (c.contains('hiss')) return 'hiss';
+    if (c.contains('dance')) return 'dance';
     return 'idle';
   };
 
@@ -168,6 +169,7 @@
     if (s === 'happy') { play('work-cheer', { ms: 3000 }); return; }
     if (s === 'walk') { play('anim-016', { ms: 2000 }); return; }
     if (s === 'hiss') { play('click-pout', { ms: 1600 }); return; }
+    if (s === 'dance') { play('anim-020', { loop: true }); return; }
     play(PRE, { loop: true });
   };
 
@@ -179,15 +181,8 @@
     if (lastState === 'sleep') { play('sleep-out', { ms: 1200 }); return; }
     play(CLICKS[Math.floor(Math.random() * CLICKS.length)], { ms: 2600, restart: true });
   }
-  let pdX = 0, pdY = 0;
-  wrap.addEventListener('pointerdown', (e) => { pdX = e.clientX; pdY = e.clientY; }, { passive: true });
-  wrap.addEventListener('pointerup', (e) => {
-    if (Math.abs(e.clientX - pdX) + Math.abs(e.clientY - pdY) > 8) return;
-    if (wrap.contains(e.target)) {
-      if (lastState === 'sleep') { play('sleep-out', { ms: 1200 }); return; }
-      clickRandom();
-    }
-  }, { passive: true });
+  /* 点击回应已由 pet.js 的触摸/鼠标轨道统一处理（up 里 moved<10 触发 clickRandom）。
+     这里不再挂 pointer 兜底：pointerup 与 touchend/mouseup 会同时派发，重复触发一次动作。 */
 
   /* ---------- 待机时随机来点小动作 ---------- */
   const RANDOM_POOL = [

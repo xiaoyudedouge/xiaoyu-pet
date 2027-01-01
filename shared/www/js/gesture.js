@@ -3,7 +3,7 @@
    松手按位移/速度决定切过去还是弹回；缓动与桌宠拖拽同源（见 dragfeel.js）。
    方向：向左滑进下一页（内容向左走），向右滑回上一页。 */
 (function () {
-  const PANES = ['chat', 'ai', 'voice', 'act', 'live', 'about'];
+  const PANES = ['chat', 'ai', 'voice', 'act', 'live', 'gongyi', 'about'];
 
   const SWIPE_RATIO = 0.28;     // 位移超过面板宽度的这个比例就切页
   const SWIPE_VEL = 0.42;       // 或者甩得够快也算（px/ms）
@@ -250,9 +250,15 @@
   }
 
   // ---------- 触摸 ----------
+  // 命中可交互控件时手势层让路：否则面板顶部的按钮/开关被手指轻微下移误判成「下拉」，
+  // touchmove 一 preventDefault 就把 click 吞掉（表现为 App 内点击有时失效）。
+  const INTERACTIVE = 'button, .sw, input, textarea, select, a, .pill, .btn, [data-act], .x, label';
+  const isInteractive = t => !!(t && t.closest && t.closest(INTERACTIVE));
+
   let touching = false;
   pbody.addEventListener('touchstart', e => {
     if (e.touches.length !== 1) return;
+    if (isInteractive(e.target)) return;
     touching = true;
     begin(e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
@@ -278,9 +284,8 @@
   // ---------- 鼠标（Windows 桌面） ----------
   let mdown = false;
   pbody.addEventListener('mousedown', e => {
-    const tag = (e.target && e.target.tagName) || '';
-    if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
     if (e.button !== 0) return;
+    if (isInteractive(e.target)) return;
     mdown = true;
     begin(e.clientX, e.clientY);
   });

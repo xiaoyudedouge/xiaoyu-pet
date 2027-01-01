@@ -49,6 +49,7 @@
       <button data-tab="voice">耳朵嘴巴</button>
       <button data-tab="act">动作</button>
       <button data-tab="live">直播</button>
+      <button data-tab="gongyi">公益</button>
       <button data-tab="about">关于</button>
     </div>
     <div class="pbody">
@@ -286,11 +287,56 @@
         <div class="row"><button class="btn ghost" id="liveSave">保存</button></div>
       </div>
 
+      <!-- 公益 -->
+      <div class="pane hidden" data-pane="gongyi">
+        <div class="sec">
+          <label>公益倡导（来源已标注）</label>
+          <div class="gongyi">
+            <div class="gongyi-stage">
+              <img id="gyImg" alt="" draggable="false">
+              <div class="gongyi-ov">
+                <div class="gongyi-tag" id="gyTag"></div>
+                <div class="gongyi-title" id="gyTitle"></div>
+                <div class="gongyi-body" id="gyBody"></div>
+                <div class="gongyi-region" id="gyRegion"></div>
+                <div class="gongyi-meta" id="gyMeta"></div>
+              </div>
+            </div>
+            <div class="gongyi-nav">
+              <button class="btn ghost" id="gyPrev" title="上一张">‹</button>
+              <div class="gongyi-dots" id="gyDots"></div>
+              <button class="btn ghost" id="gyNext" title="下一张">›</button>
+            </div>
+            <div class="gy-go-box">
+              <button class="btn gy-go" id="gyGo">前往官方公益平台</button>
+              <div class="gy-note" id="gyNote">本应用不经手任何善款，捐款直接给该平台。</div>
+              <div class="gy-confirm hidden" id="gyConfirm">
+                <div class="gy-confirm-title" id="gyConfirmTitle"></div>
+                <div class="gy-confirm-ask" id="gyConfirmAsk"></div>
+                <div class="gy-confirm-row">
+                  <button class="btn ghost" id="gyCancel">取消</button>
+                  <button class="btn" id="gyOk">确认前往</button>
+                </div>
+              </div>
+              <div class="gy-cfg">
+                <label for="gyUrl">公益平台链接（可改）</label>
+                <div class="row">
+                  <input id="gyUrl" type="url" inputmode="url" placeholder="https://gongyi.qq.com/">
+                  <button class="btn ghost" id="gyUrlSave">保存</button>
+                </div>
+                <div class="gy-cfg-msg" id="gyUrlMsg"></div>
+              </div>
+            </div>
+          </div>
+          <div class="hint">公益内容为本项目原创配图与文案，主题来自公开公益倡导；来源国家/地区已标注，全球性议题标「全球」，含中国、日本与联合国议题；联合国条目附多语言提示与适用国家/地区。</div>
+        </div>
+      </div>
+
       <!-- 关于 -->
       <div class="pane hidden" data-pane="about">
         <div class="sec">
           <p style="font-size:13px;line-height:1.75;color:#3a4a68">
-          <b>小鱼陪你打游戏</b> v2.8.1<br>
+          <b>小鱼陪你打游戏</b> v2.8.6<br>
           形象与全部动作动画来自开源桌宠 dsh-pet（原作者 PC2005-cloud），共 115 段透明动画。<br><br>
           · 双端同一份界面：Windows / 安卓（含安卓悬浮窗）<br>
           · 节日限定界面：到节日只换底色、角落装饰和雪，除夕春节这些农历节日按农历表算<br>
@@ -414,6 +460,7 @@
 <script src="js/gravity.js"></script>
 <script src="js/snow.js"></script>
 <script src="js/festival.js"></script>
+<script src="js/gongyi.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
