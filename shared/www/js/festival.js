@@ -5,21 +5,22 @@
 (function () {
   const LUNAR = window.XY_LUNAR;
 
-  /* 每个节日只配三样：色调（三个 RGB 串，喂给 #bg 的三个光斑）、装饰字、下不下雪 */
+  /* 每个节日只配三样：色调（三个 RGB 串，喂给 #bg 的三个光斑）、装饰字、下不下雪；
+     acc 是叠在桌宠头顶的节日小道具（emoji 头饰，不改角色造型） */
   const FESTIVALS = [
-    { id: 'newyear',   name: '元旦',   solar: [1, 1],    tone: ['255,206,92', '255,132,120', '122,196,255'], deco: '🎉', snow: true },
-    { id: 'spring',    name: '春节',   lunar: [1, 1],    tone: ['255,120,96', '255,190,100', '255,96,140'],  deco: '🧧', snow: true },
-    { id: 'lantern',   name: '元宵',   lunar: [1, 15],   tone: ['255,170,90', '255,120,120', '255,220,140'], deco: '🏮', snow: true },
-    { id: 'valentine', name: '情人节', solar: [2, 14],   tone: ['255,150,180', '255,110,150', '200,150,255'], deco: '💗' },
-    { id: 'qingming',  name: '清明',   solar: [4, 4],    tone: ['150,200,170', '130,180,160', '170,210,190'], deco: '🌿' },
-    { id: 'labour',    name: '劳动节', solar: [5, 1],    tone: ['255,170,90', '255,140,110', '255,210,120'], deco: '🔧' },
-    { id: 'dragon',    name: '端午',   lunar: [5, 5],    tone: ['120,200,150', '110,170,210', '150,220,170'], deco: '🎏' },
-    { id: 'child',     name: '儿童节', solar: [6, 1],    tone: ['255,190,100', '255,140,170', '130,210,255'], deco: '🎈' },
-    { id: 'qixi',      name: '七夕',   lunar: [7, 7],    tone: ['190,160,255', '255,150,200', '150,170,255'], deco: '🪡' },
-    { id: 'midautumn', name: '中秋',   lunar: [8, 15],   tone: ['255,200,110', '255,160,90', '160,180,255'], deco: '🥮' },
-    { id: 'national',  name: '国庆',   solar: [10, 1],   tone: ['255,110,110', '255,180,90', '255,130,130'], deco: '🎆' },
-    { id: 'halloween', name: '万圣夜', solar: [10, 31],  tone: ['255,160,60', '170,120,240', '255,120,60'],  deco: '🎃' },
-    { id: 'christmas', name: '圣诞',   solar: [12, 25],  tone: ['120,220,160', '255,120,120', '150,210,255'], deco: '🎄', snow: true }
+    { id: 'newyear',   name: '元旦',   solar: [1, 1],    tone: ['255,206,92', '255,132,120', '122,196,255'], deco: '🎉', acc: '🎊', snow: true },
+    { id: 'spring',    name: '春节',   lunar: [1, 1],    tone: ['255,120,96', '255,190,100', '255,96,140'],  deco: '🧧', acc: '🏮', snow: true },
+    { id: 'lantern',   name: '元宵',   lunar: [1, 15],   tone: ['255,170,90', '255,120,120', '255,220,140'], deco: '🏮', acc: '🥟', snow: true },
+    { id: 'valentine', name: '情人节', solar: [2, 14],   tone: ['255,150,180', '255,110,150', '200,150,255'], deco: '💗', acc: '💗' },
+    { id: 'qingming',  name: '清明',   solar: [4, 4],    tone: ['150,200,170', '130,180,160', '170,210,190'], deco: '🌿', acc: '🌿' },
+    { id: 'labour',    name: '劳动节', solar: [5, 1],    tone: ['255,170,90', '255,140,110', '255,210,120'], deco: '🔧', acc: '🌟' },
+    { id: 'dragon',    name: '端午',   lunar: [5, 5],    tone: ['120,200,150', '110,170,210', '150,220,170'], deco: '🎏', acc: '🐉' },
+    { id: 'child',     name: '儿童节', solar: [6, 1],    tone: ['255,190,100', '255,140,170', '130,210,255'], deco: '🎈', acc: '🎈' },
+    { id: 'qixi',      name: '七夕',   lunar: [7, 7],    tone: ['190,160,255', '255,150,200', '150,170,255'], deco: '🪡', acc: '🕊️' },
+    { id: 'midautumn', name: '中秋',   lunar: [8, 15],   tone: ['255,200,110', '255,160,90', '160,180,255'], deco: '🥮', acc: '🌙' },
+    { id: 'national',  name: '国庆',   solar: [10, 1],   tone: ['255,110,110', '255,180,90', '255,130,130'], deco: '🎆', acc: '🚩' },
+    { id: 'halloween', name: '万圣夜', solar: [10, 31],  tone: ['255,160,60', '170,120,240', '255,120,60'],  deco: '🎃', acc: '🎃' },
+    { id: 'christmas', name: '圣诞',   solar: [12, 25],  tone: ['120,220,160', '255,120,120', '150,210,255'], deco: '🎄', acc: '🎅', snow: true }
   ];
 
   const LEAD = 3;      // 提前几天换装，免得节日一闪就过
@@ -91,8 +92,13 @@
     }
     deco.textContent = fest ? fest.deco : '';
     deco.classList.toggle('on', !!fest);
-    const quiet = !!(window.CFG && (window.CFG.perf || window.CFG.lowfx));
-    if (window.XY_SNOW) window.XY_SNOW.set(!!(fest && fest.snow) && !quiet);
+    const acc = document.getElementById('petAcc');
+    if (acc) {
+      acc.textContent = fest ? (fest.acc || '') : '';
+      acc.classList.toggle('on', !!(fest && fest.acc));
+    }
+    // 雪粒子很轻：节日该飘就飘，流畅/轻特效模式只在 snow.js 内部减量，不直接关掉
+    if (window.XY_SNOW) window.XY_SNOW.set(!!(fest && fest.snow));
     // 换节当天自动播一段对应时节动作；同一节日不重复播
     const anim = fest ? SEASON_ANIM[fest.id] : null;
     if (anim && anim !== lastFestAnim) {

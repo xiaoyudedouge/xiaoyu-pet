@@ -409,6 +409,7 @@
         trail = [{ t: performance.now(), x: startX, y: startY }];
         wrap.classList.add('dragging');
         FEEL.hold(true);
+        try { window.PetAct && window.PetAct.drag(); } catch (e) {}
         this.resetIdle();
         Bridge.setIgnoreMouse && Bridge.setIgnoreMouse(false);
         if (win32) { try { Bridge.dragStart(); } catch (err) {} }
@@ -434,6 +435,7 @@
         if (!dragging) return;
         dragging = false; this.dragging = false;
         wrap.classList.remove('dragging');
+        try { window.PetAct && window.PetAct.idle(); } catch (e) {}
         if (win32) {
           let v = null;
           if (Bridge.dragEnd) {
@@ -447,10 +449,17 @@
         } else {
           stopFollow();
           const vel = F.estimateReleaseVelocity(trail, performance.now(), 1);
-          if (vel && !overlay) startFlight(vel);
-          else { FEEL.rest(); savePos(); }
+          if (vel && !overlay) {
+            const sp = Math.hypot(vel.vx, vel.vy);
+            startFlight(vel);
+            // 甩得够快 = 甩飞，播一段害怕反应
+            if (sp > 1600) { try { window.PetAct && window.PetAct.scared(); } catch (e) {} }
+          } else { FEEL.rest(); savePos(); }
         }
-        if (moved < 6) this.onTap && this.onTap();
+        if (moved < 6) {
+          try { window.PetAct && window.PetAct.clickRandom(); } catch (e) {}
+          this.onTap && this.onTap();
+        }
         else if (moved > 140) { try { this.say && this.say('放我下来～', 2200); } catch (e) {} }
       };
 

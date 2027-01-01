@@ -175,13 +175,17 @@
 
   /* ---------- 点击回应 ---------- */
   const CLICKS = GROUPS.find(g => g.id === 'clicks').pool;
+  function clickRandom() {
+    if (lastState === 'sleep') { play('sleep-out', { ms: 1200 }); return; }
+    play(CLICKS[Math.floor(Math.random() * CLICKS.length)], { ms: 2600, restart: true });
+  }
   let pdX = 0, pdY = 0;
   wrap.addEventListener('pointerdown', (e) => { pdX = e.clientX; pdY = e.clientY; }, { passive: true });
   wrap.addEventListener('pointerup', (e) => {
     if (Math.abs(e.clientX - pdX) + Math.abs(e.clientY - pdY) > 8) return;
-    if (e.target.closest && e.target.closest('#petV, #petV2, #pet, #petB, #shadow')) {
+    if (wrap.contains(e.target)) {
       if (lastState === 'sleep') { play('sleep-out', { ms: 1200 }); return; }
-      play(CLICKS[Math.floor(Math.random() * CLICKS.length)], { ms: 2600 });
+      clickRandom();
     }
   }, { passive: true });
 
@@ -208,6 +212,7 @@
     tired: () => play('work-tired', { ms: 2600 }),
     drag: () => play('drag', { loop: true }),
     bump: () => play('anim-066', { ms: 1600 }),
+    clickRandom,
     scared: () => play('scared', { ms: 1500 }),
     mumble: () => play('mumble', { loop: true }),
     random: randomAct,

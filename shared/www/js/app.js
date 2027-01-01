@@ -68,6 +68,14 @@
     text = (text || '').trim();
     if (!text) return;
     Pet.resetIdle();
+    // 本地指令短路：语音/打字指令直接点播动作，不发给大模型
+    const cmd = window.XY_CMD && XY_CMD.exec(text);
+    if (cmd) {
+      addMsg('me', text);
+      try { cmd.run(); } catch (e) {}
+      if (cmd.reply) { addMsg('ai', cmd.reply); Pet.say(cmd.reply); }
+      return;
+    }
     Pet.wake(false);
     addMsg('me', text);
     Pet.setState('talk');
@@ -102,6 +110,7 @@
 
   /* ---------------- 界面绑定 ---------------- */
   function bindUI() {
+    bindPressFeedback();
     $('#btnMic').onclick = () => {
       if (isOverlay) { Pet.sayQuiet('悬浮模式先不占麦克风，回 App 里跟我说。'); return; }
       if (Voice.on) { Voice.stop(); Pet.sayQuiet('耳朵关了。'); }
@@ -1052,6 +1061,17 @@
     if ($('#still30')) $('#still30').onclick = () => Still.test(30);
   }
 
+  /* 按压反馈：安卓 WebView 的 :active 偏弱，触摸时给可按压元素补 .pressed 类，松手/取消时移除 */
+  function bindPressFeedback() {
+    const SEL = '.btn, .pill, #bar button, .sw, .tabs button, .menu-pill, .comboBtn, .ep .btn';
+    const release = () => document.querySelectorAll('.pressed').forEach(el => el.classList.remove('pressed'));
+    document.addEventListener('touchstart', e => {
+      const el = e.target && e.target.closest && e.target.closest(SEL);
+      if (el) el.classList.add('pressed');
+    }, { passive: true });
+    ['touchend', 'touchcancel', 'pointerup'].forEach(ev => document.addEventListener(ev, release, { passive: true }));
+  }
+
   function fillForm() {
     $('#apiBase').value = c.apiBase || '';
     $('#apiModel').value = c.apiModel || '';
@@ -1332,12 +1352,11 @@
   try { if (window.XY_GRAVITY) XY_GRAVITY.bind(); } catch (e) {}
   try { if (window.XY_FEST) XY_FEST.init(); } catch (e) {}
 
-  // 流畅模式 / 轻特效切换时同步关雪，省电
+  // 流畅/轻特效切换时只刷新雪量（雪在 snow.js 内部减量），不直接关掉节日下雪
   const syncSnow = () => {
-    const quiet = !!(window.CFG && (window.CFG.perf || window.CFG.lowfx));
-    if (window.XY_SNOW) { if (quiet) XY_SNOW.set(false); else if (window.XY_FEST) XY_FEST.refresh(); }
+    if (window.XY_SNOW && window.XY_FEST) XY_FEST.refresh();
   };
   try { syncSnow(); } catch (e) {}
 
-  window.XY = { ask, openPanel, syncSnow };
+  window.XY = { ask, openPanel, closePanel, syncSnow };
 })();

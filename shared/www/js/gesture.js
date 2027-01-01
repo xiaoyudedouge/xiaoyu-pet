@@ -7,8 +7,11 @@
 
   const SWIPE_RATIO = 0.28;     // 位移超过面板宽度的这个比例就切页
   const SWIPE_VEL = 0.42;       // 或者甩得够快也算（px/ms）
-  const PULL_MAX = 104;
-  const PULL_TRIGGER = 62;
+  const PULL_MAX = 120;        // 跟手最大下拉位移 px
+  const PULL_TRIGGER = 56;      // 下拉达到这个幅度触发刷新
+  const CLOSE_PX = 120;         // 下拉达到这个幅度直接关闭面板
+  const CLOSE_VEL = 0.5;        // 或者快速甩下来（px/ms）也关闭
+  const CLOSE_MIN = 80;         // 快速甩动也要有这个最小位移才认
   const PULL_RESIST = 0.55;
   const SLIDE_MS = 260;
   const EASE = 'cubic-bezier(.2, 0, 0, 1)';   // HyperOS 标准减速（位移切页不做回弹，避免晃出边界）
@@ -29,13 +32,23 @@
   function say(key) {
     const zh = {
       pull: '下拉刷新', release: '松手刷新', busy: '刷新中…', done: '已刷新',
-      none: '这一页没有可刷新的内容'
+      none: '这一页没有可刷新的内容', close: '松手关闭'
     }[key];
     // 中文是源语言，I18N.tr 在中文下返回 null，必须走 I18N.t（会回落到原文）
     const out = window.I18N ? (I18N.t(zh) || zh) : zh;
     tipTx.textContent = out;
   }
   function tipShow(on) { tip.classList.toggle('on', !!on); }
+  // 松手回弹：指示器回到顶部并隐藏，带一段弱回弹过渡
+  function resetPullTip() {
+    tip.classList.add('pullback');
+    tip.style.setProperty('--pull', '0px');
+    tip.classList.remove('ready', 'close');
+    setTimeout(() => {
+      tip.classList.remove('on', 'pullback');
+      tip.classList.remove('ready', 'close');
+    }, 220);
+  }
   function tipPlace() {
     const tabs = document.querySelector('.tabs');
     if (!tabs) return;
@@ -102,10 +115,11 @@
   let sx = 0, sy = 0, st = 0, moved = 0;
   let from = null, to = null, toName = '', width = 0;
   let pull = 0;
+  let closeMode = false;
 
   function begin(x, y) {
     tipPlace();
-    sx = x; sy = y; st = performance.now(); moved = 0; mode = null; pull = 0;
+    sx = x; sy = y; st = performance.now(); moved = 0; mode = null; pull = 0; closeMode = false;
     from = busy ? null : curPaneEl();
     to = null; toName = ''; width = 0;
   }
@@ -152,9 +166,18 @@
     } else if (m === 'pull') {
       const dy = y - sy;
       pull = Math.min(PULL_MAX, dy * PULL_RESIST + dy * 0.35);
+      closeMode = dy >= CLOSE_PX;
       tipShow(true);
-      tip.classList.toggle('ready', pull >= PULL_TRIGGER);
-      say(pull >= PULL_TRIGGER ? 'release' : 'pull');
+      tip.style.setProperty('--pull', pull + 'px');
+      if (closeMode) {
+        tip.classList.remove('ready');
+        tip.classList.add('close');
+        say('close');
+      } else {
+        tip.classList.remove('close');
+        tip.classList.toggle('ready', pull >= PULL_TRIGGER);
+        say(pull >= PULL_TRIGGER ? 'release' : 'pull');
+      }
       if (ev && ev.cancelable) ev.preventDefault();
     }
   }
@@ -205,9 +228,19 @@
     }
 
     if (mode === 'pull') {
-      if (pull >= PULL_TRIGGER) runRefresh();
-      else { tip.classList.remove('ready'); tipShow(false); }
-      pull = 0;
+      const dy = y - sy;
+      const vy = dy / dt;
+      const fastClose = vy >= CLOSE_VEL && dy >= CLOSE_MIN;
+      if (closeMode || fastClose) {
+        resetPullTip();
+        if (window.XY && window.XY.closePanel) window.XY.closePanel();
+        else if (typeof window.__onBack === 'function') window.__onBack();
+      } else if (pull >= PULL_TRIGGER) {
+        runRefresh();
+      } else {
+        resetPullTip();
+      }
+      pull = 0; closeMode = false;
       return;
     }
 
@@ -239,8 +272,7 @@
   pbody.addEventListener('touchcancel', () => {
     touching = false;
     settleBack();
-    tip.classList.remove('ready');
-    tipShow(false);
+    resetPullTip();
   }, { passive: true });
 
   // ---------- 鼠标（Windows 桌面） ----------
@@ -269,8 +301,7 @@
 
   const closeBtn = document.getElementById('panelClose');
   if (closeBtn) closeBtn.addEventListener('click', () => {
-    tip.classList.remove('ready');
-    tipShow(false);
+    resetPullTip();
     busy = false;
   });
 })();

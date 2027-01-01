@@ -88,6 +88,11 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
+### 2.8.5 (plugin 2.3.18)
+- **Pull gesture**: pull down far to close the panel, pull slightly to refresh; indicator follows the finger, springs back, spins while refreshing.
+- **Festival mood**: festival colors + corner decoration + snow + festival animation; a festival headwear prop sits on top (character model unchanged); snow is no longer disabled by performance/lite FX mode.
+- **Voice / text action commands**: say "dance, sleep, happy, wave, eat, stretch..." to trigger the matching action locally, no LLM round-trip.
+- **Drag / throw reaction**: play the lifted-drag pose on pickup, a scared reaction on a hard throw; click feedback routed to the reliable touch path to fix occasional missed taps.
 ### 2.8.4 (plugin 2.3.17)
 - **Unify UI transitions in the HyperOS4 style**: soft spring, standard ease-out, entry with a slight scale and fade. Covers panel open/close, tab swipes, popovers/bubbles/right-click menu, switch slides, button press, pull-to-refresh.
 - Pet idle sway, talk/dance/hop character animations and the drag squash spring stay as before.

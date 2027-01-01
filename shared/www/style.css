@@ -7,7 +7,7 @@
    --mo-in/pop/fast  大容器 / 弹层 / 快速反馈 三档时长 */
 :root{
   --mo-ease: cubic-bezier(.2, 0, 0, 1);
-  --mo-out:  cubic-bezier(.28, .9, .3, 1.08);
+  --mo-out:  cubic-bezier(.28, .85, .3, 1.05);
   --mo-in:   280ms;
   --mo-pop:  220ms;
   --mo-fast: 160ms;
@@ -72,6 +72,17 @@ body.app { background:radial-gradient(120% 90% at 50% 0%, #1d3f86 0%, #12224a 45
 @keyframes hop { 0%,100%{ transform:translateY(0);} 40%{ transform:translateY(-26px) scale(1.04);} }
 
 #fx { position:absolute; inset:0; pointer-events:none; overflow:visible; }
+
+/* 节日头饰/道具：叠在头顶上方，随 petWrap 一起移动/缩放/倾斜，不改角色造型 */
+#petAcc { position:absolute; left:50%; top:-2%; z-index:6;
+  transform:translate(-50%,-30%); pointer-events:none; line-height:1;
+  font-size:clamp(22px, 9vw, 30px); opacity:0; transition:opacity .25s ease;
+  filter:drop-shadow(0 2px 3px rgba(0,20,60,.25)); }
+#petAcc.on { opacity:1; animation:accFloat 2.6s ease-in-out infinite; }
+@keyframes accFloat {
+  0%,100% { transform:translate(-50%,-30%) rotate(-5deg); }
+  50%     { transform:translate(-50%,-42%) rotate(5deg); }
+}
 .particle { position:absolute; font-size:20px; font-weight:700; color:#3f7bf0;
   animation:floatUp 1.6s ease-out forwards; text-shadow:0 2px 0 #fff; }
 @keyframes floatUp { 0%{ transform:translate(0,0) scale(.6); opacity:0; }
@@ -118,13 +129,21 @@ body.overlay #bar { display:none; }
   border-radius:10px; cursor:pointer; color:#2b3f66; display:flex; align-items:center; justify-content:center;
   transition:transform var(--mo-fast) var(--mo-ease), background 200ms var(--mo-ease); }
 #bar button:hover { background:rgba(70,120,220,.14); }
-#bar button:active { transform:scale(.9); }
+#bar button:active, #bar button.pressed { transform:scale(.88); }
 
 /* ===== 面板 ===== */
+@keyframes panelIn {
+  from{ opacity:0; transform:scale(.94) translateY(18px); }
+  to  { opacity:1; transform:scale(1) translateY(0); }
+}
+@keyframes panelOut {
+  from{ opacity:1; transform:scale(1) translateY(0); }
+  to  { opacity:0; transform:scale(.96) translateY(14px); }
+}
 #panel { position:absolute; inset:0; background:rgba(255,255,255,.985); z-index:60;
   display:flex; flex-direction:column; border-radius:14px; overflow:hidden;
   box-shadow:0 10px 40px rgba(10,25,60,.3);
-  opacity:0; transform:scale(.97) translateY(14px); visibility:hidden;
+  opacity:0; transform:scale(.94) translateY(18px); visibility:hidden;
   transition:opacity var(--mo-in) var(--mo-out), transform var(--mo-in) var(--mo-out), visibility 0s linear var(--mo-in); }
 #panel.open {
   opacity:1; transform:scale(1) translateY(0); visibility:visible;
@@ -157,7 +176,7 @@ textarea { resize:vertical; min-height:64px; line-height:1.5; }
   background:#2f63e0; color:#fff; transition:transform var(--mo-fast) var(--mo-ease), background 200ms var(--mo-ease); }
 .btn.ghost { background:rgba(224,235,255,.98); color:#2450c4; border:1px solid rgba(118,152,228,.55); }
 .btn.gray { background:rgba(226,234,248,.96); color:#3f5480; border:1px solid rgba(150,175,220,.55); }
-.btn:active { transform:scale(.96); }
+.btn:active, .btn.pressed { transform:scale(.94); }
 .switch { display:flex; align-items:center; justify-content:space-between; padding:9px 2px;
   border-bottom:1px solid #f0f4fc; font-size:13px; color:#31405c; }
 .switch:last-child { border-bottom:0; }
@@ -168,8 +187,10 @@ textarea { resize:vertical; min-height:64px; line-height:1.5; }
 .hint { font-size:11.5px; color:#8a98b3; line-height:1.55; margin-top:4px; }
 .slider { width:100%; }
 .pills { display:flex; flex-wrap:wrap; gap:6px; }
-.pill { padding:6px 11px; border-radius:20px; background:#f0f4fd; font-size:12.5px; color:#41557a; cursor:pointer; border:1.5px solid transparent; }
+.pill { padding:6px 11px; border-radius:20px; background:#f0f4fd; font-size:12.5px; color:#41557a; cursor:pointer; border:1.5px solid transparent;
+  transition:transform var(--mo-fast) var(--mo-ease), background 200ms var(--mo-ease), border-color 200ms var(--mo-ease), color 200ms var(--mo-ease); }
 .pill.on { background:#e6efff; border-color:#6f9df5; color:#2255cc; font-weight:600; }
+.pill:active, .pill.pressed { transform:scale(.93); }
 
 /* 对话记录 */
 #chatList { display:flex; flex-direction:column; gap:8px; padding-bottom:10px; }
@@ -456,8 +477,11 @@ body.lowfx.app #bar button, body.android-lite.app #bar button{ color:#2b3f66; }
   font-variant-numeric:tabular-nums; margin-right:4px; }
 .qqrow .btn{ padding:7px 12px; font-size:12.5px; }
 
-/* 冻结态：所有动画暂停 + 隐藏动态层，WebView 不再产生新帧 */
-body.still *, body.still *::before, body.still *::after { animation:none !important; transition:none !important; }
+/* 冻结态：只停桌宠角色与背景动态层；面板/开关/按钮/弹层等 UI 控件的过渡与按压反馈保留，
+   否则空闲进入冻结后，一打开面板所有交互动画都会被 !important 锁死，看着像卡死。 */
+body.still #petWrap, body.still #petWrap *, body.still #fx, body.still .zzz,
+body.still #bg .blob, body.still .particle, body.still .puff { animation:none !important; }
+body.still #petWrap, body.still #petWrap * { transition:none !important; }
 body.still #fx, body.still .zzz, body.still #bg .blob { display:none !important; }
 body.still .chip .dot { box-shadow:none; }
 
@@ -596,13 +620,16 @@ body.desk #agentAsk .askCard { background:#fff; }
 body.app #sizeGrip i { background:#cfe0ff; }
 #petWrap.felt #pet, #petWrap.felt .petV { transition:none !important; }
 
-/* 下拉刷新指示器：挂在 #panel 里，跟着手指出现 */
+/* 下拉刷新 / 下拉关闭指示器：挂在 #panel 里，跟着手指位移（位移由 gesture.js 写 --pull） */
 .pullTip { position:absolute; left:0; right:0; top:96px; height:34px; display:flex; align-items:center;
   justify-content:center; gap:6px; font-size:12px; color:#5a6b8c; pointer-events:none; opacity:0;
-  transform:translateY(-6px); transition:opacity var(--mo-fast) var(--mo-ease), transform var(--mo-fast) var(--mo-ease); z-index:6; }
-.pullTip.on { opacity:1; transform:translateY(0); }
+  transform:translateY(calc(-8px + var(--pull, 0px))); transition:opacity var(--mo-fast) var(--mo-ease); z-index:6; }
+.pullTip.on { opacity:1; }
+.pullTip.pullback { transition:transform var(--mo-fast) var(--mo-ease), opacity var(--mo-fast) var(--mo-ease); }
 .pullTip .ico { display:inline-block; font-size:13px; transition:transform .18s ease; }
 .pullTip.ready .ico { transform:rotate(180deg); }
+.pullTip.close { color:#2f63e0; font-weight:600; }
+.pullTip.close .ico { transform:rotate(180deg) scale(1.12); }
 .pullTip .ico.spin { animation:xySpin .9s linear infinite; }
 @keyframes xySpin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
 /* 切页动画由 gesture.js 逐帧写 transform，这里只保证不在动画中触发横向滚动 */
