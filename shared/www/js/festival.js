@@ -38,6 +38,8 @@
   const SKIN_DIR = 'assets/fest/';
   const HAS_SKIN = { newyear: 1, spring: 1, lantern: 1, valentine: 1, qingming: 1, labour: 1, dragon: 1, child: 1, qixi: 1, midautumn: 1, national: 1, halloween: 1, christmas: 1 };
   const skinUrl = f => (f && HAS_SKIN[f.id]) ? (SKIN_DIR + f.id + '.png') : '';
+  /* 节日限定皮肤动画：优先循环播放 dsh-pet 原时节动画（webm），PNG 定格帧只做兜底 */
+  const skinAnimOf = f => (f && HAS_SKIN[f.id] && SEASON_ANIM[f.id]) ? SEASON_ANIM[f.id] : '';
   let lastFestAnim = '';
 
   const deco = document.createElement('div');
@@ -126,9 +128,10 @@
     } else {
       ['--f1', '--f2', '--f3'].forEach(k => root.style.removeProperty(k));
     }
-    deco.textContent = fest ? fest.deco : '';
-    deco.classList.toggle('on', !!fest);
     const skin = skinUrl(fest);
+    // 有节日皮肤时右下角不再挂 emoji 贴纸（跟皮肤撞了）
+    deco.textContent = fest ? fest.deco : '';
+    deco.classList.toggle('on', !!fest && !skin);
     const acc = document.getElementById('petAcc');
     if (acc) {
       // 有真皮肤就不再叠 emoji 头饰，免得头顶两层
@@ -251,6 +254,7 @@
     list: FESTIVALS,
     current: () => (cur ? { id: cur.id, name: cur.name, date: curDate, source: curFrom, skin: skinUrl(cur) || '' } : null),
     skin: () => curSkin || '',
+    skinAnim: () => skinAnimOf(cur) || '',
     refresh: refresh,
     readCalendar: readCalendar,
     parseCalendar: parseCalendar,

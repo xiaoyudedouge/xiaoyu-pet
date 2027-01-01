@@ -4,21 +4,21 @@ Unicode true
 !include "FileFunc.nsh"
 
 !define APPNAME "小鱼陪你打游戏"
-!define APPVERSION "2.8.7"
+!define APPVERSION "2.8.8"
 
 Name "${APPNAME}"
-OutFile "../dist/小鱼陪你打游戏-2.8.7-安装版.exe"
+OutFile "../dist/小鱼陪你打游戏-2.8.8-安装版.exe"
 InstallDir "$LOCALAPPDATA\Programs\小鱼陪你打游戏"
 InstallDirRegKey HKCU "Software\小鱼陪你打游戏" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 SetCompressorDictSize 64
 
-VIProductVersion "2.8.7.0"
+VIProductVersion "2.8.8.0"
 VIAddVersionKey /LANG=2052 "ProductName" "小鱼陪你打游戏"
 VIAddVersionKey /LANG=2052 "FileDescription" "小鱼陪你打游戏 安装程序"
-VIAddVersionKey /LANG=2052 "FileVersion" "2.8.7.0"
-VIAddVersionKey /LANG=2052 "ProductVersion" "2.8.7"
+VIAddVersionKey /LANG=2052 "FileVersion" "2.8.8.0"
+VIAddVersionKey /LANG=2052 "ProductVersion" "2.8.8"
 VIAddVersionKey /LANG=2052 "CompanyName" "小鱼"
 VIAddVersionKey /LANG=2052 "LegalCopyright" "小鱼陪你打游戏"
 

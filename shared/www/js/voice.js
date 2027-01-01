@@ -11,12 +11,17 @@
     chip: document.getElementById('listen'),
     chipText: document.getElementById('listenText'),
 
+    _chipTimer: null,
     chipShow(txt) {
       if (!window.CFG.showListen) return;
+      clearTimeout(this._chipTimer);
       this.chip.classList.remove('hidden');
       this.chipText.textContent = txt || '正在倾听…';
+      // 2.8.8：没有语音/识别结果时 5 秒自动收起，别一直挂在屏幕中间挡画面；再说话会自动重新出现
+      const wait = /识别/.test(this.chipText.textContent) ? 12000 : 5000;
+      this._chipTimer = setTimeout(() => { this.chip.classList.add('hidden'); }, wait);
     },
-    chipHide() { this.chip.classList.add('hidden'); },
+    chipHide() { clearTimeout(this._chipTimer); this.chip.classList.add('hidden'); },
 
     resolveMode() {
       const c = window.CFG;

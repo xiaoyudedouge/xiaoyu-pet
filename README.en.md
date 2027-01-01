@@ -88,7 +88,13 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
-### 2.8.7 (plugin 2.3.20)
+### 2.8.8 (plugin 2.3.21)
+- **Festival skins now animate**: during festival days the pet's idle is the **looping original dsh-pet seasonal animation** (New Year fireworks wand fires, Spring Festival lion head bobs, Mid-Autumn/Lantern Festival eats mooncakes and tangyuan… 13 festivals). Only if the animation fails to load does it fall back to the still PNG skin / normal idle.
+- **No more duplicate emoji stickers when a skin is active**: the corner badge and the emoji headpiece are hidden while a skin is shown; background tones and snow stay.
+- **The listening chip no longer stays on screen**: 「正在倾听…」 auto-hides after 5 s without speech (12 s while transcribing) and reappears when you speak or a result arrives, so it stops covering the pet.
+- **Accessibility prompt is now on demand**: the "Agent needs Accessibility" banner no longer shows on every launch; it pops only when the Agent actually tries to tap/navigate for you without the permission.
+
+
 - **Charity list now fetched remotely**: `gongyi/ads.json` lives on GitHub, pulled at most once a day (24 h cache + ETag/304). Anything with a bad Ed25519 signature, unknown fields, non-whitelisted image hosts (SVG rejected) or `min_version` above the running app is dropped; primary source falls back to the jsDelivr mirror, then last cache, then the 9 built-in items.
 - **Tamper checks (Android)**: native start-up verifies the hard-coded APK signing cert SHA-256 plus the hashes of `index.html` and `js/gongyi.js`; a mismatch only disables remote content updates — no root-blocking.
 - **Supply-chain hygiene**: Windows deps pinned (no `^`, with `package-lock.json`), `actions/checkout` pinned to a commit SHA; remote text is treated as data only.

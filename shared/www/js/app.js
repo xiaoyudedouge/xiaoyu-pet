@@ -1034,7 +1034,9 @@
     st.textContent = on ? '已开启' : (window.__accWasOn ? '被系统关掉了' : '未开启');
     st.classList.toggle('ok', on);
     if (on) window.__accWasOn = true;
-    const need = !!c.agentOn && !on;
+    if (on) window.__accNeedNow = false;
+    // 2.8.8：不再每次进 App 就挂一条横幅；只有 Agent 真的要动手（点屏/导航）而没权限时才弹
+    const need = !on && !!window.__accNeedNow;
     const tip = $('#accTip');
     if (tip) {
       const dismissed = sessionStorage.getItem('accTipX') === '1';
@@ -1046,6 +1048,7 @@
       }
     }
   }
+  window.__accTipNeed = () => { window.__accNeedNow = true; refreshAccess(); };
   function setupAccessUi() {
     refreshAccess();
     const go = () => {

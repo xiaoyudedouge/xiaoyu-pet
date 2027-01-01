@@ -47,30 +47,42 @@
   let onceNext = null;
   let failed = 0;
   let lastOpt = { loop: true };
+  let curLoop = false;   // 当前这次播放是不是循环
 
   function setHas(on) { wrap.classList.toggle('hasvid', !!on); }
 
   let activeEl = null;
   function curEl() { return activeEl || videos[front]; }
 
-  // 节日限定皮肤生效时，待机不再循环播放普通 idle 视频，而是停在节日皮肤定格图上
+  // 节日限定皮肤：优先用 dsh-pet 原时节动画（webm）循环当待机；动画加载失败才退回皮肤定格 PNG
   const festSkinOn = () => { try { return !!(window.XY_FEST && XY_FEST.skin && XY_FEST.skin()); } catch (e) { return false; } };
+  const festSkinAnim = () => { try { return (window.XY_FEST && XY_FEST.skinAnim && XY_FEST.skinAnim()) || ''; } catch (e) { return ''; } };
+  let skinFailed = '';   // 哪条皮肤动画加载失败过，失败后就永远走 PNG 定格兜底
 
   function play(slug, opt) {
     opt = opt || {};
     if (!slug || !videos.length) return;
-    if (cur === slug && !opt.restart) return;
     if (slug === PRE && opt.loop && festSkinOn()) {
-      // 露出 #pet（节日皮肤 PNG），把循环待机视频收掉
-      cur = '';
-      clearTimeout(actTimer);
-      onceNext = null;
-      activeEl = null;
-      setHas(false);
-      for (const v of videos) { try { v.pause(); v.classList.remove('is-front'); } catch (e) {} }
-      return;
+      const fa = festSkinAnim();
+      if (fa && skinFailed !== fa) {
+        slug = fa;            // 节日有限：待机 = 循环播放 dsh-pet 原时节动画（烟花会炸、舞狮头会摆）
+      } else {
+        // 兜底：露出 #pet（节日皮肤定格 PNG），把循环待机视频收掉
+        cur = '';
+        clearTimeout(actTimer);
+        onceNext = null;
+        activeEl = null;
+        setHas(false);
+        for (const v of videos) { try { v.pause(); v.classList.remove('is-front'); } catch (e) {} }
+        return;
+      }
     }
+    // 同一个动作、同一种播放方式（循环/一次性）已在播就不重起；
+    // 一次性播完要切回同名皮肤循环动画（或反过来）时必须重起，否则会卡住不动
+    const wantLoop = !!opt.loop;
+    if (cur === slug && !opt.restart && wantLoop === curLoop) return;
     cur = slug;
+    curLoop = wantLoop;
     lastOpt = opt;
     clearTimeout(actTimer);
     onceNext = opt.next || null;
@@ -84,6 +96,12 @@
     el.playsInline = true;
     el.onended = () => { if (!el.loop) backToIdle(); };
     el.onerror = () => {
+      if (slug === festSkinAnim()) {
+        // 皮肤动画加载失败：记下来，转 PNG 定格兜底
+        skinFailed = slug; failed = 0;
+        play(PRE, { loop: true, restart: true });
+        return;
+      }
       failed += 1;
       if (failed >= 2) { setHas(false); cur = ''; }
       else backToIdle();
@@ -217,7 +235,7 @@
   function resume() {
     if (!videos.length) return;
     try {
-      if (!cur) { if (!festSkinOn()) play(PRE, { loop: true, restart: true }); return; }
+      if (!cur) { play(PRE, { loop: true, restart: true }); return; }
       const el = activeEl || document.querySelector('#petWrap .petV.is-front');
       if (!el) { play(cur, Object.assign({}, lastOpt, { restart: true })); return; }
       const dead = el.error || el.readyState < 2;

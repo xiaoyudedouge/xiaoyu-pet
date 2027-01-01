@@ -96,11 +96,11 @@
             Bridge.openBrowser(u); return '已经在内置浏览器里搜索：' + args.query;
           }
           case 'ui_tap': {
-            if (!Bridge.canAccess()) return '没有无障碍权限，点不了。让用户在「设置→大脑→Agent 操控权限」里开启。';
+            if (!Bridge.canAccess()) { if (window.__accTipNeed) window.__accTipNeed(); return '没有无障碍权限，点不了。让用户在「设置→大脑→Agent 操控权限」里开启。'; }
             return String(await Bridge.tapText(args.text));
           }
           case 'nav': {
-            if (!Bridge.canAccess()) return '没有无障碍权限，按不动。';
+            if (!Bridge.canAccess()) { if (window.__accTipNeed) window.__accTipNeed(); return '没有无障碍权限，按不动。'; }
             return String(args.to === 'home' ? Bridge.navHome() : Bridge.navBack());
           }
           case 'get_time': return new Date().toLocaleString('zh-CN');
