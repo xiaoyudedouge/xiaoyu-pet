@@ -73,6 +73,15 @@ try {
   ok(up_ok, '服务能起来')
   if (!up_ok) throw new Error('no start')
 
+  // 2.3.23：空 token 首次启动会自动生成并写回配置；没带 token 的请求必须 401
+  const genCfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'))
+  ok(typeof genCfg.auth_token === 'string' && genCfg.auth_token.length >= 16, '首次启动自动生成随机 auth_token 并写回配置')
+  const noAuth = await fetch(base + '/v1/models')
+  ok(noAuth.status === 401, '不带 token 访问 /v1/models 返回 401')
+  const TOKEN = genCfg.auth_token
+  const rawFetch = globalThis.fetch
+  globalThis.fetch = (u, o = {}) => rawFetch(u, { ...o, headers: { ...(o.headers || {}), Authorization: 'Bearer ' + TOKEN } })
+
   const info = await (await fetch(base + '/pet/info')).json()
   ok(info.ok === true && info.name, '/pet/info 返回 ok + name（桌宠自动发现要用）')
   ok(typeof info.base === 'string' && info.base.endsWith('/v1'), '/pet/info 带 base')

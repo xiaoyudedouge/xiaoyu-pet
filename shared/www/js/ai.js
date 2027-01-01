@@ -567,11 +567,15 @@
       if ((r.status | 0) < 200 || (r.status | 0) >= 300) return { ok: false, msg: '查询失败（HTTP ' + r.status + '）' };
 
       const lines = String(r.text || '').split('\n').filter(Boolean);
-      let url = '';
+      let url = '', tok = '';
       for (let i = lines.length - 1; i >= 0; i--) {
         try {
           const j = JSON.parse(lines[i]);
-          if (j && j.event === 'message' && j.message) { url = String(j.message).trim(); break; }
+          if (j && j.event === 'message' && j.message) {
+            const msg = String(j.message).trim();
+            if (msg[0] === '{') { try { const o = JSON.parse(msg); if (o && o.u) { url = String(o.u).trim(); tok = String(o.t || ''); break; } } catch (e) {} }
+            url = msg; break;
+          }
         } catch (e) {}
       }
       if (!url) return { ok: false, msg: '这个码没找到地址。电脑上的插件没开，或者码输错了。' };
@@ -584,12 +588,14 @@
       if (info && (info.status | 0) >= 200 && (info.status | 0) < 300) {
         try { const j = JSON.parse(info.text); model = j.model || ''; } catch (e) {}
         say('通道通了，模型 ' + (model || '未知'));
+        if (tok) say('已自动带上这台电脑的鉴权 token');
       } else {
         say('地址找到了但连不通，电脑上的隧道可能刚断，让插件重开一下。');
         return { ok: false, msg: '地址找到了但连不通' };
       }
 
-      this.applyEndpoint({ base: base, model: model || 'deepseek-chat', key: '', preset: 'dsh',
+      // 2.3.23：配对消息里带了 token 就直接作为 API Key 存上；老插件没 token 则留空
+      this.applyEndpoint({ base: base, model: model || 'deepseek-chat', key: tok, preset: 'dsh',
                            label: '外面的电脑 · 码 ' + c });
       return { ok: true, base: base, model: model };
     },

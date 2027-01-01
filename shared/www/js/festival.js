@@ -26,20 +26,32 @@
   const LEAD = 3;      // 提前几天换装，免得节日一闪就过
   const KEEP = 1;      // 过完还留一天
 
-  /* 节日 → 对应时节动作（dsh-pet webm slug）；换节当天自动播一段，动作素材见 actions.json */
-  const SEASON_ANIM = {
-    newyear: 'anim-057', spring: 'anim-068', lantern: 'anim-028', valentine: 'anim-013',
-    qingming: 'anim-035', labour: 'anim-079', dragon: 'anim-029', child: 'anim-039',
-    qixi: 'anim-067', midautumn: 'anim-003', national: 'anim-055', halloween: 'anim-076',
-    christmas: 'anim-075',
+  /* 节日 → 对应时节动作池（dsh-pet webm slug）。每个节日配 2~4 个相关动作轮着放，
+     2.9.0：不再每个节日只有一个动作反复播；池子里第一个当皮肤动画，其余在休息间隔后轮换。 */
+  const SEASON_POOL = {
+    newyear:   ['anim-057', 'anim-055', 'anim-012', 'anim-025'],   // 放烟花 / 放孔明灯 / 写福字 / 吃年糕
+    spring:    ['anim-068', 'anim-038', 'anim-054', 'anim-012'],   // 舞狮头 / 吃饺子 / 收红包 / 写福字
+    lantern:   ['anim-028', 'anim-056', 'anim-055'],               // 吃汤圆 / 放河灯 / 放孔明灯
+    valentine: ['anim-013', 'anim-004', 'anim-020'],               // 凭空生花 / 女仆舞 / 宅舞
+    qingming:  ['anim-035', 'anim-074'],                           // 吃青团 / 被落叶淹没
+    labour:    ['anim-079', 'anim-052'],                           // 轻快记录 / 待机小动作
+    dragon:    ['anim-029', 'anim-056'],                           // 吃粽子 / 放河灯
+    child:     ['anim-039', 'anim-001', 'anim-015', 'anim-020'],   // 吹气球 / 三球抛接 / 玩魔方 / 宅舞
+    qixi:      ['anim-067', 'anim-013', 'anim-055'],               // 穿针乞巧 / 凭空生花 / 放孔明灯
+    midautumn: ['anim-003', 'anim-056', 'anim-055'],               // 赏月吃月饼 / 放河灯 / 放孔明灯
+    national:  ['anim-055', 'anim-057', 'anim-004'],               // 放孔明灯 / 放烟花 / 女仆舞
+    halloween: ['anim-076', 'anim-070'],                           // 讨糖南瓜灯 / 萌化小幽灵
+    christmas: ['anim-075', 'anim-041'],                           // 装点圣诞树 / 堆雪人
   };
+  const SEASON_ANIM = {}; for (const k in SEASON_POOL) SEASON_ANIM[k] = SEASON_POOL[k][0];
   /* 节日限定皮肤：从 dsh-pet 同时节动作里截的定格帧（透明 PNG，640×360，与 idle.png 同一画布/站位），
      过节那几天桌宠的待机形象直接换成它；文件缺失时自动退回 idle.png + emoji 头饰 */
   const SKIN_DIR = 'assets/fest/';
   const HAS_SKIN = { newyear: 1, spring: 1, lantern: 1, valentine: 1, qingming: 1, labour: 1, dragon: 1, child: 1, qixi: 1, midautumn: 1, national: 1, halloween: 1, christmas: 1 };
   const skinUrl = f => (f && HAS_SKIN[f.id]) ? (SKIN_DIR + f.id + '.png') : '';
   /* 节日限定皮肤动画：优先循环播放 dsh-pet 原时节动画（webm），PNG 定格帧只做兜底 */
-  const skinAnimOf = f => (f && HAS_SKIN[f.id] && SEASON_ANIM[f.id]) ? SEASON_ANIM[f.id] : '';
+  const skinAnimOf = f => (f && HAS_SKIN[f.id] && SEASON_POOL[f.id]) ? SEASON_POOL[f.id][0] : '';
+  const skinPoolOf = f => (f && HAS_SKIN[f.id] && SEASON_POOL[f.id]) ? SEASON_POOL[f.id].slice() : [];
   let lastFestAnim = '';
 
   const deco = document.createElement('div');
@@ -256,6 +268,8 @@
     current: () => (cur ? { id: cur.id, name: cur.name, date: curDate, source: curFrom, skin: skinUrl(cur) || '' } : null),
     skin: () => curSkin || '',
     skinAnim: () => skinAnimOf(cur) || '',
+    skinPool: () => skinPoolOf(cur),
+    nameOf: slug => (window.XY_PET_NAMES && window.XY_PET_NAMES[slug]) || slug,
     refresh: refresh,
     readCalendar: readCalendar,
     parseCalendar: parseCalendar,

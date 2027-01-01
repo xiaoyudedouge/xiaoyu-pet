@@ -746,3 +746,17 @@ body.still #stage{ transition:none; }
 .gy-loc-chip.on{ background:#2450c4; border-color:#2450c4; color:#fff; }
 .gy-loc-tip{ font-size:10.5px; line-height:1.5; color:#6a7a99; }
 .gy-loc-btn{ padding:7px 12px; font-size:12px; align-self:flex-start; border-radius:9px; }
+
+
+/* ---------- 天气特效层（2.9.0） ---------- */
+#wxLayer{ position:absolute; inset:0; pointer-events:none; z-index:0; display:none; overflow:hidden; }
+body.app #wxLayer.on{ display:block; }
+#wxCanvas{ width:100%; height:100%; display:block; }
+#wxLayer.wx-rain{ background:linear-gradient(180deg, rgba(18,32,62,.34), rgba(10,20,44,.22)); }
+#wxLayer.wx-thunder{ background:linear-gradient(180deg, rgba(12,20,44,.5), rgba(6,12,30,.4)); }
+#wxLayer.wx-cloudy{ background:linear-gradient(180deg, rgba(60,74,104,.20), rgba(20,30,56,.06)); }
+#wxLayer.wx-partly{ background:linear-gradient(180deg, rgba(60,90,140,.10), rgba(20,30,56,0)); }
+#wxLayer.wx-fog{ background:linear-gradient(180deg, rgba(180,196,216,.16), rgba(120,140,170,.22)); }
+#wxLayer.wx-snow{ background:linear-gradient(180deg, rgba(150,185,235,.10), rgba(20,36,70,.06)); }
+body.lowfx #wxLayer{ opacity:.9; }
+body.still #wxLayer, body.still #wxCanvas{ display:none !important; }

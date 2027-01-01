@@ -3,13 +3,15 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import crypto from 'node:crypto'
 
 export const PKG_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 export const HOME = os.homedir()
 
 export const DEFAULTS = {
-  // 0.0.0.0 才能让同一 Wi-Fi 下的手机连进来，127.0.0.1 只能本机用
-  host: '0.0.0.0',
+  // 2.3.23 安全修正：默认只监听本机 127.0.0.1；要让同 Wi-Fi 的手机连，显式改 host: "0.0.0.0"
+  // （此时会自动带上随机 auth_token，不再出现「0.0.0.0 + 空 token」谁都能敲的局面）
+  host: '127.0.0.1',
   port: 8000,
   upstream_base: 'http://127.0.0.1:8080/v1',
   upstream_key: '',
@@ -58,6 +60,33 @@ export function loadConfig(force = false) {
   cfg.port = Number(cfg.port) || 8000
   cfg.timeout = Number(cfg.timeout) || 90
   if (typeof cfg.host !== 'string' || !cfg.host) cfg.host = DEFAULTS.host
+
+  // 2.3.23：空 token 一律补一个随机值并写回磁盘（优先写回读到的配置文件，不可写就写 ~/.config/xiaoyu-dsh/config.json）
+  if (!cfg.auth_token || !String(cfg.auth_token).trim()) {
+    const token = crypto.randomBytes(18).toString('base64url')
+    cfg.auth_token = token
+    cfg._tokenNew = true
+    let saved = ''
+    const targets = [used, path.join(HOME, '.config', 'xiaoyu-dsh', 'config.json')].filter(Boolean)
+    for (const t of targets) {
+      try {
+        fs.mkdirSync(path.dirname(t), { recursive: true })
+        let obj = {}
+        if (fs.existsSync(t)) {
+          const raw = fs.readFileSync(t, 'utf8')
+          const j = JSON.parse(raw)
+          if (j && typeof j === 'object') obj = j
+        }
+        obj.auth_token = token
+        if (!obj.host) obj.host = cfg.host
+        if (!obj.port) obj.port = cfg.port
+        fs.writeFileSync(t, JSON.stringify(obj, null, 2) + '\n', { mode: 0o600 })
+        saved = t
+        break
+      } catch (e) { /* 试下一个位置 */ }
+    }
+    cfg._tokenSavedTo = saved
+  }
   cache = { cfg, path: used }
   return cache
 }

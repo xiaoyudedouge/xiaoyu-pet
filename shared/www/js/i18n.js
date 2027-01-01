@@ -2740,6 +2740,35 @@
     KO[K2] = '지역은 기본적으로 시스템 시간대와 언어로 판단합니다. 위 버튼을 누르면 위치 정보 권한을 한 번 요청하며, 기기 안에서만 지역으로 환산하고 업로드하거나 좌표를 저장하지 않습니다.';
   })();
 
+
+  // 2.9.0 天气特效文案（六语）
+  (function () {
+    const S1 = '天气特效（按实时天气下雨/下雪/起雾/打雷，可关）';
+    const S2 = '立即更新天气';
+    const S3 = '位置只在本机用来查天气（Open-Meteo 免费公开接口，不需要 API Key）；拒绝定位时尝试按网络粗略归属地；约 30 分钟更新一次。关掉上面的开关，天气特效立即消失。';
+    const S4 = '天气还没读取';
+    DICT[S1] = 'Weather effects (rain/snow/fog/thunder based on live weather; can be turned off)';
+    DICT[S2] = 'Update weather now';
+    DICT[S3] = 'Location is used on-device only to look up the weather (Open-Meteo, free public API, no key needed); if you deny location it falls back to a coarse network estimate; refreshed about every 30 minutes. Turn the switch above off to remove the effects immediately.';
+    DICT[S4] = 'Weather not loaded yet';
+    TW[S1] = '天氣特效（依即時天氣下雨／下雪／起霧／打雷，可關）';
+    TW[S2] = '立即更新天氣';
+    TW[S3] = '位置只在本機用來查天氣（Open-Meteo 免費公開介面，不需要 API Key）；拒絕定位時改用網路粗略歸屬地；約 30 分鐘更新一次。關掉上面的開關，天氣特效立即消失。';
+    TW[S4] = '天氣還沒讀取';
+    HK[S1] = '天氣特效（按即時天氣落雨／落雪／起霧／打雷，可關）';
+    HK[S2] = '立即更新天氣';
+    HK[S3] = '位置只在本機用來查天氣（Open-Meteo 免費公開介面，不需要 API Key）；拒絕定位時改用網絡粗略歸屬地；約 30 分鐘更新一次。關掉上面的開關，天氣特效立即消失。';
+    HK[S4] = '天氣未讀取';
+    JA[S1] = '天気エフェクト（リアルタイム天気で雨・雪・霧・雷を演出／オフ可）';
+    JA[S2] = '今すぐ天気を更新';
+    JA[S3] = '位置情報は端末内で天気を調べるためだけに使います（Open-Meteo の無料公開 API、キー不要）。位置情報を拒否した場合はネットワークからの概算にフォールバックします。約 30 分ごとに更新。上のスイッチを切ると即座に消えます。';
+    JA[S4] = '天気はまだ読み込まれていません';
+    KO[S1] = '날씨 효과(실시간 날씨에 따라 비/눈/안개/천둥, 끌 수 있음)';
+    KO[S2] = '지금 날씨 새로고침';
+    KO[S3] = '위치는 기기 안에서 날씨 조회에만 사용합니다(Open-Meteo 무료 공개 API, 키 불필요). 위치 권한을 거부하면 네트워크 기반 대략 위치로 대체하며 약 30분마다 갱신합니다. 위 스위치를 끄면 즉시 사라집니다.';
+    KO[S4] = '날씨를 아직 불러오지 않았습니다';
+  })();
+
   const LANG_TAG = { zh: 'zh-CN', hk: 'zh-Hant-HK', tw: 'zh-Hant-TW', ja: 'ja', en: 'en', ko: 'ko' };
   const TABLES = { en: DICT, hk: HK, tw: TW, ja: JA, ko: KO };
   // 任意语言的文本 → 中文原文，切换语言前先归一化

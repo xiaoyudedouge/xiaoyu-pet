@@ -191,6 +191,9 @@
 
   /* ---------- 绑定：桌面右键；面板内分组 ---------- */
   function bind() {
+    // 动作名表异步补全/切换语言后重画一次点菜面板（2.9.0：修面板只显示 click-hop 这类 slug）
+    // 注意：不能监听 langchange 再 renderPanel —— i18n.apply() 自己会 emit langchange，会无限递归
+    window.addEventListener('petnames', () => renderPanel());
     const wrap = document.getElementById('petWrap');
     if (wrap) {
       wrap.addEventListener('contextmenu', e => {

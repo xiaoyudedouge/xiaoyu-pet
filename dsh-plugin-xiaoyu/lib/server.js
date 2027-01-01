@@ -674,9 +674,13 @@ export function startXiaoyu(opts = {}) {
         console.log(`[xiaoyu] v${VERSION_FALLBACK} 在 http://${host === '0.0.0.0' ? '0.0.0.0' : host}:${p} 上跑着（${shown}）`)
         console.log(`[xiaoyu] 上游 ${cfg.upstream_base || '（没配）'} · 模型 ${cfg.model}`)
         console.log(`[xiaoyu] 配置来自 ${cfgPath || '默认值'}`)
+        if (cfg.auth_token) {
+          console.log(`[xiaoyu] 鉴权 token: ${cfg.auth_token}` + (cfg._tokenNew ? `（首次启动自动生成，已写入 ${cfg._tokenSavedTo || '（仅本次内存，配置文件不可写）'}）` : ''))
+          console.log('[xiaoyu] 别的设备连进来要在 API Key 里填这个 token；用 6 位配对码连的会自动带上')
+        }
         // 默认开一条免费隧道，让不在同一个 Wi-Fi 的手机也能连（config.json 里 tunnel:false 可关）
         if (cfg.tunnel !== false) {
-          startTunnel({ port: p, log: console.log })
+          startTunnel({ port: p, token: cfg.auth_token, log: console.log })
             .then(h => {
               tunnelHandle = h
               globalThis.__xiaoyuTunnel = {

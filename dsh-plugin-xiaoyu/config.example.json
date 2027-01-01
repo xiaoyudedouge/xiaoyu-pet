@@ -1,5 +1,5 @@
 {
-  "host": "0.0.0.0",
+  "host": "127.0.0.1",
   "port": 8000,
   "upstream_base": "http://127.0.0.1:8080/v1",
   "upstream_key": "",
@@ -8,5 +8,7 @@
   "auth_token": "",
   "harness_base": "http://127.0.0.1:8080",
   "harness_token": "",
-  "tunnel": true
+  "tunnel": true,
+  "_note_host": "127.0.0.1 只允许本机；要让同一 Wi-Fi 的手机直连改成 0.0.0.0（会要求带 auth_token）",
+  "_note_token": "留空会在首次启动时自动生成随机 token 并写回配置文件；客户端 API Key 填它即可"
 }

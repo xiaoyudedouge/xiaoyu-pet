@@ -47,7 +47,10 @@
     convMap: {},     // 每个端点各自的对话绑定：{endpointKey: conversationId}
     gongyiUrl: '', // 公益页「前往官方公益平台」：留空 = 按所在地区推荐；手动改过才存这里
     gyRegion: '', // 手动选的地区代码（cn/hk/tw/jp/kr/intl），空 = 自动识别
-    gyPicked: false // 是否手动钉过链接（兼容旧版默认值）
+    gyPicked: false, // 是否手动钉过链接（兼容旧版默认值）
+    wxOn: true,     // 天气特效开关（2.9.0）：按实时天气在背景下雨/下雪/起雾/打雷
+    wxGeo: null,    // 上次定位（只存两位小数经纬度，7 天有效）
+    wxData: null    // 上次天气缓存（约 30 分钟有效）
   };
 
   let cfg = Object.assign({}, DEFAULTS);

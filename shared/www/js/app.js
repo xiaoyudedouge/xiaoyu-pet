@@ -158,6 +158,7 @@
         if (k === 'glassHd') applyGlass();
         if (k === 'lowfx') document.body.classList.toggle('lowfx', c.lowfx !== false);
         if (k === 'agentOn') { refreshAccess(); syncEstop(); }
+        if (k === 'wxOn' && window.XY_WX) window.XY_WX.toggle(c[k]);
       };
     });
 

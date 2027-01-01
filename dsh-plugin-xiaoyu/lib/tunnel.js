@@ -100,7 +100,7 @@ function publish(topic, msg) {
  * 起隧道并把地址挂到配对码上。
  * @returns {{url:string, code:string, close:Function}}
  */
-export async function startTunnel({ port = 8000, log = console.log, timeoutMs = 90000 } = {}) {
+export async function startTunnel({ port = 8000, token = '', log = console.log, timeoutMs = 90000 } = {}) {
   const bin = await ensureBinary(log)
   const child = spawn(bin, ['tunnel', '--url', 'http://127.0.0.1:' + port, '--no-autoupdate'], {
     stdio: ['ignore', 'pipe', 'pipe']
@@ -144,10 +144,12 @@ export async function startTunnel({ port = 8000, log = console.log, timeoutMs = 
 
   const code = makeCode()
   const topic = 'xiaoyu-' + code
-  const st = await publish(topic, url)
+  // 2.3.23：消息里带上 url + 鉴权 token（JSON），配对时客户端自动带着 token，不用手抄
+  const payload = JSON.stringify({ u: url, t: token || '' })
+  const st = await publish(topic, payload)
 
   // ntfy 免费版消息保留 12 小时，4 小时补发一次，别让码半夜失效
-  const refresh = setInterval(() => { publish(topic, url).catch(() => {}) }, 4 * 3600 * 1000)
+  const refresh = setInterval(() => { publish(topic, payload).catch(() => {}) }, 4 * 3600 * 1000)
   if (refresh.unref) refresh.unref()
 
   log('')

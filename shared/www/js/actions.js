@@ -29,13 +29,15 @@
     { id: 'work',   label: '工作状态', pool: ['work-think', 'work-busy', 'work-sort', 'work-pace', 'work-cheer', 'work-tired'] },
   ];
 
-  /* 中文名反查表（运行时从 actions.json 读；读不到就用 slug 兜底） */
-  let NAME = {};
+  /* 中文名反查表：先用内嵌的 pet-names.js（离线、首帧就有名字），再用 actions.json 补全。
+     以前只 fetch，面板在 fetch 回来之前就画完了，所以一直显示 click-hop / anim-073 这种 slug。 */
+  let NAME = window.XY_PET_NAMES || {};
+  try { if (window.XY_FEST && window.XY_FEST.warmNames) window.XY_FEST.warmNames(NAME); } catch (e) {}
   fetch(BASE + '../actions.json')
     .then(r => r.json())
-    .then(j => { NAME = j || {}; })
-    .catch(() => { NAME = {}; });
-  const zh = slug => NAME[slug] || slug;
+    .then(j => { NAME = Object.assign({}, NAME, j || {}); window.XY_PET_NAMES = NAME; window.dispatchEvent(new Event('petnames')); })
+    .catch(() => { window.dispatchEvent(new Event('petnames')); });
+  const zh = slug => NAME[slug] || (window.XY_PET_NAMES && window.XY_PET_NAMES[slug]) || slug;
 
   /* ---------- 双 video 播放器 ---------- */
   const vA = document.getElementById('petV');
@@ -59,7 +61,15 @@
   // 节日限定皮肤：优先用 dsh-pet 原时节动画（webm）循环当待机；动画加载失败才退回皮肤定格 PNG
   const festSkinOn = () => { try { return !!(window.XY_FEST && XY_FEST.skin && XY_FEST.skin()); } catch (e) { return false; } };
   const festSkinAnim = () => { try { return (window.XY_FEST && XY_FEST.skinAnim && XY_FEST.skinAnim()) || ''; } catch (e) { return ''; } };
-  let skinFailed = '';   // 哪条皮肤动画加载失败过，失败后就永远走 PNG 定格兜底
+  // 2.9.0：节日动作池（每个节日 2~4 个动作轮着放，不再一个动作反复播）
+  const festSkinPool = () => {
+    try {
+      const p = (window.XY_FEST && XY_FEST.skinPool && XY_FEST.skinPool()) || [];
+      return p.filter(x => x && !skinBad.has(x));
+    } catch (e) { return []; }
+  };
+  const skinBad = new Set();    // 加载失败过的节日动作，跳过它；全挂了才退回 PNG 定格图
+  let skinIdx = 0, skinPicked = '';   // 本轮选的节日动作
 
   /* 2.8.9：节日皮肤不再把同一个动画死循环——
      放一遍原时节动画 → 收起来露圣诞/元旦皮肤定格图歇 9~18 秒（期间随机小动作照常穿插）→ 再放下一遍。
@@ -96,14 +106,17 @@
     if (slug === PRE) {
       if (!festSkinOn()) { skinReset(); }
       else if (opt.loop) {
-        const fa = festSkinAnim();
-        if (fa && skinFailed !== fa) {
+        const pool = festSkinPool();
+        if (pool.length) {
           if (skinResting) { skinRest(); return; }   // 正歇着：继续露皮肤静帧 + 续上休息计时
-          // 只放一遍（loop=false，ms 给足动画时长 + 复用 onended 提前结束），放完就歇
-          slug = fa;
+          // 从池子里轮着挑，避开上一次用的那个；只放一遍（loop=false），放完就歇
+          let pick = pool[skinIdx % pool.length];
+          if (pool.length > 1 && pick === skinPicked) pick = pool[(skinIdx + 1) % pool.length];
+          skinPicked = pick; skinIdx += 1;
+          slug = pick;
           opt = Object.assign({}, opt, { loop: false, ms: 13000 });
         } else {
-          skinRest(false);   // 兜底：动画资源不可用，常驻 PNG 静帧
+          skinRest(false);   // 兜底：动画资源全不可用，常驻 PNG 静帧
           return;
         }
       }
@@ -130,9 +143,9 @@
     el.playsInline = true;
     el.onended = () => { if (!el.loop) backToIdle(); };
     el.onerror = () => {
-      if (slug === festSkinAnim()) {
-        // 皮肤动画加载失败：记下来，转 PNG 定格兜底
-        skinFailed = slug; failed = 0;
+      if (festSkinOn() && festSkinPool().indexOf(slug) >= 0) {
+        // 某条节日动作加载失败：拉黑它，下一次自动换池子里的别的；全挂了才转 PNG 定格
+        skinBad.add(slug); failed = 0; skinPicked = '';
         play(PRE, { loop: true, restart: true });
         return;
       }
@@ -166,7 +179,7 @@
     clearTimeout(actTimer);
     if (onceNext) { const n = onceNext; onceNext = null; play(n, { loop: true }); return; }
     // 节日里刚放完皮肤动画 → 不是马上重播，而是先歇一会（露出皮肤 PNG，期间随机小动作照常穿插）
-    if (festSkinOn() && cur === festSkinAnim()) { skinRest(); return; }
+    if (festSkinOn() && (cur === skinPicked || cur === festSkinAnim())) { skinRest(); return; }
     play(PRE, { loop: true });
   }
 
@@ -317,7 +330,7 @@
     /* 按 slug 点播一个时节/任意动作（菜单点菜、节日联动共用） */
     season: (slug) => play(slug, { ms: 4200 }),
     lastPick: () => lastPick,
-    skinState: () => ({ resting: skinResting, failed: skinFailed, cur, curLoop }),
+    skinState: () => ({ resting: skinResting, failed: Array.from(skinBad), cur, curLoop, picked: skinPicked, idx: skinIdx }),
     groups: GROUPS,
     zh,
     credits: '角色与动作素材：PC2005-cloud · https://github.com/PC2005-cloud/dsh-pet',

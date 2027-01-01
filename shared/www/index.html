@@ -247,6 +247,12 @@
           </div>
           <div class="hint">日期优先读手机日历里的节日事件（记事里写过「春节」「中秋」就行），读不到就按内置农历表算。春节、端午、中秋、七夕这些是农历，本地算也不会错。</div>
         </div>
+        <div class="sec" id="wxBox" style="margin-top:14px">
+          <div class="switch"><span>天气特效（按实时天气下雨/下雪/起雾/打雷，可关）</span><div class="sw on" data-cfg="wxOn"></div></div>
+          <div class="now" id="wxNow">天气还没读取</div>
+          <div class="row"><button class="btn ghost" id="wxNowBtn">立即更新天气</button></div>
+          <div class="hint">位置只在本机用来查天气（Open-Meteo 免费公开接口，不需要 API Key）；拒绝定位时尝试按网络粗略归属地；约 30 分钟更新一次。关掉上面的开关，天气特效立即消失。</div>
+        </div>
         <div class="sec" style="margin-top:14px"><label>点一下试试</label>
           <div class="pills">
             <div class="pill" data-act="walk">走两步</div>
@@ -347,7 +353,7 @@
       <div class="pane hidden" data-pane="about">
         <div class="sec">
           <p style="font-size:13px;line-height:1.75;color:#3a4a68">
-          <b>小鱼陪你打游戏</b> v2.8.9<br>
+          <b>小鱼陪你打游戏</b> v2.9.0<br>
           形象与全部动作动画来自开源桌宠 dsh-pet（原作者 PC2005-cloud），共 115 段透明动画。<br><br>
           · 双端同一份界面：Windows / 安卓（含安卓悬浮窗）<br>
           · 节日限定界面：到节日只换底色、角落装饰和雪，除夕春节这些农历节日按农历表算<br>
@@ -459,6 +465,7 @@
 <script src="js/bridge.js"></script>
 <script src="js/dragfeel.js"></script>
 <script src="js/pet.js"></script>
+<script src="js/pet-names.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/cmd.js"></script>
     <script src="js/menu.js"></script>
@@ -471,7 +478,9 @@
 <script src="js/lunar.js"></script>
 <script src="js/gravity.js"></script>
 <script src="js/snow.js"></script>
+<script src="js/wx.js"></script>
 <script src="js/festival.js"></script>
+<script src="js/version.js"></script>
 <script src="js/vendor/nacl-fast.min.js"></script>
 <script src="js/gongyi.js"></script>
 <script src="js/app.js"></script>

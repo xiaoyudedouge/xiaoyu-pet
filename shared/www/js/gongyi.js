@@ -85,7 +85,8 @@
 
   /* ===== 远端公益清单：Ed25519 验签 + 缓存 + 备用镜像 + 字段白名单 + min_version 防降级 =====
      拉不到 / 验不过 / 超时都退回缓存，再没有就用内置那 9 条。每天最多拉一次。 */
-  const APP_VERSION = '2.8.9';
+  // 2.9.0：版本号不再手写，由 scripts/stamp-version.mjs 从 windows/package.json 生成到 js/version.js
+  const APP_VERSION = (window.XY_APP_VERSION || '0.0.0');
   const ADS_KEY = 'xiaoyu.pet.ads.v1';
   const ADS_PUB = 'MCowBQYDK2VwAyEAVjnImahu1++ifIYYE+c3AzhusCTGZgSWE3gNZ/d7Zfg=';
   const ADS_SOURCES = [

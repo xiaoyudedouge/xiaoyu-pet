@@ -88,7 +88,14 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
-### 2.8.9 (plugin 2.3.22)
+### 2.9.0 (plugin 2.3.23)
+- **Action panel shows real names**: the panel used to render before the name table loaded and showed internal slugs like `click-hop` / `anim-073`; names are now embedded in `js/pet-names.js` (offline, first frame) and re-rendered after the async load.
+- **Each festival rotates several actions**: instead of one action repeating, every festival has 2–4 related actions (New Year: fireworks/lantern/福 calligraphy/rice cake; Spring Festival: lion head/dumplings/red packet/福…) cycling after each rest.
+- **Weather effects**: reads live weather (Open-Meteo free public API, no key) and renders rain/snow/fog/clouds/thunder in the background; a "Weather effects" switch in Actions can turn it off anytime. Location uses system geolocation (only 2-decimal lat/lon kept 7 days), falling back to coarse IP location if denied; refreshed ~30 min.
+- **Security fix (plugin)**: the 8000 port no longer runs "0.0.0.0 + empty token" — defaults to 127.0.0.1, generates a random token on first start and writes it back; the 6-digit pairing message now carries the token so the client fills it automatically.
+- **Single source of version**: `gongyi.js` no longer hard-codes `APP_VERSION`; `scripts/stamp-version.mjs` generates `js/version.js` from `windows/package.json`, and the build checks the Android manifest version too.
+
+
 - **Festival skin no longer loops the same action forever**: the seasonal animation plays once (~10 s for the New Year fireworks), then the still festival skin is shown for a random 9–18 s rest while random little actions can interleave, and then it plays again.
 - **Random acts and click responses no longer pick the same action twice in a row** (30 rapid clicks: 0 adjacent repeats, all 5 responses seen).
 - **Fixed a display bug found along the way**: resetting the pet wrapper's className on every state change also wiped the "video playing" marker, hiding the animation mid-play back to the static image; it now uses a `data-hasvid` attribute, so state changes no longer interrupt playback.
