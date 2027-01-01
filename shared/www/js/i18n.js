@@ -2723,6 +2723,23 @@
     "全球 · 193 个会员国": "전 세계 · 유엔 회원국 193개국",
   };
 
+
+  // 2.8.7 定位推荐新增的两条静态文案（后补：所有语言表统一在这里登记，REV 反查也会收进去）
+  (function () {
+    const K1 = '用我的定位推荐（需允许定位）';
+    const K2 = '地区默认按系统时区与语言判断；点上面的按钮可申请一次定位权限，只在本机换算成地区，不上传、不保存坐标。';
+    DICT[K1] = 'Use my location for recommendations (location permission needed)';
+    DICT[K2] = 'Region is guessed from the system time zone and language by default; tap the button above to grant location permission once — it is converted to a region on-device only, never uploaded, and coordinates are not stored.';
+    TW[K1] = '用我的定位推薦（需允許定位）';
+    TW[K2] = '地區預設依系統時區與語言判斷；點上面的按鈕可申請一次定位權限，只在本機換算成地區，不上傳、不儲存座標。';
+    HK[K1] = '用我的定位推薦（需允許定位）';
+    HK[K2] = '地區預設按系統時區與語言判斷；點上面的按鈕可申請一次定位權限，只在本機換算成地區，不上傳、不儲存座標。';
+    JA[K1] = '現在地でおすすめ（位置情報の許可が必要）';
+    JA[K2] = '地域は既定でシステムのタイムゾーンと言語から判定します。上のボタンを押すと位置情報の権限を一度だけ申請し、端末内で地域に変換するだけで、アップロードも座標の保存もしません。';
+    KO[K1] = '내 위치로 추천받기(위치 권한 필요)';
+    KO[K2] = '지역은 기본적으로 시스템 시간대와 언어로 판단합니다. 위 버튼을 누르면 위치 정보 권한을 한 번 요청하며, 기기 안에서만 지역으로 환산하고 업로드하거나 좌표를 저장하지 않습니다.';
+  })();
+
   const LANG_TAG = { zh: 'zh-CN', hk: 'zh-Hant-HK', tw: 'zh-Hant-TW', ja: 'ja', en: 'en', ko: 'ko' };
   const TABLES = { en: DICT, hk: HK, tw: TW, ja: JA, ko: KO };
   // 任意语言的文本 → 中文原文，切换语言前先归一化
