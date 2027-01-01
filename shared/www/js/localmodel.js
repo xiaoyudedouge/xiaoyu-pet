@@ -186,7 +186,16 @@
       this._last = Object.assign({}, st);
       this._render(st);
       this._syncTierPills();
+      this._syncEditionVersion(st);
       return st;
+    },
+
+    // 离线版在「关于」页把版本号显示成 Offline Ver-x.y.z，标准版仍显示 vX.Y.Z
+    _syncEditionVersion(st) {
+      const el = document.getElementById('aboutVer');
+      if (!el) return;
+      const v = window.XY_APP_VERSION || '';
+      el.textContent = this.isOffline(st) ? ('Offline Ver-' + v) : ('v' + v);
     },
 
     _syncTierPills() {

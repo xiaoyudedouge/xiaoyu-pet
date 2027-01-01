@@ -61,6 +61,7 @@ Plugin and app ship as a matched pair. The plugin declares the matching app vers
 | Plugin | Client | Notes |
 |---|---|---|
 | 2.3.25 | 2.9.2 | see CHANGELOG — 2.3.25 entry (plugin API unchanged, version sync; client 2.9.2: connection test auto-discovers the plugin and adopts token, LAN auto-find uses the real host:port + token, drag bounds use the visible body so horizontal dragging is free again, probe text localized) |
+| 2.3.29 | 2.9.6 | See CHANGELOG — 2.3.29 (no API changes, version follows; client 2.9.6: "Public Service" tab renamed to "Blue Whale Plan · Safeguard" in all six languages; offline edition version shows `Offline Ver-2.9.6`) |
 | 2.3.28 | 2.9.5 | See CHANGELOG — 2.3.28 (no API changes, version follows; client 2.9.5: Standard and Offline editions are now two separate apps that can be installed side by side; fixed local model "only says 一"/repetition, launch flag `--reasoning off`) |
 | 2.3.27 | 2.9.4 | See CHANGELOG — 2.3.27 (no API changes, version follows; client 2.9.4: new "Offline Edition" package with both Qwen3-0.6B / 1.7B models bundled — no download needed; the Standard Edition stays small; the UI labels the edition automatically) |
 | 2.3.26 | 2.9.3 | See CHANGELOG — 2.3.26 (no API changes, version follows; client 2.9.3: built-in local mini model with Qwen3-0.6B Fast / Qwen3-1.7B Better tiers, thinking off by default, engine shipped on Android arm64-v8a + Windows + Linux, clearly labelled as local model) |

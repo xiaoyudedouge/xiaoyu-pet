@@ -86,6 +86,11 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 ## Changelog
 
+### 2.9.6 (plugin 2.3.29)
+
+- **The "Public Service" tab is now "Blue Whale Plan · Safeguard"**: the tab label, section heading and bottom note use the new name in all six languages (Simplified Chinese / Traditional Chinese HK / Traditional Chinese TW / English / Japanese / Korean); the tab bar gives the longer label its own width and wraps cleanly on narrow phones without squeezing other tabs. The public-service content, source notes, charity platform links and the "Go to an official charity platform" button are unchanged.
+- **Offline edition version now reads `Offline Ver-2.9.6`**: the About page shows `Offline Ver-x.y.z` in the offline edition, and the Android offline build's system version name is `Offline Ver-2.9.6`; the standard edition still shows `v2.9.6`. Both editions still ship together and remain two separate apps (separate package IDs, app names and user data directories).
+
 
 
 ### 2.9.5 (plugin 2.3.28)

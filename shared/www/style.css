@@ -159,6 +159,7 @@ body.overlay #bar { display:none; }
   border-radius:8px 8px 0 0; cursor:pointer; font-weight:600;
   transition:color 200ms var(--mo-ease), background 200ms var(--mo-ease); }
 .tabs button.on { background:#fff; color:#2b62e0; box-shadow:0 -1px 0 #dfe8fb inset; }
+.tabs button[data-tab="gongyi"] { flex:2.5; min-width:0; padding-left:2px; padding-right:2px; font-size:11px; line-height:1.15; white-space:normal; overflow-wrap:anywhere; }
 .pane.hidden { display:none; }
 .row input { flex:1 1 auto; min-width:0; }
 .row .btn { flex:0 0 auto; white-space:nowrap; }

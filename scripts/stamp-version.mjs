@@ -18,9 +18,9 @@ fs.writeFileSync(vjs, '/* 由 scripts/stamp-version.mjs 自动生成，别手改
 const idx = path.join(ROOT, 'shared/www/index.html');
 let html = fs.readFileSync(idx, 'utf8');
 const before = html;
-html = html.replace(/(<b>小鱼陪你打游戏<\/b>\s*v)\d+\.\d+\.\d+/g, '$1' + ver);
+html = html.replace(/(<span id="aboutVer">v)\d+\.\d+\.\d+/g, '$1' + ver);
 if (html === before && before.indexOf('v' + ver) < 0) {
-  console.warn('index.html 没找到「vX.Y.Z」版本文字，跳过替换');
+  console.warn('index.html 没找到 aboutVer 的「vX.Y.Z」版本文字，跳过替换');
 }
 fs.writeFileSync(idx, html);
 
