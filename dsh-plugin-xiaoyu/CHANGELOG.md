@@ -1,5 +1,11 @@
 # 更新记录
 
+### 2.3.28 — 配套客户端 2.9.5（接口零改动 + 标准版/离线版改为两个独立应用、本地小模型修复）
+
+- 插件接口、配置项、会话格式不变，纯版本跟随；`xiaoyu.clientVersion` 跟到 2.9.5。
+- 客户端 2.9.5：标准版与离线版变成两个独立应用、同步更新（Android 包名 `com.xiaoyu.gamepet` / `com.xiaoyu.gamepet.offline` 可同时安装；Windows/Linux 离线版独立 appId、独立应用名、独立 userData 目录），装离线版不再覆盖标准版。
+- 客户端 2.9.5 修本地小模型「只会说一」/每轮复读：本地请求改用推荐采样（top_k 30 / repeat_penalty 1.15 / presence_penalty 1.2）、系统提示追加回答规矩、过滤坏历史、退化时自动重试；启动参数改 `--reasoning off`。
+
 ### 2.3.27 — 配套客户端 2.9.4（接口零改动 + 客户端新增「离线版」安装包）
 
 - 插件接口、配置项、会话格式不变，纯版本跟随；`xiaoyu.clientVersion` 跟到 2.9.4。

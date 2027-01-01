@@ -88,6 +88,21 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
+### 2.9.5 (plugin 2.3.28)
+
+- **Standard and Offline editions are now two separate apps** (released together, same version 2.9.5 / versionCode 66 / same signature, but both can be installed side by side, never overwrite each other):
+  - Android: Standard package `com.xiaoyu.gamepet`, launcher name "小鱼陪你打游戏"; Offline package `com.xiaoyu.gamepet.offline`, launcher name "小鱼陪你打游戏·离线版", accessibility service label also tagged "(离线版)". Each APK has its own data, permissions, launcher icon, accessibility grant and notifications — installing the Offline Edition no longer replaces the Standard Edition.
+  - Windows: Offline installs to its own folder `%LOCALAPPDATA%\Programs\小鱼陪你打游戏 离线版`, main exe `小鱼陪你打游戏·离线版.exe`, its own AppUserModelID, shortcuts and uninstall entry; the Standard portable exe is unchanged.
+  - Linux: Offline executable `xiaoyu-game-pet-offline`, app name "小鱼陪你打游戏·离线版"; Standard unchanged.
+  - User data directories are separate too (`%APPDATA%\小鱼陪你打游戏` vs `%APPDATA%\小鱼陪你打游戏·离线版`; Linux `~/.config/...`), so config, memory and extracted models are not shared; both instances can run at the same time.
+- **Fixed the local model "only says 一" / repeating the same line every turn**:
+  - Cause: local requests previously sent only `temperature 0.75` with no top_k or repeat penalty; Qwen3-0.6B/1.7B tend to repeat one sentence under the persona prompt, and once it answered "一。" the chat history dragged it deeper.
+  - Now local requests use recommended Qwen3 sampling (temp 0.75 / top_p 0.9 / top_k 30 / repeat_penalty 1.15 / presence_penalty 1.2); in local mode an "answer rules" line is appended to the system prompt (answer the user's last message, change with each new question); degenerate one-character/repeated replies are stripped from history before sending; if a one-character or duplicate reply still appears, bad history is cleared and it retries once with stronger penalties.
+  - Launch flag switched to `--reasoning off` (`--chat-template-kwargs enable_thinking` is deprecated and ignored since b13880).
+  - Verified on the packaged Linux build with real 1.7B and 0.6B: four consecutive questions got different, on-topic answers, no more "一。", and history polluted with "一。" recovers. Note: 0.6B / 1.7B are small models — complex questions and math (especially 0.6B) can still be wrong.
+- Plugin 2.3.28: no interface changes, version follow only (`clientVersion` = 2.9.5).
+- Package names/sizes unchanged: small Standard Edition; Offline Edition bundles Qwen3-0.6B + 1.7B (Android ~1.5GB / Windows installer ~1.6GB / Linux ~1.6GB).
+
 ### 2.9.4 (plugin 2.3.27)
 
 - **New "Offline Edition" installer: both local models are bundled, no more waiting for downloads.** The two GGUF tiers, Qwen3-0.6B (Fast, ~378 MB) and Qwen3-1.7B (Better, ~1.03 GB), ship inside the Offline Edition package and work right away; the Standard Edition stays small (downloads the tier you pick on first enable, once only). Both editions are functionally identical, share the same signature and version number — install whichever you need.

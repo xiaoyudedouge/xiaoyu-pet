@@ -620,10 +620,10 @@ async function llmStartProcess(tier) {
   const exe = path.join(dir, isWin ? 'llama-server.exe' : 'llama-server');
   try { fs.chmodSync(exe, 0o755); } catch (e) {}
   const threads = Math.max(2, Math.min(4, ((os.cpus() || []).length || 3) - 1));
-  // --reasoning-budget 0 + enable_thinking=false：Qwen3 不要一直「想」，直接出话
+  // --reasoning off：Qwen3 不要一直「想」，直接出话（b13880 的 --chat-template-kwargs enable_thinking 已弃用会被忽略）
   const args = ['--model', llmModelPath(tier.id), '--host', '127.0.0.1', '--port', String(LLM_PORT), '--alias', LLM_MODEL_ID,
                 '--ctx-size', '2048', '--threads', String(threads), '--no-webui',
-                '--reasoning-budget', '0', '--jinja', '--chat-template-kwargs', '{"enable_thinking":false}'];
+                '--reasoning', 'off', '--jinja'];
   const env = Object.assign({}, process.env);
   if (!isWin) env.LD_LIBRARY_PATH = dir + (env.LD_LIBRARY_PATH ? ':' + env.LD_LIBRARY_PATH : '');
   llmLogTail = '';
@@ -1180,7 +1180,8 @@ ipcMain.handle('sapiStop', () => { if (sapi) { try { sapi.kill(); } catch (e) {}
 if (!app.requestSingleInstanceLock()) { app.quit(); } else {
   app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
   app.whenReady().then(() => {
-    app.setAppUserModelId('com.xiaoyu.pet');
+    // 标准版 / 离线版是两个独立应用，AppUserModelID 也分开（任务栏分组、通知来源不混在一起）
+    app.setAppUserModelId(/离线版/.test(app.getName() || '') ? 'com.xiaoyu.gamepet.offline' : 'com.xiaoyu.gamepet');
     // macOS：桌宠不占 Dock、不进 ⌘Tab，只在菜单栏留一个托盘图标
     if (isMac && app.dock) { try { app.dock.hide(); } catch (e) {} }
 

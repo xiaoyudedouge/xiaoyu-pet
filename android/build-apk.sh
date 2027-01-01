@@ -10,15 +10,23 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 node "$ROOT/scripts/stamp-version.mjs" || exit 1
 OUT=$ROOT/dist
 NAME="小鱼陪你打游戏"
+VERSION="2.9.5"
+VERSION_CODE="66"
 # 用法：bash android/build-apk.sh            → 标准版 APK（不含模型，首次启用时联网下载）
 #       bash android/build-apk.sh offline    → 离线版 APK（自带 Qwen3-0.6B + Qwen3-1.7B 两档模型，不用下载）
+# 标准版和离线版是两个独立的应用：包名不同（com.xiaoyu.gamepet / com.xiaoyu.gamepet.offline）、应用名不同，
+# 可以同时装、各自有自己的数据/权限/桌面图标；版本号同步。
+# 注意：离线版包名不同但 Java 类仍在 com.xiaoyu.gamepet 下，所以用 aapt2 的 --rename-manifest-package
+#      （只改 applicationId，组件类名保持原包，不然启动就 ClassNotFound）。
 MODE="${1:-standard}"
 if [ "$MODE" = "offline" ]; then
-  OUT_NAME="${NAME}-v2.9.4-离线版.apk"
+  OUT_NAME="${NAME}-v${VERSION}-离线版.apk"
   APP_LABEL="${NAME}·离线版"
+  APP_ID="com.xiaoyu.gamepet.offline"
 else
-  OUT_NAME="${NAME}-v2.9.4.apk"
+  OUT_NAME="${NAME}-v${VERSION}.apk"
   APP_LABEL=""
+  APP_ID="com.xiaoyu.gamepet"
 fi
 
 cd "$APP"
@@ -33,19 +41,27 @@ cp -r "$ROOT/shared/www/." assets/www/
 rm -rf build
 mkdir -p build/gen build/classes build/dex
 MANIFEST=./AndroidManifest.xml
+RES_SRC=./res
+LINK_ID_ARGS=()
 if [ -n "$APP_LABEL" ]; then
-  # 离线版的应用名带「离线版」，和标准版一眼区分开
+  # 离线版：应用名带「离线版」，applicationId 换成 .offline，和标准版是并存的两个应用
   sed "s/android:label=\"小鱼陪你打游戏\"/android:label=\"$APP_LABEL\"/" ./AndroidManifest.xml > ./build/AndroidManifest.offline.xml
   MANIFEST=./build/AndroidManifest.offline.xml
+  LINK_ID_ARGS=(--rename-manifest-package "$APP_ID")
+  # 资源里的 app_name / 无障碍服务名也带上「离线版」，通知、系统无障碍列表里能和标准版区分
+  cp -r ./res ./build/res-offline
+  sed -i "s#>小鱼陪你打游戏<#>$APP_LABEL<#; s#>小鱼 · Agent 操控<#>小鱼·Agent 操控（离线版）<#" ./build/res-offline/values/strings.xml
+  RES_SRC=./build/res-offline
 fi
-"$BT/aapt2" compile --dir ./res -o ./build/res.zip
+"$BT/aapt2" compile --dir "$RES_SRC" -o ./build/res.zip
 "$BT/aapt2" link -o ./build/app-unsigned.apk \
   -I "$PLATFORM" \
   --manifest "$MANIFEST" \
   -R ./build/res.zip \
   --java ./build/gen \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 65 --version-name 2.9.4 \
+  --version-code "$VERSION_CODE" --version-name "$VERSION" \
+  "${LINK_ID_ARGS[@]}" \
   -A ./assets \
   --auto-add-overlay
 
@@ -118,13 +134,19 @@ ls -lh "$OUT/$OUT_NAME"
 
 # 7. 版本自检：aapt2 的 --version-name 在清单已声明时不会覆盖，
 #    所以真正生效的是 app/AndroidManifest.xml，这里强制核对，不一致就报错。
-BADGING=$("$BT/aapt2" dump badging "$OUT/$OUT_NAME" 2>/dev/null | head -1)
+BADGING_ALL=$("$BT/aapt2" dump badging "$OUT/$OUT_NAME" 2>/dev/null)
+BADGING=$(echo "$BADGING_ALL" | head -1)
 echo "$BADGING"
-if ! echo "$BADGING" | grep -q "versionName='2.9.4'"; then
-  echo "!! 版本号不对：文件名是 2.9.4，但包内是上面这个。请改 app/AndroidManifest.xml 的 versionCode/versionName。" >&2
+if ! echo "$BADGING" | grep -q "versionName='$VERSION'"; then
+  echo "!! 版本号不对：文件名是 $VERSION，但包内是上面这个。请改 app/AndroidManifest.xml 的 versionCode/versionName。" >&2
   exit 1
 fi
-echo "版本自检通过：versionName 2.9.4（$MODE）"
+if ! echo "$BADGING" | grep -q "package: name='$APP_ID' "; then
+  echo "!! 包名不对（$MODE）：期望 $APP_ID，见上面。离线版必须用 --rename-manifest-package 换成 com.xiaoyu.gamepet.offline。" >&2
+  exit 1
+fi
+echo "组件：$(echo "$BADGING_ALL" | grep -E "^launchable-activity|^package: name" | tr '\n' ' ')"
+echo "版本自检通过：versionName $VERSION / versionCode $VERSION_CODE / 包名 $APP_ID（$MODE，与另一版并存互为独立应用）"
 # 离线版自检：assets/models 里必须有两档模型（不压缩）
 if [ "$MODE" = "offline" ]; then
   unzip -lv "$OUT/$OUT_NAME" assets/models/Qwen3-0.6B-Q4_K_M.gguf assets/models/Qwen3-1.7B-Q4_K_M.gguf | grep -E "Qwen3|Length" || true

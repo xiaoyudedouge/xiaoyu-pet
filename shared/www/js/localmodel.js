@@ -2,7 +2,7 @@
  * 引擎是 llama.cpp（MIT），模型是 Qwen3 两档（Apache-2.0，GGUF Q4_K_M）：
  *   fast   = Qwen3-0.6B（极速，约 378MB）
  *   better = Qwen3-1.7B（好一点，约 1.03GB，中文更顺）
- * 引擎启动带 --reasoning-budget 0 + enable_thinking=false，不让 Qwen3 一直「想」。
+ * 引擎启动带 --reasoning off（新版本已弃用 --chat-template-kwargs enable_thinking），不让 Qwen3 一直「想」。
  * 两个版本：离线版安装包自带两档模型（直接释放/直接读）；标准版首次用时联网下载（只下一次，选哪档下哪档）。
  * 两版都能完全在本机离线跑：
  * 127.0.0.1:18082/v1，model = xiaoyu-local。界面上凡是它出现的地方都明确标「本地模型（本机运行 · 不联网）」。 */

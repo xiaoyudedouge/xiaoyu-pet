@@ -23,6 +23,9 @@
       const lgName = { zh: '简体中文', hk: '繁體中文（香港）', tw: '繁體中文（台灣）', ja: '日本語', en: 'English' }[lg] || '简体中文';
       p += `\n【语言】用户当前的界面语言是${lgName}。给用户看的每一句话都必须用${lgName}说；工具名、内部推理不受限制。`;
       if (c.memory && c.memory.length) p += `\n【你记得的事】\n- ` + c.memory.slice(-20).join('\n- ');
+      // 本地小模型（0.6B/1.7B）容易被人格里的「爱睡觉/摆烂」带跑，每轮都复读「本鱼在睡觉」，只回一个字。
+      // 实测 1.7B 加上这段回答规矩后，回答会切题、每轮不一样。
+      if (this.isLocal()) p += '\n【回答规矩】先直接回答用户最后一句问的事，像正常聊天一样给一句或两句切题的口语；每轮回答都要跟着用户的新问题变，别照抄上一句；不知道就直说不知道。';
       return p;
     },
 
@@ -154,12 +157,39 @@
       return true;
     },
 
+    /* 本地小模型采样：Qwen3 官方推荐值 + 重复/存在惩罚，防止复读（见 raw() 注释） */
+    LOCAL_SAMPLING: { temperature: 0.75, top_p: 0.9, top_k: 30, repeat_penalty: 1.15, presence_penalty: 1.2 },
+    LOCAL_NUDGE: { temperature: 0.85, top_p: 0.95, top_k: 40, repeat_penalty: 1.2, presence_penalty: 1.5 },
+    LOCAL_NUDGE_TEXT: '\n【注意】直接回应用户最后一句的具体内容，用正常的一句或两句中文口语回答，要切题、别照抄上一句。',
+    _localDegenerate(reply, prev) {
+      const t = String(reply == null ? '' : reply).replace(/\s+/g, '');
+      if (!t) return true;
+      const core = t.replace(/[。.!！?？,，、~～…]/g, '');
+      if (!core) return true;
+      if (prev && t === String(prev).replace(/\s+/g, '')) return true;      // 和上一句一模一样
+      if (core.length <= 1) return true;                                     // 只回「一。」「嗯。」这类单字
+      if (t.length <= 6 && /^(.)\1+[。.!！?？]*$/.test(t)) return true;        // 「一一一」「。。。。」
+      return false;
+    },
+
     async raw(messages, useTools, opts) {
       const c = window.CFG;
       const local = this.isLocal();
-      // 本地小模型只有 0.5B：不发 tools（它不会用还容易吐乱码），回复上限压短一点，语气放稳一点
-      const body = { model: c.apiModel, messages: messages, temperature: local ? 0.75 : 0.85, max_tokens: local ? 160 : 400, stream: false };
-      if (!local && useTools && c.agentOn) { body.tools = this.tools(); body.tool_choice = 'auto'; }
+      // 本地小模型（0.6B / 1.7B）：不发 tools（它不会用还容易吐乱码），回复上限压短一点。
+      // 采样必须按 Qwen3 推荐的来（temp 0.6 / top_p 0.95 / top_k 20）+ 重复惩罚，
+      // 否则 2.9.4 之前只有 temp 0.75，模型会每轮复读同一句、甚至只回「一。」（实测 0.6B/1.7B 都会）。
+      const body = { model: c.apiModel, messages: messages, max_tokens: local ? 160 : 400, stream: false };
+      if (local) {
+        Object.assign(body, (opts && opts.sampling) || this.LOCAL_SAMPLING);
+        if (opts && opts.nudge) {
+          // 防复读重试：把提醒追加到 system 提示末尾（Qwen 模板只认开头那一条 system）
+          body.messages = (messages || []).map((m, i) => i === 0 && m && m.role === 'system'
+            ? { role: 'system', content: String(m.content || '') + this.LOCAL_NUDGE_TEXT } : m);
+        }
+      } else {
+        body.temperature = 0.85;
+        if (useTools && c.agentOn) { body.tools = this.tools(); body.tool_choice = 'auto'; }
+      }
       const headers = { 'Content-Type': 'application/json' };
       if (c.apiKey) headers['Authorization'] = 'Bearer ' + c.apiKey;   // 不填就不带，本地 DSH/DSHA 一般不需要
       if (c.dshConv) { headers['X-Conversation-Id'] = c.dshConv; headers['X-Session-Id'] = c.dshConv; }
@@ -748,8 +778,11 @@
 
       if (!this.ready()) return { text: this.offline(text), offline: true };
 
+      // 本地小模型：历史里混进过复读的坏回答（比如「一。」）会把它越带越歪，发请求前先剔掉
+      const historyForLocal = () => this.history.slice(-10).filter(m => !(m.role === 'assistant' && this._localDegenerate(m.content, '')));
+      const hist = this.isLocal() ? historyForLocal() : this.history.slice(-10);
       const msgs = [{ role: 'system', content: this.sysPrompt() }]
-        .concat(this.history.slice(-10))
+        .concat(hist)
         .concat([{ role: 'user', content: text }]);
 
       if (this.halted) return { text: '已经急停了。点一下角落的「继续」我再动手。', halted: true };
@@ -769,6 +802,20 @@
           msg = await this.raw(msgs, true, { noStore: !!(opts && opts.noStore) });
         }
         let reply = (msg && msg.content || '').trim();
+        // 本地小模型防退化：只回「一。」这种单字、或在重复上一句 → 清掉历史里的坏回答再试一次
+        if (reply && this.isLocal()) {
+          const prev = hist.filter(m => m.role === 'assistant').slice(-1)[0];
+          const prevTxt = prev ? prev.content : '';
+          if (this._localDegenerate(reply, prevTxt)) {
+            try {
+              const retryMsgs = [{ role: 'system', content: this.sysPrompt() }]
+                .concat(historyForLocal()).concat([{ role: 'user', content: text }]);
+              const m2 = await this.raw(retryMsgs, true, { noStore: !!(opts && opts.noStore), nudge: true, sampling: this.LOCAL_NUDGE });
+              const r2 = (m2 && m2.content || '').trim();
+              if (r2 && (!this._localDegenerate(r2, prevTxt) || r2.length > reply.length)) reply = r2;
+            } catch (e2) {}
+          }
+        }
         if (!reply) reply = this.offline(text);
         this.history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
         if (this.history.length > 24) this.history = this.history.slice(-24);

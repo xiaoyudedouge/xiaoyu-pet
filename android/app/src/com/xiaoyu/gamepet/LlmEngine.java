@@ -28,7 +28,7 @@ import java.security.MessageDigest;
  * 离线版 APK 的两档模型随安装包自带（assets/models/，zip 不压缩存放）；首次启用选哪档就把哪档从 APK 释放到
  * App 私有目录（不用联网，只一次），之后完全离线在本机推理，说话不上传。
  * 标准版 APK 不带模型：首次启用走网络下载（只下一次，选哪档下哪档），之后同样完全本机离线。
- * 启动带 --reasoning-budget 0 + enable_thinking=false，不让 Qwen3 一直「想」，直接出话。
+ * 启动带 --reasoning off（b13880 起替代已弃用的 --chat-template-kwargs enable_thinking），不让 Qwen3 一直「想」，直接出话。
  * 启动后在 127.0.0.1:18082 提供 OpenAI 兼容接口（model = xiaoyu-local），客户端里明确标注「本地模型」。
  * 整个进程共用一个实例（主界面和悬浮窗两个 WebView 查到的是同一个引擎）。
  */
@@ -419,7 +419,7 @@ public class LlmEngine {
         try { bin.setExecutable(true, false); } catch (Throwable ignored) { }
         int cores = Runtime.getRuntime().availableProcessors();
         int threads = Math.max(2, Math.min(4, cores > 2 ? cores - 1 : 2));
-        // --reasoning-budget 0 + enable_thinking=false：Qwen3 不要一直「想」，直接出话
+        // --reasoning off：Qwen3 不要一直「想」，直接出话（b13880 的 --chat-template-kwargs enable_thinking 已弃用会被忽略）
         ProcessBuilder pb = new ProcessBuilder(
             bin.getAbsolutePath(),
             "--model", modelPath(ti),
@@ -429,9 +429,8 @@ public class LlmEngine {
             "--ctx-size", "2048",
             "--threads", String.valueOf(threads),
             "--no-webui",
-            "--reasoning-budget", "0",
-            "--jinja",
-            "--chat-template-kwargs", "{\"enable_thinking\":false}"
+            "--reasoning", "off",
+            "--jinja"
         );
         pb.directory(ctx.getFilesDir());
         pb.redirectErrorStream(true);

@@ -3,6 +3,7 @@
 「小鱼陪你打游戏」v2.9.3 起自带**本地小模型**：不用 DSH、不用 DSHA。
 - **标准版**：包体小，首次启用所选档位时联网下载（只下一次），之后完全本机离线跑。
 - **离线版**（单独一个版本，v2.9.4 起，文件名带「离线版」）：Qwen3-0.6B + Qwen3-1.7B 两档 GGUF 模型直接随包自带，装上就能用，不用下载。
+- **v2.9.5 起标准版和离线版是两个独立应用**：Android 包名 `com.xiaoyu.gamepet` / `com.xiaoyu.gamepet.offline`；Electron 端离线版用独立 appId、独立应用名（`app.getName()` 带「离线版」）与独立 userData 目录打包，可与标准版同时安装、同时运行；版本号两边同步。
 客户端里凡是它出现的地方都会明确标「本地模型（本机运行 · 不联网）」，离线版还会标「离线版」。
 **三端都带引擎**：Android arm64-v8a（进 APK `lib/arm64-v8a/`）、Windows x64、Linux x64。
 
@@ -53,3 +54,10 @@ Windows 若提示缺 VC 运行库三件套，从微软 `vc_redist.x64.exe` 解�
 - 当前接的是谁：`🧠 本地模型（本机运行 · 不联网） · http://127.0.0.1:18082/v1 · 模型 xiaoyu-local · Qwen3-1.7B · llama.cpp`（离线版为 `🧠 本地模型（离线版 · 本机运行 · 不联网）…`）。
 - 对话页顶部常驻一行：`🧠 当前大脑：本地模型 · Qwen3-1.7B · 本机运行，不联网，不用 DSH/DSHA`（六语）。
 - 客户端对本地模型的请求不发 `tools`、回复上限 160 token；App 重启后若当前大脑是本地模型会自动把本机引擎拉起来（同一档），聊天失败时也会自动重拉再试一次；引擎跑着时点另一档会直接切换（没下过就先下再切）。
+
+## v2.9.5 运行参数与采样（修复本地模型「只会说一」）
+
+- 启动参数：`--model … --host 127.0.0.1 --port 18082 --alias xiaoyu-local --ctx-size 2048 --threads … --no-webui --reasoning off --jinja`。
+  `--reasoning off` 替代已弃用的 `--chat-template-kwargs {"enable_thinking":false}`（b13880 起会报 deprecated 并忽略）。
+- 请求侧（客户端 `shared/www/js/ai.js`）：本地模型请求带 `temperature 0.75 / top_p 0.9 / top_k 30 / repeat_penalty 1.15 / presence_penalty 1.2`；本地模式系统提示末尾追加「回答规矩」；发请求前过滤历史里的复读/单字坏回答；命中单字或与上一句重复时清坏历史并重试一次（`temperature 0.85 / top_p 0.95 / top_k 40 / repeat_penalty 1.2 / presence_penalty 1.5` + 提醒）。
+- 只有 temperature 0.75、没有 top_k / 重复惩罚时，0.6B / 1.7B 实测会每轮复读同一句甚至只回「一。」——改采样前别去掉这些参数。
