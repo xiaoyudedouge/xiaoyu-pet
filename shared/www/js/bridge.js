@@ -33,6 +33,7 @@
     if (kind === 'danmu') fire('danmu', data);
     else if (kind === 'asr') fire('asr', data);
     else if (kind === 'log') console.log('[native]', data);
+    else if (kind === 'resume') { window.dispatchEvent(new Event('xyresume')); fire('resume', data); }
     else fire(kind, data);
   };
   window.__nativeOnASR = function (text, isFinal) { fire('asr', { text: text, final: !!isFinal }); };

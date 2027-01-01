@@ -45,7 +45,9 @@
     memory: [],
     endpoints: [],   // 接入端点表：[{key,label,base,model,kind,conv}]
     convMap: {},     // 每个端点各自的对话绑定：{endpointKey: conversationId}
-    gongyiUrl: 'https://gongyi.qq.com/'  // 公益页「前往官方公益平台」跳转地址，可在公益页改，不写死
+    gongyiUrl: '', // 公益页「前往官方公益平台」：留空 = 按所在地区推荐；手动改过才存这里
+    gyRegion: '', // 手动选的地区代码（cn/hk/tw/jp/kr/intl），空 = 自动识别
+    gyPicked: false // 是否手动钉过链接（兼容旧版默认值）
   };
 
   let cfg = Object.assign({}, DEFAULTS);

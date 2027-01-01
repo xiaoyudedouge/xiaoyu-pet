@@ -12,6 +12,8 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.GeolocationPermissions;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -23,11 +25,21 @@ public class MainActivity extends Activity {
     public static MainActivity get() { return CUR; }
     private WebView web;
     private Bridge bridge;
+    private static final int REQ_GEO = 13;
+    private GeolocationPermissions.Callback geoCb = null;
+    private String geoOrigin = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         CUR = this;
+
+        // 防篡改自检：签名证书指纹 + 关键资源哈希（只做门检，不封 root）
+        try {
+            if (!SigCheck.check(this)) {
+                android.widget.Toast.makeText(this, "签名校验未通过：这可能不是官方安装包，已停用远端内容更新", android.widget.Toast.LENGTH_LONG).show();
+            }
+        } catch (Throwable ignored) {}
 
         web = new WebView(this);
         web.setBackgroundColor(0xFF0D1830);   // 不透明兜底：WebView 恢复慢时也不会黑一下
@@ -39,10 +51,34 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setTextZoom(100);
+        try { s.setGeolocationEnabled(true); } catch (Throwable ignored) {}
 
         bridge = new Bridge(this, web);
         web.addJavascriptInterface(bridge, "AndroidBridge");
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            // WebView 渲染进程在后台被系统回收：旧 WebView 只剩一张死图、点也点不动。
+            // 返回 true 接住，然后重建界面（本地页面，重开很快）。
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                try { if (CUR == MainActivity.this) { recreate(); } else { finish(); } } catch (Throwable t) { finish(); }
+                return true;
+            }
+        });
+        // 公益页「用我的定位推荐」：网页申请定位时弹系统权限，允许后才把定位交回给网页
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                if (Build.VERSION.SDK_INT < 23
+                        || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    callback.invoke(origin, true, false);
+                } else {
+                    geoCb = callback; geoOrigin = origin;
+                    requestPermissions(new String[]{
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_GEO);
+                }
+            }
+        });
         // 不强制 LAYER_TYPE_HARDWARE：全屏 WebView 强制硬件层会每帧重传整页纹理，反而掉帧
         // 不让系统无障碍去遍历这个 WebView（DOM 上千节点 + 动画，一开无障碍就卡整机）
         web.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -129,6 +165,10 @@ public class MainActivity extends Activity {
         } else if (code == REQ_CALENDAR) {
             boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
             web.evaluateJavascript("window.__nativeEvent('calendarPerm','" + ok + "')", null);
+        } else if (code == REQ_GEO) {
+            boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+            if (geoCb != null) { try { geoCb.invoke(geoOrigin, ok, false); } catch (Throwable ignored) {} }
+            geoCb = null; geoOrigin = null;
         }
     }
 
@@ -160,6 +200,8 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         try { if (web != null) web.onResume(); } catch (Throwable t) { }
+        // 通知网页「回前台了」：把被系统停掉的桌宠动画视频续播
+        try { if (web != null) web.evaluateJavascript("window.__nativeEvent && window.__nativeEvent('resume','')", null); } catch (Throwable t) { }
         // 从别的界面回来强制重绘一次，避免 WebView 表面被系统回收后一片黑
         try { web.postInvalidateOnAnimation(); } catch (Throwable t) { }
         // 回到自己界面时把桌面那只收起来：屏幕上一只就够，少一层合成

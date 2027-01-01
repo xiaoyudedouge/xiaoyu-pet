@@ -318,6 +318,17 @@
                   <button class="btn" id="gyOk">确认前往</button>
                 </div>
               </div>
+              <div class="gy-cfg gy-loc">
+                <label for="gyLoc">推荐平台（按你所在地区）</label>
+                <div class="row">
+                  <select id="gyLoc"></select>
+                </div>
+                <div class="gy-loc-now" id="gyLocNow"></div>
+                <div class="gy-loc-list" id="gyLocList"></div>
+                <button class="btn ghost gy-loc-btn" id="gyLocBtn">用我的定位推荐（需允许定位）</button>
+                <div class="gy-cfg-msg" id="gyLocMsg"></div>
+                <div class="gy-loc-tip" id="gyLocTip">地区默认按系统时区与语言判断；点上面的按钮可申请一次定位权限，只在本机换算成地区，不上传、不保存坐标。</div>
+              </div>
               <div class="gy-cfg">
                 <label for="gyUrl">公益平台链接（可改）</label>
                 <div class="row">
@@ -336,15 +347,15 @@
       <div class="pane hidden" data-pane="about">
         <div class="sec">
           <p style="font-size:13px;line-height:1.75;color:#3a4a68">
-          <b>小鱼陪你打游戏</b> v2.8.6<br>
+          <b>小鱼陪你打游戏</b> v2.8.7<br>
           形象与全部动作动画来自开源桌宠 dsh-pet（原作者 PC2005-cloud），共 115 段透明动画。<br><br>
           · 双端同一份界面：Windows / 安卓（含安卓悬浮窗）<br>
           · 节日限定界面：到节日只换底色、角落装饰和雪，除夕春节这些农历节日按农历表算<br>
           · 手机一歪雪就往那边偏，桌宠跟着滑一点；横屏竖屏的轴自动换，晃一下也不会满屏乱飞<br>
-          · 界面五语：简体中文 / 繁體中文（HK）/ 繁體中文（TW）/ English / 日本語<br>
+          · 界面六语：简体中文 / 繁體中文（HK）/ 繁體中文（TW）/ English / 日本語 / 한국어<br>
           · 拖拽手感对齐 dsh-pet：过阻尼弹簧跟手、松手甩抛、落地 Q 弹、飞行倾斜<br>
           · 右下角手柄直接拖着改大小（Windows 改窗口，安卓改角色 / 悬浮窗）<br>
-          · 界面、动态提示、托盘菜单、安卓 Toast、朗读音色全部跟随所选语言（5 语）<br>
+          · 界面、动态提示、托盘菜单、安卓 Toast、朗读音色全部跟随所选语言（6 语）<br>
           · 形象只有一套：dsh-pet 立绘 + 动画，旧立绘已移除<br>
           · 面板可以左右滑动切页（大脑向左滑回到对话），下拉刷新重扫端点<br>
           · 桌宠能拖到屏幕任意位置，出界也甩得回来，撞边反弹与倾斜跟 dsh-pet 同一套物理<br>
@@ -392,6 +403,7 @@
             <div class="pill" data-lang="tw">繁體中文（TW）</div>
             <div class="pill" data-lang="ja">日本語</div>
             <div class="pill" data-lang="en">English</div>
+            <div class="pill" data-lang="ko">한국어</div>
           </div>
           <div class="hint">显示语言默认跟随系统；切换后立即生效并记住选择。</div>
         </div>
@@ -460,6 +472,7 @@
 <script src="js/gravity.js"></script>
 <script src="js/snow.js"></script>
 <script src="js/festival.js"></script>
+<script src="js/vendor/nacl-fast.min.js"></script>
 <script src="js/gongyi.js"></script>
 <script src="js/app.js"></script>
 </body>

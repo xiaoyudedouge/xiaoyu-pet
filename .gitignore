@@ -33,3 +33,8 @@ icons/*.psd
 windows/www/
 android/app/assets/www/
 ios/XiaoyuPet/www/
+
+# 安卓编译中间产物（build-apk.sh 每次重建，不入库）
+android/app/build/
+# 插件市场是独立仓库（xiaoyudedouge/dsh-plugin-market），不随主仓库提交
+dsh-plugin-market/

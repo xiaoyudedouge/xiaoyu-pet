@@ -961,7 +961,8 @@ if (!app.requestSingleInstanceLock()) { app.quit(); } else {
 
     // 麦克风：Electron 默认对 media 权限一律拒绝，getUserMedia 直接抛错，
     // 表现就是 Windows 上「麦克风打不开」。这里显式放行，其余权限仍然拒绝。
-    const ALLOW_PERM = ['media', 'audioCapture', 'videoCapture', 'display-capture', 'speaker-selection'];
+    // geolocation：公益页「用我的定位推荐」要申请定位权限（拿不到就退回时区/语言判断）
+    const ALLOW_PERM = ['media', 'audioCapture', 'videoCapture', 'display-capture', 'speaker-selection', 'geolocation'];
     try {
       session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
         callback(ALLOW_PERM.includes(permission));

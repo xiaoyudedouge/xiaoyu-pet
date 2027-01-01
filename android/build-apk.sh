@@ -28,9 +28,21 @@ mkdir -p build/gen build/classes build/dex
   -R ./build/res.zip \
   --java ./build/gen \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 57 --version-name 2.8.6 \
+  --version-code 58 --version-name 2.8.7 \
   -A ./assets \
   --auto-add-overlay
+
+# 2.5 关键资源哈希（native 启动时比对，防篡改）
+IDX_SHA=$(sha256sum assets/www/index.html | cut -d' ' -f1)
+GY_SHA=$(sha256sum assets/www/js/gongyi.js | cut -d' ' -f1)
+mkdir -p build/gen/com/xiaoyu/gamepet
+cat > build/gen/com/xiaoyu/gamepet/ResHash.java <<JEOF
+package com.xiaoyu.gamepet;
+public final class ResHash {
+  public static final String INDEX = "$IDX_SHA";
+  public static final String GONGYI = "$GY_SHA";
+}
+JEOF
 
 # 3. Java
 find src build/gen -name "*.java" > build/sources.txt
@@ -57,16 +69,16 @@ fi
 mkdir -p "$OUT"
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:xiaoyu123 --key-pass pass:xiaoyu123 \
   --ks-key-alias xiaoyu --v1-signing-enabled true --v2-signing-enabled true \
-  --out "$OUT/${NAME}-v2.8.6.apk" aligned.apk
-"$BT/apksigner" verify --print-certs "$OUT/${NAME}-v2.8.6.apk" | head -2
-ls -lh "$OUT/${NAME}-v2.8.6.apk"
+  --out "$OUT/${NAME}-v2.8.7.apk" aligned.apk
+"$BT/apksigner" verify --print-certs "$OUT/${NAME}-v2.8.7.apk" | head -2
+ls -lh "$OUT/${NAME}-v2.8.7.apk"
 
 # 7. 版本自检：aapt2 的 --version-name 在清单已声明时不会覆盖，
 #    所以真正生效的是 app/AndroidManifest.xml，这里强制核对，不一致就报错。
-BADGING=$("$BT/aapt2" dump badging "$OUT/${NAME}-v2.8.6.apk" 2>/dev/null | head -1)
+BADGING=$("$BT/aapt2" dump badging "$OUT/${NAME}-v2.8.7.apk" 2>/dev/null | head -1)
 echo "$BADGING"
-if ! echo "$BADGING" | grep -q "versionName='2.8.6'"; then
-  echo "!! 版本号不对：文件名是 2.8.6，但包内是上面这个。请改 app/AndroidManifest.xml 的 versionCode/versionName。" >&2
+if ! echo "$BADGING" | grep -q "versionName='2.8.7'"; then
+  echo "!! 版本号不对：文件名是 2.8.7，但包内是上面这个。请改 app/AndroidManifest.xml 的 versionCode/versionName。" >&2
   exit 1
 fi
-echo "版本自检通过：versionName 2.8.6"
+echo "版本自检通过：versionName 2.8.7"

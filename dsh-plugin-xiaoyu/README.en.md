@@ -60,6 +60,7 @@ Plugin and app ship as a matched pair. The plugin declares the matching app vers
 
 | Plugin | Client | Notes |
 |---|---|---|
+| 2.3.20 | 2.8.7 | See CHANGELOG — 2.3.20 (no API change; client 2.8.7: signed remote charity list, tamper/supply-chain guards, charity platform by region incl. optional location permission, 13 festival skins, Korean UI, fix stuck-after-background) |
 | 2.3.19 | 2.8.6 | See CHANGELOG — 2.3.19 (no API change; client 2.8.6 fixes missed/double clicks and the dance animation, adds a public-service tab) |
 | 2.3.18 | 2.8.5 | See CHANGELOG — 2.3.18 (no API change; client 2.8.5 pull-to-close/refresh, festival headwear, voice/typed action commands, drag/throw) |
 | 2.3.17 | 2.8.4 | See CHANGELOG — 2.3.17 (no API change; client 2.8.4 unifies UI transitions in the HyperOS4 soft-spring style) |

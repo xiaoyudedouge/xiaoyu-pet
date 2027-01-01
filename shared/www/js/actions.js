@@ -46,16 +46,32 @@
   let actTimer = null;
   let onceNext = null;
   let failed = 0;
+  let lastOpt = { loop: true };
 
   function setHas(on) { wrap.classList.toggle('hasvid', !!on); }
 
-  function curEl() { return videos[front]; }
+  let activeEl = null;
+  function curEl() { return activeEl || videos[front]; }
+
+  // 节日限定皮肤生效时，待机不再循环播放普通 idle 视频，而是停在节日皮肤定格图上
+  const festSkinOn = () => { try { return !!(window.XY_FEST && XY_FEST.skin && XY_FEST.skin()); } catch (e) { return false; } };
 
   function play(slug, opt) {
     opt = opt || {};
     if (!slug || !videos.length) return;
     if (cur === slug && !opt.restart) return;
+    if (slug === PRE && opt.loop && festSkinOn()) {
+      // 露出 #pet（节日皮肤 PNG），把循环待机视频收掉
+      cur = '';
+      clearTimeout(actTimer);
+      onceNext = null;
+      activeEl = null;
+      setHas(false);
+      for (const v of videos) { try { v.pause(); v.classList.remove('is-front'); } catch (e) {} }
+      return;
+    }
     cur = slug;
+    lastOpt = opt;
     clearTimeout(actTimer);
     onceNext = opt.next || null;
 
@@ -76,8 +92,9 @@
     // 等新视频首帧出来再切到前台：旧视频先留着，避免空帧/两帧叠加重影
     const show = () => {
       el.classList.add('is-front');
-      other.classList.remove('is-front');
+      if (other) other.classList.remove('is-front');
       front = 1 - front;
+      activeEl = el;
       setHas(true);
     };
     if (el.readyState >= 2) show();
@@ -195,8 +212,32 @@
   }
   setInterval(() => { if (Math.random() < 0.5) randomAct(); }, 26000);
 
+  /* ---------- 后台回来续播：App 退后台/熄屏时 WebView 会把 <video> 停掉，
+       回来不重新 play() 就一直卡在最后一帧（看着像动不了），这里统一救活 ---------- */
+  function resume() {
+    if (!videos.length) return;
+    try {
+      if (!cur) { if (!festSkinOn()) play(PRE, { loop: true, restart: true }); return; }
+      const el = activeEl || document.querySelector('#petWrap .petV.is-front');
+      if (!el) { play(cur, Object.assign({}, lastOpt, { restart: true })); return; }
+      const dead = el.error || el.readyState < 2;
+      if (dead) { play(cur, Object.assign({}, lastOpt, { restart: true })); return; }
+      const p = el.play();
+      if (p && p.catch) p.catch(() => { play(cur, Object.assign({}, lastOpt, { restart: true })); });
+      // 另一路如果还挂着旧 src 也顺手停掉，省资源
+      for (const v of videos) if (v !== el && v.classList.contains('is-front')) v.classList.remove('is-front');
+    } catch (e) { try { play(cur || PRE, Object.assign({}, lastOpt, { restart: true })); } catch (e2) {} }
+  }
+  window.addEventListener('xyresume', () => { resume(); setTimeout(resume, 400); });
+  window.addEventListener('pageshow', () => { setTimeout(resume, 150); });
+  window.addEventListener('focus', () => { setTimeout(resume, 150); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { resume(); setTimeout(resume, 400); } });
+  // 兜底：点/摸桌宠时如果视频是停着的，先把它续上
+  wrap.addEventListener('pointerdown', () => { const el = curEl(); if (el && el.paused) resume(); }, true);
+
   /* ---------- 对外接口 ---------- */
   window.PetAct = {
+    resume,
     play,
     idle: () => play(PRE, { loop: true }),
     sleep: () => play('sleep-in', { ms: 1400, next: 'sleep-loop' }),

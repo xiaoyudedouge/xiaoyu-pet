@@ -66,7 +66,14 @@ public class PetService extends Service {
         bridge = new Bridge(this, web, false);   // 悬浮窗不碰麦克风/TTS，语音只由主界面那一份负责
         bridge.setService(this);
         web.addJavascriptInterface(bridge, "AndroidBridge");
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean onRenderProcessGone(android.webkit.WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                // 悬浮窗的渲染进程被回收：销毁旧 WebView，稍后重启服务换一个新的
+                rebuildLater();
+                return true;
+            }
+        });
         web.loadUrl("file:///android_asset/www/index.html?overlay=1");
 
         // 窗口只包住角色本身，别拿一大块透明矩形挡住别的 App
@@ -297,6 +304,21 @@ public class PetService extends Service {
         stopSelf();
     }
 
+    private boolean rebuilding = false;
+    private void rebuildLater() {
+        if (rebuilding) return;
+        rebuilding = true;
+        try { if (web != null) { wm.removeView(web); web.destroy(); } } catch (Throwable t) { }
+        web = null;
+        stopSelf();
+        try {
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                rebuilding = false;
+                try { startService(new Intent(this, PetService.class)); } catch (Throwable t) { }
+            }, 400);
+        } catch (Throwable t) { rebuilding = false; }
+    }
+
     private void bringApp() {
         try {
             Intent i = new Intent(this, MainActivity.class);
@@ -314,7 +336,10 @@ public class PetService extends Service {
             try {
                 if (web == null) return;
                 if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) web.onPause();
-                else web.onResume();
+                else {
+                    web.onResume();
+                    web.evaluateJavascript("window.__nativeEvent && window.__nativeEvent('resume','')", null);
+                }
             } catch (Throwable t) { }
         }
     };

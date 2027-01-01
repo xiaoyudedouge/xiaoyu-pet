@@ -438,6 +438,11 @@ public class Bridge {
     }
 
     @JavascriptInterface
+    public boolean isOfficial() {
+        return SigCheck.official;
+    }
+
+    @JavascriptInterface
     public boolean isTouchThrough() {
         PetService svc = PetService.get();
         return svc != null && svc.isTouchThrough();

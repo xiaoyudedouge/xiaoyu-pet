@@ -88,6 +88,15 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
+### 2.8.7 (plugin 2.3.20)
+- **Charity list now fetched remotely**: `gongyi/ads.json` lives on GitHub, pulled at most once a day (24 h cache + ETag/304). Anything with a bad Ed25519 signature, unknown fields, non-whitelisted image hosts (SVG rejected) or `min_version` above the running app is dropped; primary source falls back to the jsDelivr mirror, then last cache, then the 9 built-in items.
+- **Tamper checks (Android)**: native start-up verifies the hard-coded APK signing cert SHA-256 plus the hashes of `index.html` and `js/gongyi.js`; a mismatch only disables remote content updates — no root-blocking.
+- **Supply-chain hygiene**: Windows deps pinned (no `^`, with `package-lock.json`), `actions/checkout` pinned to a commit SHA; remote text is treated as data only.
+- **Charity platform by region**: the new "Use my location" button asks for location permission (converted to a region on-device only — never uploaded, coordinates not stored); if denied/unavailable it falls back to system time zone + language. Regions: Chinese mainland, Hong Kong, Taiwan, Japan, South Korea, International/other; region and link stay manually editable. Confirmation dialog and "we never handle donations" note unchanged.
+- **Festival-limited skins**: 13 still-frame skins cut from dsh-pet's seasonal actions (lion-dance head for Spring Festival, tangyuan for Lantern Festival, mooncake for Mid-Autumn, Christmas tree for Christmas…). During festivals the pet idles in that skin instead of the looping idle video; missing skin files fall back to the old look + emoji headwear.
+- **Fix "stuck after returning from background"**: on resume the page is told to re-play animations the system paused (tapping the pet also resumes them); if the WebView renderer was reclaimed in background the screen is rebuilt instead of showing a dead image.
+- **New Korean UI** (6th language): main UI, buttons and charity/festival/location hints in Korean; long-tail sentences fall back to English.
+
 ### 2.8.6 (plugin 2.3.19)
 - **Fix missed taps & double-fire**: panel buttons/switches no longer get swallowed by the pull gesture; pet clicks no longer fire twice from the pointer + touch paths.
 - **Fix dance/twirl animation**: the `dance` state now maps to a real animation — "dance" commands and the "twirl" pill actually play.

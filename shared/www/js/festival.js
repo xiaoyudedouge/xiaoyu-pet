@@ -28,11 +28,16 @@
 
   /* 节日 → 对应时节动作（dsh-pet webm slug）；换节当天自动播一段，动作素材见 actions.json */
   const SEASON_ANIM = {
-    newyear: 'anim-057', spring: 'anim-054', lantern: 'anim-028', valentine: 'anim-013',
-    qingming: 'anim-074', labour: 'anim-079', dragon: 'anim-029', child: 'anim-015',
-    qixi: 'anim-067', midautumn: 'anim-003', national: 'anim-057', halloween: 'anim-076',
+    newyear: 'anim-057', spring: 'anim-068', lantern: 'anim-028', valentine: 'anim-013',
+    qingming: 'anim-035', labour: 'anim-079', dragon: 'anim-029', child: 'anim-039',
+    qixi: 'anim-067', midautumn: 'anim-003', national: 'anim-055', halloween: 'anim-076',
     christmas: 'anim-075',
   };
+  /* 节日限定皮肤：从 dsh-pet 同时节动作里截的定格帧（透明 PNG，640×360，与 idle.png 同一画布/站位），
+     过节那几天桌宠的待机形象直接换成它；文件缺失时自动退回 idle.png + emoji 头饰 */
+  const SKIN_DIR = 'assets/fest/';
+  const HAS_SKIN = { newyear: 1, spring: 1, lantern: 1, valentine: 1, qingming: 1, labour: 1, dragon: 1, child: 1, qixi: 1, midautumn: 1, national: 1, halloween: 1, christmas: 1 };
+  const skinUrl = f => (f && HAS_SKIN[f.id]) ? (SKIN_DIR + f.id + '.png') : '';
   let lastFestAnim = '';
 
   const deco = document.createElement('div');
@@ -79,6 +84,37 @@
     return best;
   }
 
+  let curSkin = '';
+  function applySkin(fest, url) {
+    const img = document.getElementById('pet');
+    if (!img) return;
+    if (!img.dataset.baseSrc) img.dataset.baseSrc = img.getAttribute('src') || 'assets/dshpet/idle.png';
+    if (!url) {
+      if (curSkin) {
+        curSkin = ''; delete img.dataset.festSkin; img.src = img.dataset.baseSrc;
+        try { window.PetAct && PetAct.idle && PetAct.idle(); } catch (e) {}
+      }
+      return;
+    }
+    if (curSkin === url) return;
+    const probe = new Image();
+    probe.onload = () => {
+      if (skinUrl(cur) !== url) return; // 期间切节了
+      curSkin = url;
+      img.dataset.festSkin = fest.id;
+      img.src = url;
+      // 让待机视频让位给皮肤定格图（正在播的动作不打断，播完自然回到皮肤）
+      try { window.PetAct && PetAct.idle && PetAct.idle(); } catch (e) {}
+    };
+    probe.onerror = () => {
+      // 这张皮肤图缺了：保留 idle.png，把 emoji 头饰补回来
+      if (cur !== fest) return;
+      const acc = document.getElementById('petAcc');
+      if (acc && fest.acc) { acc.textContent = fest.acc; acc.classList.add('on'); }
+    };
+    probe.src = url;
+  }
+
   function apply(fest, date, src) {
     cur = fest; curDate = date || null; curFrom = src || '';
     document.body.dataset.fest = fest ? fest.id : '';
@@ -92,11 +128,14 @@
     }
     deco.textContent = fest ? fest.deco : '';
     deco.classList.toggle('on', !!fest);
+    const skin = skinUrl(fest);
     const acc = document.getElementById('petAcc');
     if (acc) {
-      acc.textContent = fest ? (fest.acc || '') : '';
-      acc.classList.toggle('on', !!(fest && fest.acc));
+      // 有真皮肤就不再叠 emoji 头饰，免得头顶两层
+      acc.textContent = (fest && !skin) ? (fest.acc || '') : '';
+      acc.classList.toggle('on', !!(fest && !skin && fest.acc));
     }
+    applySkin(fest, skin);
     // 雪粒子很轻：节日该飘就飘，流畅/轻特效模式只在 snow.js 内部减量，不直接关掉
     if (window.XY_SNOW) window.XY_SNOW.set(!!(fest && fest.snow));
     // 换节当天自动播一段对应时节动作；同一节日不重复播
@@ -210,7 +249,8 @@
 
   const Fest = {
     list: FESTIVALS,
-    current: () => (cur ? { id: cur.id, name: cur.name, date: curDate, source: curFrom } : null),
+    current: () => (cur ? { id: cur.id, name: cur.name, date: curDate, source: curFrom, skin: skinUrl(cur) || '' } : null),
+    skin: () => curSkin || '',
     refresh: refresh,
     readCalendar: readCalendar,
     parseCalendar: parseCalendar,
