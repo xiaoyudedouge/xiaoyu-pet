@@ -71,12 +71,10 @@
   const skinBad = new Set();    // 加载失败过的节日动作，跳过它；全挂了才退回 PNG 定格图
   let skinIdx = 0, skinPicked = '';   // 本轮选的节日动作
 
-  /* 2.8.9：节日皮肤不再把同一个动画死循环——
-     放一遍原时节动画 → 收起来露圣诞/元旦皮肤定格图歇 9~18 秒（期间随机小动作照常穿插）→ 再放下一遍。
-     这样烟花会炸、舞狮头会摆，但不会从头到尾重复同一个动作。 */
-  let skinResting = false;     // true = 正在「歇着」，只显示皮肤静帧
-  let skinGapTimer = null;
-  const SKIN_GAP_MIN = 9000, SKIN_GAP_MAX = 18000;
+  /* 2.9.1：节日皮肤全程都在动——池子里的时节动作一条接一条轮播（一条播完立刻接下一条，不重复同一条），
+     不再放一遍就把视频收起来、停在 PNG 定格帧上歇 9~18 秒（用户反馈那样像卡死了）。
+     只有池子里的 webm 全部加载失败时，才退回 PNG 定格图兜底。 */
+  let skinPaused = false;      // 仅「全部动画不可用，退回静帧」时为 true
 
   function hideVideosForPng() {
     cur = ''; curLoop = false;
@@ -86,19 +84,9 @@
     setHas(false);
     for (const v of videos) { try { v.pause(); v.classList.remove('is-front'); } catch (e) {} }
   }
-  // 皮肤动画放完（或被点播打断）：露出皮肤 PNG 歇一会，别一直重复同一个动作
-  function skinRest(schedule) {
-    hideVideosForPng();
-    skinResting = true;
-    if (schedule === false) return;
-    clearTimeout(skinGapTimer);
-    const wait = SKIN_GAP_MIN + Math.floor(Math.random() * (SKIN_GAP_MAX - SKIN_GAP_MIN));
-    skinGapTimer = setTimeout(() => {
-      skinResting = false;
-      try { play(PRE, { loop: true, restart: true }); } catch (e) {}
-    }, wait);
-  }
-  function skinReset() { clearTimeout(skinGapTimer); skinResting = false; }
+  // 兜底：节日动画资源全部不可用 → 常驻皮肤 PNG 静帧（下次点/切回待机还会再试）
+  function skinStill() { hideVideosForPng(); skinPaused = true; }
+  function skinReset() { skinPaused = false; }
 
   function play(slug, opt) {
     opt = opt || {};
@@ -108,15 +96,15 @@
       else if (opt.loop) {
         const pool = festSkinPool();
         if (pool.length) {
-          if (skinResting) { skinRest(); return; }   // 正歇着：继续露皮肤静帧 + 续上休息计时
-          // 从池子里轮着挑，避开上一次用的那个；只放一遍（loop=false），放完就歇
+          skinPaused = false;
+          // 从池子里轮着挑下一条（避开刚播完的那条）；放一遍（loop=false），播完 onended 立刻接池子里的下一条
           let pick = pool[skinIdx % pool.length];
           if (pool.length > 1 && pick === skinPicked) pick = pool[(skinIdx + 1) % pool.length];
           skinPicked = pick; skinIdx += 1;
           slug = pick;
-          opt = Object.assign({}, opt, { loop: false, ms: 13000 });
+          opt = Object.assign({}, opt, { loop: false, ms: 26000 });
         } else {
-          skinRest(false);   // 兜底：动画资源全不可用，常驻 PNG 静帧
+          skinStill();   // 兜底：动画资源全不可用，常驻 PNG 静帧
           return;
         }
       }
@@ -172,14 +160,21 @@
       // 兜底超时：素材加载失败/ended 不触发时，到时也回待机（不硬编码动画长度）
       const dur = opt.ms || 3600;
       actTimer = setTimeout(backToIdle, dur);
+      // 拿到真实时长后把兜底超时收紧到「本条约时长 + 0.8 秒」，下一条接得更顺
+      const tune = () => {
+        if (!isFinite(el.duration) || el.duration <= 0) return;
+        clearTimeout(actTimer);
+        actTimer = setTimeout(backToIdle, Math.min(dur, Math.ceil(el.duration * 1000) + 800));
+      };
+      if (el.readyState >= 1) tune();
+      else el.addEventListener('loadedmetadata', tune, { once: true });
     }
   }
 
   function backToIdle() {
     clearTimeout(actTimer);
     if (onceNext) { const n = onceNext; onceNext = null; play(n, { loop: true }); return; }
-    // 节日里刚放完皮肤动画 → 不是马上重播，而是先歇一会（露出皮肤 PNG，期间随机小动作照常穿插）
-    if (festSkinOn() && (cur === skinPicked || cur === festSkinAnim())) { skinRest(); return; }
+    // 节日里刚放完一条皮肤动画 → 直接回待机，由 play(PRE) 从池子里轮出下一条接着播，全程不停在静帧上
     play(PRE, { loop: true });
   }
 
@@ -330,7 +325,7 @@
     /* 按 slug 点播一个时节/任意动作（菜单点菜、节日联动共用） */
     season: (slug) => play(slug, { ms: 4200 }),
     lastPick: () => lastPick,
-    skinState: () => ({ resting: skinResting, failed: Array.from(skinBad), cur, curLoop, picked: skinPicked, idx: skinIdx }),
+    skinState: () => ({ resting: false, still: skinPaused, failed: Array.from(skinBad), cur, curLoop, picked: skinPicked, idx: skinIdx }),
     groups: GROUPS,
     zh,
     credits: '角色与动作素材：PC2005-cloud · https://github.com/PC2005-cloud/dsh-pet',

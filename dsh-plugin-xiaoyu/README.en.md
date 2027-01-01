@@ -60,6 +60,7 @@ Plugin and app ship as a matched pair. The plugin declares the matching app vers
 
 | Plugin | Client | Notes |
 |---|---|---|
+| 2.3.24 | 2.9.1 | See CHANGELOG — 2.3.24 (status page shows the token with a copy button, hidden from cross-site/tunnel requests, `/pet/info` adds `auth_required`; client 2.9.1: auto-fetch token on 401, festival skin keeps rotating, action names in six languages, fixed Japanese leftovers after language switch, pet stays inside the screen) |
 | 2.3.23 | 2.9.0 | See CHANGELOG — 2.3.23 (bind 127.0.0.1 by default, auto-generate token on first start, pairing carries token; client 2.9.0: action names, festival action rotation, weather effects, single-source version) |
 | 2.3.22 | 2.8.9 | See CHANGELOG — 2.3.22 (no API change; client 2.8.9: festival skin plays once then rests instead of looping the same action forever, random/click actions never repeat back-to-back, fixed animation hidden on state change) |
 | 2.3.21 | 2.8.8 | See CHANGELOG — 2.3.21 (no API change; client 2.8.8: festival skins play the original looping dsh-pet seasonal animation, emoji stickers hidden while a skin is active, listening chip auto-hides after 5 s, accessibility prompt shown only on demand) |

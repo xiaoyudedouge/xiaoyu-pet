@@ -88,6 +88,15 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
+### 2.9.1 (plugin 2.3.24)
+- **Festival skin never freezes anymore**: the festival animation no longer plays once and then sits on a still PNG for 9–18 s (introduced in 2.8.9, it looked stuck). The 2–4 seasonal actions now play back-to-back in rotation, and rotation resumes after random acts or click responses. The still image is only a fallback when every animation fails to load.
+- **Action names in all six languages**: all 115 action names and 13 group names in the action panel are now translated into Traditional Chinese (TW/HK), English, Japanese and Korean — previously most stayed Simplified Chinese in other languages.
+- **Fixed Japanese leftovers after switching language**: switching from Japanese back to Traditional Chinese left labels such as 「耳朵嘴巴」「直播」「前往官方公益平台」 (whose Traditional form equals the Simplified source) stuck as 「声」「ライブ」「公式の公益プラットフォームへ」; now restored correctly, including input placeholders, titles and values.
+- **Pet stays inside the screen**: after dragging, flinging, resizing, rotating or loading an old stored position, the whole character is clamped back into the visible area (bottom never goes past the toolbar), and clamped again after landing.
+- **Plugin status page shows the token with a copy button**: shown only when opened directly from localhost/LAN without a cross-site Origin or tunnel headers, so web pages cannot steal it.
+- **No manual token copying for old configs**: when the plugin demands auth, the client (including the old keyless `127.0.0.1:8000` setup) fetches the token from the status page on a 401, stores it as the API key and retries; 6-digit pairing and auto-discovery carry the token too.
+- **Docs fixed**: restored the missing 2.8.9 / 2.8.8 / 2.8.7 headings in the READMEs; rewrote the GitHub Release notes for v2.8.7–v2.9.1 per release with the real changes (including security changes).
+
 ### 2.9.0 (plugin 2.3.23)
 - **Action panel shows real names**: the panel used to render before the name table loaded and showed internal slugs like `click-hop` / `anim-073`; names are now embedded in `js/pet-names.js` (offline, first frame) and re-rendered after the async load.
 - **Each festival rotates several actions**: instead of one action repeating, every festival has 2–4 related actions (New Year: fireworks/lantern/福 calligraphy/rice cake; Spring Festival: lion head/dumplings/red packet/福…) cycling after each rest.
@@ -96,17 +105,20 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 - **Single source of version**: `gongyi.js` no longer hard-codes `APP_VERSION`; `scripts/stamp-version.mjs` generates `js/version.js` from `windows/package.json`, and the build checks the Android manifest version too.
 
 
+### 2.8.9 (plugin 2.3.22)
 - **Festival skin no longer loops the same action forever**: the seasonal animation plays once (~10 s for the New Year fireworks), then the still festival skin is shown for a random 9–18 s rest while random little actions can interleave, and then it plays again.
 - **Random acts and click responses no longer pick the same action twice in a row** (30 rapid clicks: 0 adjacent repeats, all 5 responses seen).
 - **Fixed a display bug found along the way**: resetting the pet wrapper's className on every state change also wiped the "video playing" marker, hiding the animation mid-play back to the static image; it now uses a `data-hasvid` attribute, so state changes no longer interrupt playback.
 
 
+### 2.8.8 (plugin 2.3.21)
 - **Festival skins now animate**: during festival days the pet's idle is the **looping original dsh-pet seasonal animation** (New Year fireworks wand fires, Spring Festival lion head bobs, Mid-Autumn/Lantern Festival eats mooncakes and tangyuan… 13 festivals). Only if the animation fails to load does it fall back to the still PNG skin / normal idle.
 - **No more duplicate emoji stickers when a skin is active**: the corner badge and the emoji headpiece are hidden while a skin is shown; background tones and snow stay.
 - **The listening chip no longer stays on screen**: 「正在倾听…」 auto-hides after 5 s without speech (12 s while transcribing) and reappears when you speak or a result arrives, so it stops covering the pet.
 - **Accessibility prompt is now on demand**: the "Agent needs Accessibility" banner no longer shows on every launch; it pops only when the Agent actually tries to tap/navigate for you without the permission.
 
 
+### 2.8.7 (plugin 2.3.20)
 - **Charity list now fetched remotely**: `gongyi/ads.json` lives on GitHub, pulled at most once a day (24 h cache + ETag/304). Anything with a bad Ed25519 signature, unknown fields, non-whitelisted image hosts (SVG rejected) or `min_version` above the running app is dropped; primary source falls back to the jsDelivr mirror, then last cache, then the 9 built-in items.
 - **Tamper checks (Android)**: native start-up verifies the hard-coded APK signing cert SHA-256 plus the hashes of `index.html` and `js/gongyi.js`; a mismatch only disables remote content updates — no root-blocking.
 - **Supply-chain hygiene**: Windows deps pinned (no `^`, with `package-lock.json`), `actions/checkout` pinned to a commit SHA; remote text is treated as data only.

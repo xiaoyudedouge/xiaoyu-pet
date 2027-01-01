@@ -50,6 +50,8 @@
       if (v) v.style.height = px + 'px';
       this.basePx = px;
       document.documentElement.style.setProperty('--bubble-bottom', (px + 62) + 'px');
+      // 变大号时别把角色顶出界面
+      try { if (this.clampPosNow) this.clampPosNow(); } catch (e) {}
     },
 
     /* ---------- 冻结：彻底停止一切动画与定时器（省电，也防整机被 drag） ---------- */
@@ -286,23 +288,35 @@
       const baseRect = () => {
         const el = document.getElementById('pet') || wrap;
         const t = wrap.style.transform;
+        const pt = el.style.transform, pa = el.style.animation;
+        // 量的时候把 wrap 位移、#pet 自己的待机 bob / 拖动放大旋转都临时摘掉，拿到稳定的布局矩形；
+        // 否则动画转一点点角度，包围盒就变宽十几像素，夹边界时会算错、松手后贴边溢出
         wrap.style.transform = 'none';
+        el.style.transform = 'none'; el.style.animation = 'none';
         const r = el.getBoundingClientRect();
-        wrap.style.transform = t;
+        wrap.style.transform = t; el.style.transform = pt; el.style.animation = pa;
         return r;
       };
-      // 边界：允许拖到屏幕任何位置，甚至大半出界——但至少留一块能抓回来。
-      // keep 就是「留在屏幕里那一条」的厚度（不小于 26px，也不超过主体短边的 45%）。
-      const limits = () => {
+      // 2.9.1：桌宠不许出界面——整个角色必须完整留在可视区域里（拖不出、甩不出去、也不许缩到只剩一条边）。
+      // 底部工具栏算界面的一部分，所以下边界贴到工具栏上沿；高度不够时至少保证头在屏幕里。
+      // pad：拖动时角色会放大 1.05 并斜 6°，包围盒四周多出约 16~20px，边界要相应收进去，拎起来时也不越界
+      const limits = (pad) => {
         const r = baseRect();
-        const keepX = Math.max(26, Math.min(r.width, r.height) * 0.45);
-        const keepY = Math.max(26, Math.min(r.width, r.height) * 0.45);
-        return { minX: keepX - r.left - r.width, maxX: window.innerWidth - keepX - r.left,
-                 minY: keepY - r.top - r.height, maxY: window.innerHeight - keepY - r.top,
-                 w: r.width, h: r.height };
+        const m = pad || 0;
+        let bottom = window.innerHeight;
+        const bar = document.getElementById('bar');
+        if (bar && bar.offsetParent !== null) {
+          const br = bar.getBoundingClientRect();
+          if (br.height > 0 && br.top > 0 && br.top < bottom) bottom = br.top;
+        }
+        const minX = m - r.left;
+        const maxX = Math.max(minX, window.innerWidth - m - r.width - r.left);
+        const minY = m - r.top;
+        const maxY = Math.max(minY, bottom - m - r.height - r.top);
+        return { minX, maxX, minY, maxY, w: r.width, h: r.height, bottom };
       };
       const clampPos = () => {
-        const L = limits();
+        const L = limits(0);
         ox = Math.min(Math.max(ox, L.minX), Math.max(L.minX, L.maxX));
         oy = Math.min(Math.max(oy, L.minY), Math.max(L.minY, L.maxY));
       };
@@ -335,6 +349,11 @@
           st.vx = F.springStep(st.vx, ox, st.tx, dt, 1);
           st.vy = F.springStep(st.vy, oy, st.ty, dt, 1);
           ox += st.vx * dt; oy += st.vy * dt;
+          // 弹簧过冲也不许越过界面边界
+          if (dragL) {
+            ox = Math.min(Math.max(ox, dragL.minX), Math.max(dragL.minX, dragL.maxX));
+            oy = Math.min(Math.max(oy, dragL.minY), Math.max(dragL.minY, dragL.maxY));
+          }
           applyPos();
           st.frame = requestAnimationFrame(step);
         };
@@ -363,7 +382,9 @@
           FEEL.tilt(st.vx, st.vy);
           // 静止判定；另外最多飞 4 秒就落定，别让它在边界之间弹个没完
           if ((Math.hypot(st.vx, st.vy) < F.P.REST_SPEED && r.impact < 60) || now - st.born > 3000) {
-            flight = null; FEEL.rest(); savePos(); return;
+            flight = null; FEEL.rest();
+            // 落地后按正常（未放大）尺寸再夹一次，保证最终停在界面内
+            clampPos(); applyPos(); savePos(); return;
           }
           st.frame = requestAnimationFrame(step);
         };
@@ -383,10 +404,19 @@
       if (!win32 && !overlay) {
         try {
           const s = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
-          if (s && Number.isFinite(s.x) && Number.isFinite(s.y)) { ox = s.x; oy = s.y; clampPos(); applyPos(); }
+          if (s && Number.isFinite(s.x) && Number.isFinite(s.y)) { ox = s.x; oy = s.y; }
         } catch (e) {}
+        // 启动时也夹一次：老版本可能把位置存在界面外，升级后要拉回来
+        clampPos(); applyPos();
         window.addEventListener('resize', () => { stopFlight(); stopFollow(); clampPos(); applyPos(); });
+        setTimeout(() => { clampPos(); applyPos(); }, 600);
+        window.addEventListener('orientationchange', () => setTimeout(() => { stopFlight(); stopFollow(); clampPos(); applyPos(); }, 300));
       }
+      // 供尺寸变化（拖右下角改大小 / 屏幕信息应用大小）后重新夹回界面内
+      this.clampPosNow = () => {
+        if (win32 || overlay) return;
+        try { if (flight) return; clampPos(); applyPos(); savePos(); } catch (e) {}
+      };
 
       // 指针位置一律优先取屏幕坐标：窗口本身在动时 client 坐标会跟着漂
       const px = (p) => (typeof p.screenX === 'number' && p.screenX ? p.screenX : p.clientX);
@@ -405,7 +435,7 @@
         const p = e.touches ? e.touches[0] : e;
         startX = px(p); startY = py(p);
         sx = ox; sy = oy; ovSent = { x: 0, y: 0 };
-        dragL = (win32 || overlay) ? null : limits();  // 悬浮窗只有相对位移，读不到屏幕尺寸，别夹
+        dragL = (win32 || overlay) ? null : limits(18);  // 悬浮窗只有相对位移，读不到屏幕尺寸，别夹；页内拖动预留放大/倾斜的余量
         trail = [{ t: performance.now(), x: startX, y: startY }];
         wrap.classList.add('dragging');
         FEEL.hold(true);
@@ -454,7 +484,7 @@
             startFlight(vel);
             // 甩得够快 = 甩飞，播一段害怕反应
             if (sp > 1600) { try { window.PetAct && window.PetAct.scared(); } catch (e) {} }
-          } else { FEEL.rest(); savePos(); }
+          } else { FEEL.rest(); clampPos(); applyPos(); savePos(); }
         }
         if (moved < 10) {
           try { window.PetAct && window.PetAct.clickRandom(); } catch (e) {}
@@ -490,6 +520,7 @@
       const clamp = (v) => Math.max(140, Math.min(420, Math.round(v)));
       const apply = (px) => {
         this.applySize(px);
+        try { if (this.clampPosNow) this.clampPosNow(); } catch (e) {}
         try { if (this.fitWindow) this.fitWindow(px); } catch (e) {}
         try { if (window.CONFIG) window.CONFIG.petSize = px; } catch (e) {}
         try { if (Bridge._ab && Bridge._ab.setPetPx) Bridge._ab.setPetPx(px); } catch (e) {}

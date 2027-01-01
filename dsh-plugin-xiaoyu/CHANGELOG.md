@@ -1,5 +1,13 @@
 # 更新记录
 
+### 2.3.24 — 配套客户端 2.9.1（状态页显示 token + 复制按钮、鉴权自动衔接）
+
+- 状态页 `/` 新增鉴权 token 区块：带「复制」按钮；只在本机/同一 Wi-Fi 内网、且请求不带 `Origin` 和隧道转发头（`X-Forwarded-For`/`CF-Connecting-IP`/`CF-Ray`/`X-Real-IP`）时显示，防止网页跨站 fetch 或公网隧道把 token 偷走；其它情况只显示一行提示。`/` 加 `Cache-Control: no-store` 与 `Vary: Origin`。
+- `/pet/info` 新增 `auth_required` 字段（该路径仍免鉴权），客户端自动发现时据此顺手取 token。
+- 客户端 2.9.1：带 401/403 时自动到状态页取一次 token 存为 API Key 并重试（原先连 `127.0.0.1:8000` 不带 Key 的旧配置也能直接聊）；6 位配对码与自动发现自动带上 token。
+- 客户端 2.9.1 其它：节日皮肤改为池内动作连续轮播不再停在定格帧；动作名补齐六语；修切语言后日文残留；桌宠拖拽/甩飞/改大小/转屏不再跑出界面。
+- 测试：`tests/smoke.mjs` 增加状态页 token/复制按钮/跨站隐藏、`/pet/info` 的 `auth_required`、无 token 401/带 token 200 断言。
+
 ### 2.3.23 — 配套客户端 2.9.0（接口零改动 + 鉴权默认值收紧）
 
 - 监听地址默认由 `0.0.0.0` 改为 `127.0.0.1`；`auth_token` 为空时首次启动自动生成随机 token 并写回配置（写回读到的配置文件，不可写则写 `~/.config/xiaoyu-dsh/config.json`），启动日志打印 token。

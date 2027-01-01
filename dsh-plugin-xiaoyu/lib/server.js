@@ -20,17 +20,59 @@ const STATUS_PAGE = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-
 <title>小鱼插件在跑</title>
 <style>
 body{margin:0;background:#0b1220;color:#e8f0ff;font:16px/1.7 -apple-system,"Segoe UI","Noto Sans SC",sans-serif;
-display:flex;min-height:100vh;align-items:center;justify-content:center}
-.card{max-width:560px;padding:40px;border-radius:20px;background:#131c2f;border:1px solid #24344f}
+display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+.card{max-width:560px;width:100%;padding:32px 36px;border-radius:20px;background:#131c2f;border:1px solid #24344f}
 h1{margin:0 0 8px;font-size:24px}.ok{color:#4ade80}.k{color:#7d93b5;font-size:14px}
-code{background:#0b1220;padding:2px 6px;border-radius:6px;color:#8fdcff}</style></head><body>
+code{background:#0b1220;padding:2px 6px;border-radius:6px;color:#8fdcff;word-break:break-all}
+.tokbox{margin:14px 0 6px;padding:12px 14px;border-radius:12px;background:#0b1220;border:1px solid #2b4166}
+.tokline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tokline code{font-size:15px;flex:1 1 260px}
+button.copy{border:0;border-radius:9px;padding:8px 14px;font-size:14px;font-weight:700;color:#08111f;background:#8fdcff;cursor:pointer}
+button.copy:active{transform:scale(.97)}
+.hint{color:#7d93b5;font-size:13px;margin:6px 0 0}
+</style></head><body>
 <div class="card"><h1>小鱼插件在跑 <span class="ok">●</span></h1>
 <p class="k">版本 {{version}} · 端口 {{port}}</p>
 <div class="k">上游</div><p><code>{{upstream}}</code></p>
+{{tokenBlock}}
 <div class="k">桌宠自动发现</div><p><code>GET /pet/info</code></p>
 <div class="k">OpenAI 兼容</div><p><code>/v1/models</code> <code>/v1/chat/completions</code></p>
-<p class="k">手机连同一个 Wi-Fi，在 App「大脑」页点「识别电脑 DSH」就行。</p>
-</div></body></html>`
+<p class="k">手机连同一个 Wi-Fi，在 App「大脑」页点「识别电脑 DSH」就行；用 6 位配对码连的会自动带上 token，不用手抄。</p>
+</div>
+<script>
+(function(){
+  var b=document.getElementById('xyCopy'),t=document.getElementById('xyTok');
+  if(!b||!t)return;
+  b.addEventListener('click',function(){
+    var txt=t.textContent.trim();
+    var done=function(){b.textContent='已复制 ✓';setTimeout(function(){b.textContent='复制';},1500);};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,fallback);}else{fallback();}
+    function fallback(){try{var r=document.createRange();r.selectNodeContents(t);var s=window.getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');done();}catch(e){b.textContent='请长按复制';}}
+  });
+})();
+</script>
+</body></html>`
+
+// 状态页是否给看 token：只给「本机/同一内网 + 浏览器地址栏直接打开/本机程序」看，
+// 带 Origin 的跨站请求（网页 fetch）、经隧道转发的公网请求（带 CF/X-Forwarded 头）一律不显示，免得 token 被网页偷走
+function canSeeToken(req) {
+  const ra = String((req.socket && req.socket.remoteAddress) || '')
+  const loop = /^(127\.|::1$|::ffff:127\.)/.test(ra)
+  const priv = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::ffff:(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|fe80:|f[cd][0-9a-f]{2}:)/i.test(ra)
+  const viaProxy = !!(req.headers['x-forwarded-for'] || req.headers['cf-connecting-ip'] || req.headers['cf-ray'] || req.headers['x-real-ip'])
+  const origin = !!req.headers.origin
+  return (loop || priv) && !viaProxy && !origin
+}
+function tokenBlockHTML(cfg, req) {
+  if (!cfg.auth_token) return ''
+  if (!canSeeToken(req)) {
+    return '<div class="k">鉴权 token</div><p class="hint">（为防网页跨站读取，这里不显示；请在运行插件的本机/同一 Wi-Fi 内网用浏览器直接打开本页查看）</p>'
+  }
+  const t = String(cfg.auth_token).replace(/[<>&"]/g, '')
+  return '<div class="k">鉴权 token（App「大脑 → API Key」里填这个；配对码连接会自动带）</div>'
+    + '<div class="tokbox"><div class="tokline"><code id="xyTok">' + t + '</code><button class="copy" id="xyCopy" type="button">复制</button></div>'
+    + '<p class="hint">本机 / 同一 Wi-Fi 的 App 遇到 401 会自动来取一次并填好 API Key，一般不用手抄。</p></div>'
+}
 
 // ---------------------------------------------------------------- 工具
 function cors(res) {
@@ -420,9 +462,12 @@ async function handle(req, res) {
 
   // 永免鉴权：桌宠靠这几条自动发现
   if (path === '/') {
+    res.setHeader('Cache-Control', 'no-store')
+    res.setHeader('Vary', 'Origin')
     return send(res, 200, STATUS_PAGE.replace('{{version}}', VERSION_FALLBACK)
       .replace('{{port}}', String(cfg.port))
-      .replace('{{upstream}}', cfg.upstream_base || '（未配置）'), 'text/html; charset=utf-8')
+      .replace('{{upstream}}', cfg.upstream_base || '（未配置）')
+      .replace('{{tokenBlock}}', tokenBlockHTML(cfg, req)), 'text/html; charset=utf-8')
   }
   if (path === '/healthz' || path === '/pet/ping') {
     return send(res, 200, { ok: true, name: NAME, id: ID, version: VERSION_FALLBACK, upstream: cfg.upstream_base || '' })
@@ -442,6 +487,7 @@ async function handle(req, res) {
       chat: '/v1/chat/completions',
       health: '/health',
       client_version: CLIENT_HINT,
+      auth_required: !!cfg.auth_token,
       // 上游（真正的脑子）状态：端点通了 ≠ 背后有人
       upstream: up.upstream || '',
       upstream_ok: up.ok === true,

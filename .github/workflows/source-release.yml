@@ -41,10 +41,27 @@ jobs:
       - name: 发 Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          V: ${{ steps.v.outputs.v }}
         run: |
           TAG="v${{ steps.v.outputs.v }}"
           TITLE="v${{ steps.v.outputs.v }} · Android ${{ steps.v.outputs.a }}"
-          BODY="三端安装包与源码都在本 Release 附件：Windows 安装包、安卓 APK、Linux 解压包、源码 zip。DSH 插件请到 dsh-xiaoyu-plugin 的 Release 取。本版接回 dsh-pet 全套动作动画与原版右键级联菜单，节日当天自动播时节动画，新增 Linux 版。源码 zip 不含 tts 语音模型、安装包与宣传片。"
+          # 每个版本写自己的说明：优先 changelog.d/<版本>.release.md，没有再退回 README 里对应版本的更新记录。
+          # （以前这里写死了一段模板，v2.8.7~v2.9.0 四份说明一字不差还漏了安全改动，别再写死。）
+          NOTES="changelog.d/${{ steps.v.outputs.v }}.release.md"
+          if [ -f "$NOTES" ]; then
+            cp "$NOTES" .ci-notes.md
+          else
+            node - <<'NODE' > .ci-notes.md
+          const fs = require('fs');
+          const v = process.env.V;
+          const md = fs.readFileSync('README.md', 'utf8');
+          const m = md.match(new RegExp('^### ' + v.replace(/\./g, '\\.') + '[^\\n]*\\n([\\s\\S]*?)(?=^### |^## )', 'm'));
+          const body = m ? m[1].trim() : '';
+          const head = '## 小鱼陪你打游戏 v' + v + '\n\n三端安装包与源码都在本 Release 附件：Windows 便携版、安卓 APK、Linux 解压包、源码 zip。DSH 插件请到 dsh-xiaoyu-plugin 的 Release 取。源码 zip 不含 tts 语音模型、安装包与宣传片。\n';
+          process.stdout.write(head + (body ? '\n### 本版更新\n' + body + '\n' : ''));
+          NODE
+          fi
+          BODY="$(cat .ci-notes.md)"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$OUT" --clobber
             gh release edit "$TAG" --title "$TITLE" --notes "$BODY"

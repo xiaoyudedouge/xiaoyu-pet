@@ -125,6 +125,29 @@
       return list;
     },
 
+    /* 2.9.1：插件 2.3.23 起要求带鉴权 token。本机/同一 Wi-Fi 下（原生 HTTP 不带 Origin）插件状态页会给出 token，
+       这里自动取一次存成 API Key，老配置（以前不带 Key）更新插件后也能直接聊，不用手抄 */
+    async _fetchLocalToken(base) {
+      try {
+        const origin = String(base || '').replace(/\/+$/, '').replace(/\/v1$/i, '').replace(/\/v1\/chat\/completions$/i, '');
+        const r = await Bridge.http({ url: origin + '/', method: 'GET', headers: {}, timeout: 6000 });
+        if (!r || (r.status | 0) !== 200) return '';
+        const m = String(r.text || '').match(/id="xyTok"[^>]*>([A-Za-z0-9_\-]{16,})</);
+        return m ? m[1] : '';
+      } catch (e) { return ''; }
+    },
+    async _adoptToken(base) {
+      const c = window.CFG;
+      if (c.apiKey) return false;
+      const tok = await this._fetchLocalToken(base);
+      if (!tok) return false;
+      c.apiKey = tok;
+      try { window.CONFIG.save(); } catch (e) {}
+      const inp = document.getElementById('apiKey');
+      if (inp) inp.value = tok;
+      return true;
+    },
+
     async raw(messages, useTools, opts) {
       const c = window.CFG;
       const body = { model: c.apiModel, messages: messages, temperature: 0.85, max_tokens: 400, stream: false };
@@ -136,10 +159,23 @@
       if (opts && opts.noStore) headers['X-No-Store'] = '1';
 
       let lastErr = null;
+      let triedTok = false;
       for (const url of this.candidateUrls()) {
-        const res = await Bridge.http({ url, method: 'POST', headers, body: JSON.stringify(body), timeout: 90000 });
+        let res = await Bridge.http({ url, method: 'POST', headers, body: JSON.stringify(body), timeout: 90000 });
         if (!res || res.status === 0) { lastErr = new Error('连不上 ' + url + (res && res.error ? '（' + res.error + '）' : '')); continue; }
-        if (res.status === 401 || res.status === 403) throw new Error('这个接口要 Key（' + res.status + '），把 Key 填上再试');
+        if ((res.status === 401 || res.status === 403) && !triedTok) {
+          triedTok = true;
+          const tok = (c.apiKey ? '' : await this._fetchLocalToken(url));
+          if (tok) {
+            c.apiKey = tok; headers['Authorization'] = 'Bearer ' + tok;
+            try { window.CONFIG.save(); } catch (e) {}
+            const inp = document.getElementById('apiKey'); if (inp) inp.value = tok;
+            res = await Bridge.http({ url, method: 'POST', headers, body: JSON.stringify(body), timeout: 90000 });
+          }
+        }
+        if (!res || res.status === 0) { lastErr = new Error('连不上 ' + url + (res && res.error ? '（' + res.error + '）' : '')); continue; }
+        if (res.status === 401 || res.status === 403) throw new Error('这个接口要 Key（' + res.status + '）：在浏览器打开 ' + String(url).replace(/\/v1.*$/i, '') + '/ 复制插件状态页上的 token，填到「大脑 → API Key」再试');
+        if ((c.apiKey || '') && headers['Authorization']) { /* 带上了自动取到的 token */ }
         const st = res.status | 0;
         if (st < 200 || st >= 300) {
           if (st === 404 || st === 405) { lastErr = new Error(url + ' 没这个接口（' + st + '）'); continue; }
@@ -166,10 +202,11 @@
     async probe(onLine) {
       const c = window.CFG;
       const body = { model: c.apiModel || 'x', messages: [{ role: 'user', content: 'ping' }], max_tokens: 16, stream: false };
-      const headers = { 'Content-Type': 'application/json' };
-      if (c.apiKey) headers['Authorization'] = 'Bearer ' + c.apiKey;
       const base = String(c.apiBase || '').trim();
       if (!base) { const m = ['还没填接口地址：先在上面填 http://127.0.0.1:8000 这种']; if (onLine) onLine(m); return m; }
+      if (!c.apiKey) { if (await this._adoptToken(base)) onLine && onLine(['插件开了鉴权：已自动取到本机 token 存为 API Key ✓']); }
+      const headers = { 'Content-Type': 'application/json' };
+      if (c.apiKey) headers['Authorization'] = 'Bearer ' + c.apiKey;
       const urls = this.candidateUrls();
       const results = new Array(urls.length).fill('');
       const flush = () => { if (onLine) onLine(results.filter(Boolean)); };
@@ -463,8 +500,14 @@
       if (pi && (pi.ok || pi.name)) {
         // 注意：插件自报的 base 里的主机名是它自己看到的（局域网时会是 127.0.0.1），
         // 手机照着填就会连到手机自己身上。这里一律用"我们是从哪儿探到它的"来拼。
+        let tok = '';
+        if (pi.auth_required) {
+          const r0 = await Bridge.http({ url: base + '/', method: 'GET', headers: {}, timeout: to });
+          if (r0 && (r0.status | 0) === 200) { const m = String(r0.text || '').match(/id="xyTok"[^>]*>([A-Za-z0-9_\-]{16,})</); if (m) tok = m[1]; }
+        }
         return {
           ok: true, kind: 'plugin', base: 'http://' + host + ':' + port + '/v1',
+          token: tok, auth_required: !!pi.auth_required,
           model: pi.model || 'deepseek-chat', host, port, label: pi.name || '小鱼 DSH 插件',
           plugin_version: pi.version || '', client_version: pi.client_version || '',
           upstream: pi.upstream || '',
@@ -607,7 +650,7 @@
 
       const local = await this.scanLocal(m => { lines.push(m); if (onLine) onLine(lines.slice()); });
       if (local.ok) {
-        this.applyEndpoint({ base: local.best.base, model: local.best.model, key: '', preset: local.best.kind === 'ollama' ? 'ollama' : 'dsha',
+        this.applyEndpoint({ base: local.best.base, model: local.best.model, key: local.best.token || '', preset: local.best.kind === 'ollama' ? 'ollama' : 'dsha',
                              label: '手机本机 · ' + local.best.label });
         say('👉 已经接到手机上，直接能用。');
         return { ok: true, where: 'phone', best: local.best, lines };
@@ -615,7 +658,7 @@
 
       const lan = await this.scanLan(m => { lines.push(m); if (onLine) onLine(lines.slice()); });
       if (lan.ok) {
-        this.applyEndpoint({ base: lan.best.base, model: lan.best.model, key: '', preset: 'dsh',
+        this.applyEndpoint({ base: lan.best.base, model: lan.best.model, key: lan.best.token || '', preset: 'dsh',
                              label: '电脑 · ' + lan.best.host + ':' + lan.best.port });
         say('👉 已经接到电脑上。手机和电脑要在同一个 Wi-Fi 才行。');
         return { ok: true, where: 'pc', best: lan.best, lines };
