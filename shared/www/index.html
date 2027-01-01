@@ -91,12 +91,12 @@
 
         <div class="sec hidden" id="localBox">
           <label>本地小模型（本机跑 · 不用 DSH/DSHA / 不用联网）</label>
-          <div class="hint">内置 llama.cpp 引擎 + Qwen3 小模型（Apache-2.0 许可）：极速档 Qwen3-0.6B 约 378MB，好一点档 Qwen3-1.7B 约 1.03GB。模型文件首次使用时下载（只下一次，选哪档下哪档）；之后完全在你手机/电脑本机运行，说话不上传任何服务器。</div>
+          <div class="hint">内置 llama.cpp 引擎 + Qwen3 两档小模型（Apache-2.0 许可）：极速档 Qwen3-0.6B（约 378MB），好一点档 Qwen3-1.7B（约 1.03GB）。离线版安装包自带两档模型，装上就能用；标准版首次使用时联网下载（只下一次，选哪档下哪档）。之后完全在你手机/电脑本机运行，说话不上传任何服务器。</div>
           <div class="pills" id="llmTiers">
             <div class="pill on" data-tier="fast">极速 · Qwen3-0.6B（约 378MB）</div>
             <div class="pill" data-tier="better">好一点 · Qwen3-1.7B（约 1.03GB）</div>
           </div>
-          <div class="row"><span class="badge" id="llmState">未启用</span><button class="btn" id="llmGo">下载并启用本地小模型</button><button class="btn ghost" id="llmStop">停止本地小模型</button></div>
+          <div class="row"><span class="badge" id="llmState">未启用</span><button class="btn" id="llmGo">启用本地小模型</button><button class="btn ghost" id="llmStop">停止本地小模型</button></div>
           <div class="hint" id="llmOut"></div>
         </div>
 
@@ -367,7 +367,7 @@
       <div class="pane hidden" data-pane="about">
         <div class="sec">
           <p style="font-size:13px;line-height:1.75;color:#3a4a68">
-          <b>小鱼陪你打游戏</b> v2.9.3<br>
+          <b>小鱼陪你打游戏</b> v2.9.4<br>
           形象与全部动作动画来自开源桌宠 dsh-pet（原作者 PC2005-cloud），共 115 段透明动画。<br><br>
           · 双端同一份界面：Windows / 安卓（含安卓悬浮窗）<br>
           · 节日限定界面：到节日只换底色、角落装饰和雪，除夕春节这些农历节日按农历表算<br>
@@ -384,7 +384,7 @@
           · 会走、会睡、会变大变小、会哈气、会说话<br>
           · 麦克风免点击监听，说话就回<br>
           · 能接 DSH / DSHA / DeepSeek / Ollama 当大脑<br>
-          · 内置本地小模型：不用 DSH / DSHA / 联网，可选 Qwen3-0.6B（极速，约 378MB）/ Qwen3-1.7B（好一点，约 1.03GB），首次下载模型后完全本机离线聊天（llama.cpp + Qwen3，Apache-2.0，默认关思考）<br>
+          · 内置本地小模型：不用 DSH / DSHA / 联网，可选 Qwen3-0.6B（极速，约 378MB）/ Qwen3-1.7B（好一点，约 1.03GB）；离线版安装包自带两档模型，标准版首次下载后完全本机离线聊天（llama.cpp + Qwen3，Apache-2.0，默认关思考）<br>
           · 支持 DeepSeek 账号登录、自动识别手机 DSHA 和电脑 DSH<br>
           · 有 Agent 能力：自己开网页、开程序、记事、做动作<br>
           · 直播模式自动接评论回话<br>

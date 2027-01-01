@@ -88,6 +88,19 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
+### 2.9.4 (plugin 2.3.27)
+
+- **New "Offline Edition" installer: both local models are bundled, no more waiting for downloads.** The two GGUF tiers, Qwen3-0.6B (Fast, ~378 MB) and Qwen3-1.7B (Better, ~1.03 GB), ship inside the Offline Edition package and work right away; the Standard Edition stays small (downloads the tier you pick on first enable, once only). Both editions are functionally identical, share the same signature and version number — install whichever you need.
+  - Offline Edition file names all carry "离线版" (offline edition): Android `小鱼陪你打游戏-v2.9.4-离线版.apk` (launcher name "小鱼陪你打游戏·离线版"), Windows `小鱼陪你打游戏-2.9.4-离线版-安装版.exe` (NSIS installer), Linux `xiaoyu-pet-2.9.4-linux-x64-offline.tar.gz` (extract and run).
+  - Android Offline Edition: both GGUFs are stored uncompressed in the APK's `assets/models/`; on first enable the chosen tier is unpacked from the APK into the app's private directory (offline, one time only, with progress; >1 GB files use `openFd` chunked copy), then llama-server starts on it.
+  - Windows Offline Edition: NSIS installer with both models in `resources/models/`, enabling is instant (the portable exe re-extracts 1.5 GB on every launch, so the Offline Edition ships as an installer only); its shortcuts and install dir are labelled "离线版" and it can coexist with the Standard Edition.
+  - Linux Offline Edition: both models in `resources/models/`, extract and run.
+  - Offline Edition sizes: APK ~1.5 GB, Windows installer ~1.6 GB, Linux tarball ~1.6 GB (GGUF itself barely compresses). Leave enough free space: Android install + first-tier unpack takes up to APK + 1.03 GB.
+  - The UI detects the edition automatically: Offline Edition marks both tiers "✓ bundled" and the brain line reads "Local model (offline edition · on-device · no network)"; the Standard Edition keeps "Download & enable / downloaded" and becomes fully offline after the one-time download. All six UI languages updated.
+  - Fallback kept: if a Standard/dev package has no models, it still downloads and verifies size + sha256.
+- Engine/runtime flags unchanged: llama.cpp (MIT) + Qwen3 (Apache-2.0), thinking off by default (`--reasoning-budget 0` + `enable_thinking=false`), local `127.0.0.1:18082/v1`, `model = xiaoyu-local`.
+- Plugin 2.3.27: no interface changes, version follow only (`clientVersion` = 2.9.4).
+
 ### 2.9.3 (plugin 2.3.26)
 - **Chat without DSH / DSHA: built-in local mini model**. The Brain tab adds "Local mini model (no DSH/DSHA)": bundled llama.cpp engine (MIT) + Qwen3 mini model (Apache-2.0). The model downloads on one tap the first time (once only), then runs fully offline on the device — nothing you say is uploaded. **All three platforms ship the engine** (Android arm64-v8a, Windows x64, Linux x64), so phones can run it too.
 - **Two tiers**: Fast Qwen3-0.6B (~378 MB, quicker) and Better Qwen3-1.7B (~1.03 GB, noticeably better Chinese). Tapping the other tier while running switches to it (downloading first if needed).

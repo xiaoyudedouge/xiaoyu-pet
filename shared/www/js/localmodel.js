@@ -3,7 +3,8 @@
  *   fast   = Qwen3-0.6B（极速，约 378MB）
  *   better = Qwen3-1.7B（好一点，约 1.03GB，中文更顺）
  * 引擎启动带 --reasoning-budget 0 + enable_thinking=false，不让 Qwen3 一直「想」。
- * 模型文件第一次用时下载（只下一次，选哪档下哪档），之后完全在本机离线跑：
+ * 两个版本：离线版安装包自带两档模型（直接释放/直接读）；标准版首次用时联网下载（只下一次，选哪档下哪档）。
+ * 两版都能完全在本机离线跑：
  * 127.0.0.1:18082/v1，model = xiaoyu-local。界面上凡是它出现的地方都明确标「本地模型（本机运行 · 不联网）」。 */
 (function () {
   const PORT = 18082;
@@ -19,12 +20,15 @@
   const TXT = {
     zh: {
       acct: '🧠 本地模型（本机运行 · 不联网）',
+      acct_b: '🧠 本地模型（离线版 · 本机运行 · 不联网）',
       tag: '🧠 当前大脑：本地模型 · {0} · 本机运行，不联网，不用 DSH/DSHA',
-      badge_run: '● 本地模型运行中 · {0}（本机）', badge_idle: '{0} 模型已下载 · 未启用', badge_none: '未启用（首次约需下载 {1}）',
+      badge_run: '● 本地模型运行中 · {0}（本机）', badge_idle: '{0} 模型已下载 · 未启用', badge_idle_b: '{0} 已内置 · 未启用', badge_none: '未启用（首次约需下载 {1}）',
       badge_busy: '正在准备本地模型…', badge_err: '本地模型出错', badge_off: '这个平台暂不支持内置本地小模型', badge_noeng: '安装包缺少本地模型引擎',
       run_line: '本地模型已启动：127.0.0.1:18082 · {0} · llama.cpp · 完全在本机跑，不联网（已关思考，直接出话）',
       tiers_line: '两档：极速 Qwen3-0.6B（约 378MB）{0} ｜ 好一点 Qwen3-1.7B（约 1.03GB）{1}',
-      dl: '正在下载 {0} {1}%（共约 {2}，只需下一次；之后离线也能聊）',
+      tiers_line_b: '离线版 · 安装包自带两档：极速 Qwen3-0.6B（378MB）{0} ｜ 好一点 Qwen3-1.7B（1.03GB）{1} · 不用联网下载',
+      dl: '正在下载 {0} {1}%（共约 {2}）',
+      cp: '正在从安装包释放 {0} {1}%（不用联网，只这一次）',
       prep: '正在准备本地模型…', starting: '正在启动本地模型（{0}）…', err: '启动失败：{0}',
       btn_dl: '下载并启用 {0}', btn_en: '启用 {0}', btn_ready: '已启用（点一下重新连接）', btn_busy: '正在准备，请稍候…',
       btn_switch: '切换到 {0}', btn_stop: '停止本地小模型',
@@ -32,12 +36,15 @@
     },
     tw: {
       acct: '🧠 本地模型（本機執行 · 不連網）',
+      acct_b: '🧠 本地模型（離線版 · 本機執行 · 不連網）',
       tag: '🧠 目前大腦：本地模型 · {0} · 本機執行，不連網，不用 DSH/DSHA',
-      badge_run: '● 本地模型執行中 · {0}（本機）', badge_idle: '{0} 模型已下載 · 未啟用', badge_none: '未啟用（首次約需下載 {1}）',
+      badge_run: '● 本地模型執行中 · {0}（本機）', badge_idle: '{0} 模型已下載 · 未啟用', badge_idle_b: '{0} 已內建 · 未啟用', badge_none: '未啟用（首次約需下載 {1}）',
       badge_busy: '正在準備本地模型…', badge_err: '本地模型出錯', badge_off: '這個平台暫不支援內建本地小模型', badge_noeng: '安裝包缺少本地模型引擎',
       run_line: '本地模型已啟動：127.0.0.1:18082 · {0} · llama.cpp · 完全在本機跑，不連網（已關思考，直接出話）',
       tiers_line: '兩檔：極速 Qwen3-0.6B（約 378MB）{0} ｜ 好一點 Qwen3-1.7B（約 1.03GB）{1}',
-      dl: '正在下載 {0} {1}%（共約 {2}，只需下一次；之後離線也能聊）',
+      tiers_line_b: '離線版 · 安裝包自帶兩檔：極速 Qwen3-0.6B（378MB）{0} ｜ 好一點 Qwen3-1.7B（1.03GB）{1} · 不用連網下載',
+      dl: '正在下載 {0} {1}%（共約 {2}）',
+      cp: '正在從安裝包釋放 {0} {1}%（不用連網，只這一次）',
       prep: '正在準備本地模型…', starting: '正在啟動本地模型（{0}）…', err: '啟動失敗：{0}',
       btn_dl: '下載並啟用 {0}', btn_en: '啟用 {0}', btn_ready: '已啟用（點一下重新連線）', btn_busy: '正在準備，請稍候…',
       btn_switch: '切換到 {0}', btn_stop: '停止本地小模型',
@@ -45,12 +52,15 @@
     },
     hk: {
       acct: '🧠 本地模型（本機運行 · 不連網）',
+      acct_b: '🧠 本地模型（離線版 · 本機運行 · 不連網）',
       tag: '🧠 目前大腦：本地模型 · {0} · 本機運行，不連網，不用 DSH/DSHA',
-      badge_run: '● 本地模型運行中 · {0}（本機）', badge_idle: '{0} 模型已下載 · 未啟用', badge_none: '未啟用（首次約需下載 {1}）',
+      badge_run: '● 本地模型運行中 · {0}（本機）', badge_idle: '{0} 模型已下載 · 未啟用', badge_idle_b: '{0} 已內置 · 未啟用', badge_none: '未啟用（首次約需下載 {1}）',
       badge_busy: '正在準備本地模型…', badge_err: '本地模型出錯', badge_off: '這個平台暫不支援內置本地小模型', badge_noeng: '安裝包缺少本地模型引擎',
       run_line: '本地模型已啟動：127.0.0.1:18082 · {0} · llama.cpp · 完全在本機跑，不連網（已關思考，直接出話）',
       tiers_line: '兩檔：極速 Qwen3-0.6B（約 378MB）{0} ｜ 好一點 Qwen3-1.7B（約 1.03GB）{1}',
-      dl: '正在下載 {0} {1}%（共約 {2}，只需下一次；之後離線也能聊）',
+      tiers_line_b: '離線版 · 安裝包自帶兩檔：極速 Qwen3-0.6B（378MB）{0} ｜ 好一點 Qwen3-1.7B（1.03GB）{1} · 不用連網下載',
+      dl: '正在下載 {0} {1}%（共約 {2}）',
+      cp: '正在從安裝包釋放 {0} {1}%（不用連網，只這一次）',
       prep: '正在準備本地模型…', starting: '正在啟動本地模型（{0}）…', err: '啟動失敗：{0}',
       btn_dl: '下載並啟用 {0}', btn_en: '啟用 {0}', btn_ready: '已啟用（點一下重新連接）', btn_busy: '正在準備，請稍候…',
       btn_switch: '切換到 {0}', btn_stop: '停止本地小模型',
@@ -58,12 +68,15 @@
     },
     en: {
       acct: '🧠 Local model (on-device · offline)',
+      acct_b: '🧠 Local model (offline edition · on-device · no network)',
       tag: '🧠 Current brain: local model · {0} · runs on this device, offline, no DSH/DSHA needed',
-      badge_run: '● Local model running · {0} (on-device)', badge_idle: '{0} downloaded · not enabled', badge_none: 'Not enabled (first time downloads {1})',
+      badge_run: '● Local model running · {0} (on-device)', badge_idle: '{0} downloaded · not enabled', badge_idle_b: '{0} bundled · not enabled', badge_none: 'Not enabled (first time downloads {1})',
       badge_busy: 'Preparing local model…', badge_err: 'Local model error', badge_off: 'Built-in local model is not supported on this platform', badge_noeng: 'This package is missing the local model engine',
       run_line: 'Local model is running: 127.0.0.1:18082 · {0} · llama.cpp · runs entirely on this device, offline (thinking disabled)',
       tiers_line: 'Two tiers: Fast Qwen3-0.6B (~378 MB){0} | Better Qwen3-1.7B (~1.03 GB){1}',
-      dl: 'Downloading {0} {1}% (~{2} in total, one time only; works offline afterwards)',
+      tiers_line_b: 'Offline edition · both tiers bundled: Fast Qwen3-0.6B (378 MB){0} | Better Qwen3-1.7B (1.03 GB){1} · no download needed',
+      dl: 'Downloading {0} {1}% (~{2} in total)',
+      cp: 'Unpacking {0} from the installer {1}% (offline, one time only)',
       prep: 'Preparing local model…', starting: 'Starting local model ({0})…', err: 'Failed to start: {0}',
       btn_dl: 'Download & enable {0}', btn_en: 'Enable {0}', btn_ready: 'Enabled (tap to reconnect)', btn_busy: 'Preparing, please wait…',
       btn_switch: 'Switch to {0}', btn_stop: 'Stop local model',
@@ -71,12 +84,15 @@
     },
     ja: {
       acct: '🧠 ローカルモデル（この端末で実行 · オフライン）',
+      acct_b: '🧠 ローカルモデル（オフライン版 · この端末で実行 · ネット不要）',
       tag: '🧠 現在のブレイン：ローカルモデル · {0} · この端末内で実行、オフライン、DSH/DSHA 不要',
-      badge_run: '● ローカルモデル実行中 · {0}（この端末）', badge_idle: '{0} ダウンロード済み · 未起動', badge_none: '未起動（初回は約 {1} をダウンロード）',
+      badge_run: '● ローカルモデル実行中 · {0}（この端末）', badge_idle: '{0} ダウンロード済み · 未起動', badge_idle_b: '{0} 同梱済み · 未起動', badge_none: '未起動（初回は約 {1} をダウンロード）',
       badge_busy: 'ローカルモデルを準備中…', badge_err: 'ローカルモデルでエラー', badge_off: 'このプラットフォームは内蔵ローカルモデルに非対応です', badge_noeng: 'パッケージにローカルモデルエンジンが入っていません',
       run_line: 'ローカルモデル起動済み：127.0.0.1:18082 · {0} · llama.cpp · 完全にこの端末内で動作、オフライン（思考オフ）',
       tiers_line: '2 段階：高速 Qwen3-0.6B（約 378MB）{0} ｜ 高品質 Qwen3-1.7B（約 1.03GB）{1}',
-      dl: '{0} をダウンロード中 {1}%（合計約 {2}、初回のみ。以後はオフラインでも会話可）',
+      tiers_line_b: 'オフライン版 · インストーラーに 2 段階とも同梱：高速 Qwen3-0.6B（378MB）{0} ｜ 高品質 Qwen3-1.7B（1.03GB）{1} · ダウンロード不要',
+      dl: '{0} をダウンロード中 {1}%（合計約 {2}）',
+      cp: 'インストーラーから {0} を展開中 {1}%（オフライン・初回のみ）',
       prep: 'ローカルモデルを準備中…', starting: 'ローカルモデルを起動中（{0}）…', err: '起動失敗：{0}',
       btn_dl: '{0} をダウンロードして有効化', btn_en: '{0} を有効化', btn_ready: '有効（タップで再接続）', btn_busy: '準備中、少々お待ちください…',
       btn_switch: '{0} に切替', btn_stop: 'ローカルモデルを停止',
@@ -84,12 +100,15 @@
     },
     ko: {
       acct: '🧠 로컬 모델(이 기기에서 실행 · 오프라인)',
+      acct_b: '🧠 로컬 모델(오프라인 버전 · 이 기기에서 실행 · 네트워크 불필요)',
       tag: '🧠 현재 브레인: 로컬 모델 · {0} · 이 기기에서 실행, 오프라인, DSH/DSHA 불필요',
-      badge_run: '● 로컬 모델 실행 중 · {0}(이 기기)', badge_idle: '{0} 다운로드됨 · 미사용', badge_none: '미사용(처음에는 약 {1} 다운로드)',
+      badge_run: '● 로컬 모델 실행 중 · {0}(이 기기)', badge_idle: '{0} 다운로드됨 · 미사용', badge_idle_b: '{0} 내장됨 · 미사용', badge_none: '미사용(처음에는 약 {1} 다운로드)',
       badge_busy: '로컬 모델 준비 중…', badge_err: '로컬 모델 오류', badge_off: '이 플랫폼은 내장 로컬 모델을 지원하지 않습니다', badge_noeng: '패키지에 로컬 모델 엔진이 없습니다',
       run_line: '로컬 모델 실행 중: 127.0.0.1:18082 · {0} · llama.cpp · 전부 이 기기에서 실행, 오프라인(생각 끔)',
       tiers_line: '2단계: 고속 Qwen3-0.6B(약 378MB){0} | 고품질 Qwen3-1.7B(약 1.03GB){1}',
-      dl: '{0} 다운로드 중 {1}%(총 약 {2}, 처음 한 번만; 이후 오프라인에서도 대화 가능)',
+      tiers_line_b: '오프라인 버전 · 설치 파일에 2단계 모두 내장: 고속 Qwen3-0.6B(378MB){0} | 고품질 Qwen3-1.7B(1.03GB){1} · 다운로드 불필요',
+      dl: '{0} 다운로드 중 {1}%(총 약 {2})',
+      cp: '설치 파일에서 {0} 꺼내는 중 {1}%(오프라인, 이번 한 번만)',
       prep: '로컬 모델 준비 중…', starting: '로컬 모델 시작 중({0})…', err: '시작 실패: {0}',
       btn_dl: '{0} 다운로드 및 활성화', btn_en: '{0} 활성화', btn_ready: '활성화됨(탭하여 다시 연결)', btn_busy: '준비 중, 잠시만 기다려 주세요…',
       btn_switch: '{0}(으)로 전환', btn_stop: '로컬 모델 중지',
@@ -105,7 +124,16 @@
     return s;
   }
   const sizeText = t => lang() === 'en' ? t.sizeTextEn : t.sizeText;
-  const doneMark = yes => lang() === 'en' ? (yes ? ' ✓ downloaded' : ' · not downloaded') : (yes ? ' ✓ 已下载' : ' · 未下载');
+  const doneMark = (yes, bundled) => {
+    const c = lang();
+    if (c === 'en') return bundled ? (yes ? ' ✓ bundled' : ' · not bundled') : (yes ? ' ✓ downloaded' : ' · not downloaded');
+    if (c === 'tw') return bundled ? (yes ? ' ✓ 已內建' : ' · 未內建') : (yes ? ' ✓ 已下載' : ' · 未下載');
+    if (c === 'hk') return bundled ? (yes ? ' ✓ 已內置' : ' · 未內置') : (yes ? ' ✓ 已下載' : ' · 未下載');
+    if (c === 'ja') return bundled ? (yes ? ' ✓ 同梱済み' : ' · 未同梱') : (yes ? ' ✓ ダウンロード済み' : ' · 未ダウンロード');
+    if (c === 'ko') return bundled ? (yes ? ' ✓ 내장됨' : ' · 미내장') : (yes ? ' ✓ 다운로드됨' : ' · 미다운로드');
+    if (bundled) return yes ? ' ✓ 已内置' : ' · 未内置';
+    return yes ? ' ✓ 已下载' : ' · 未下载';
+  };
 
   const LM = {
     PORT, BASE, MODEL_ID, TIERS,
@@ -136,9 +164,9 @@
 
     _onEvent(d) {
       if (!d || !d.phase) return;
-      if (d.phase === 'download') {
-        this._last.phase = 'download'; this._last.progress = d.progress | 0; this._last.dlTier = d.tier || this.tierId();
-        this._render({ phase: 'download', progress: d.progress | 0, tier: this._last.dlTier, tiers: this._last.tiers || [], engine: true, supported: true });
+      if (d.phase === 'download' || d.phase === 'extract') {
+        this._last.phase = d.phase; this._last.progress = d.progress | 0; this._last.dlTier = d.tier || this.tierId();
+        this._render({ phase: d.phase, progress: d.progress | 0, tier: this._last.dlTier, tiers: this._last.tiers || [], engine: true, supported: true });
       } else if (d.phase === 'starting' || d.phase === 'prepare') {
         this._render({ phase: d.phase, tier: d.tier || this.tierId(), tiers: this._last.tiers || [], engine: true, supported: true });
       } else if (d.phase === 'error') {
@@ -152,8 +180,8 @@
       let st = {};
       try { st = await Bridge.llmStatus(); } catch (e) { st = {}; }
       st = st || {};
-      if (this._last.phase === 'download' && !st.running && st.phase !== 'download') {
-        st.phase = 'download'; st.progress = this._last.progress; st.tier = this._last.dlTier || st.tier;
+      if ((this._last.phase === 'download' || this._last.phase === 'extract') && !st.running && st.phase !== this._last.phase) {
+        st.phase = this._last.phase; st.progress = this._last.progress; st.tier = this._last.dlTier || st.tier;
       }
       this._last = Object.assign({}, st);
       this._render(st);
@@ -166,10 +194,18 @@
       document.querySelectorAll('#llmTiers .pill').forEach(p => p.classList.toggle('on', p.dataset.tier === sel));
     },
 
+    isOffline(st) {
+      const x = st || this._last || {};
+      const tiers = x.tiers || [];
+      return !!x.modelBundled || (tiers.length > 0 && tiers.every(t => !!t.bundled));
+    },
+
     _tierLine(st) {
       const tiers = st.tiers || [];
       const info = id => { const x = tiers.find(t => t.id === id); return x ? x : tierOf(id); };
-      return T('tiers_line', doneMark(!!info('fast').present), doneMark(!!info('better').present));
+      const bundled = this.isOffline(st);
+      const mark = id => { const x = info(id); return doneMark(!!x.present, !!(x.bundled || bundled)); };
+      return T(bundled ? 'tiers_line_b' : 'tiers_line', mark('fast'), mark('better'));
     },
 
     _render(st) {
@@ -197,12 +233,13 @@
         return;
       }
       if (go) go.disabled = this._busy;
-      if (stop) stop.disabled = !st.running && phase !== 'download' && phase !== 'starting' && phase !== 'prepare';
-      if (phase === 'download') {
+      if (stop) stop.disabled = !st.running && phase !== 'download' && phase !== 'extract' && phase !== 'starting' && phase !== 'prepare';
+      if (phase === 'download' || phase === 'extract') {
         const p = st.progress == null ? 0 : (st.progress | 0);
         const dt = tierOf(st.tier || sel);
-        badge.textContent = dt.name + ' · ' + p + '%';
-        if (out) out.textContent = T('dl', dt.name, p, sizeText(dt));
+        const txt = phase === 'extract' ? T('cp', dt.name, p) : T('dl', dt.name, p, sizeText(dt));
+        badge.textContent = (phase === 'extract' ? dt.name + ' · ' : dt.name + ' · ') + p + '%';
+        if (out) out.textContent = txt;
         if (go) { go.textContent = T('btn_busy'); go.disabled = true; }
         return;
       }
@@ -230,7 +267,7 @@
         return;
       }
       if (selPresent) {
-        badge.textContent = T('badge_idle', selInfo.name);
+        badge.textContent = T((selState && selState.bundled) ? 'badge_idle_b' : 'badge_idle', selInfo.name);
         if (go) { go.textContent = T('btn_en', selInfo.name); go.disabled = false; }
         if (stop) stop.disabled = true;
       } else {
@@ -247,7 +284,7 @@
       const base = st.base || BASE;
       const model = st.model || MODEL_ID;
       const name = this.modelName();
-      const label = '本地模型 · ' + name + '（本机运行）';
+      const label = '本地模型 · ' + name + (this.isOffline() ? '（离线版 · 本机运行）' : '（本机运行）');
       if (window.AI && AI.applyEndpoint) {
         AI.applyEndpoint({ base, model, key: '', preset: 'local', label, conv: '' });
       } else {

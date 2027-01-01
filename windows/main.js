@@ -479,11 +479,12 @@ ipcMain.handle('tts:stop', () => {
    给没有 DSH / DSHA 的用户用：内置 llama.cpp 的 llama-server（MIT 许可）+ Qwen3 小模型（Apache-2.0）。
    两档：fast = Qwen3-0.6B（极速，约 378MB）；better = Qwen3-1.7B（好一点，约 1.03GB，中文更顺）。
    启动参数带 --reasoning-budget 0 + enable_thinking=false，不让 Qwen3 一直「想」，直接出回答。
-   模型文件首次使用时下载到 userData/models（只下一次），之后完全本机离线推理，说话不上传任何服务器。
+   Linux 离线版：模型随包自带（resources/models，直接读，不用下载）；标准版：首次启用时下载到 userData/models（只下一次）；
+   源码里直接跑时若 native/llm/model 有模型也当自带。之后完全本机离线推理，说话不上传任何服务器。
    启动后在 127.0.0.1:18082 提供 OpenAI 兼容接口（model = xiaoyu-local），客户端里明确标注是「本地模型」。 */
 const LLM_PORT = 18082;
 const LLM_MODEL_ID = 'xiaoyu-local';
-const LLM_RELEASE_TAG = 'v2.9.3';
+const LLM_RELEASE_TAG = 'v2.9.3';   // 备份模型附件所在的 Release（安装包正常都自带模型，这里只是兜底下载源）
 const LLM_TIER_ORDER = ['fast', 'better'];
 const LLM_TIERS = {
   fast: {
@@ -517,7 +518,16 @@ function llmRuntimeDir() {
   for (const d of cands) { try { if (fs.existsSync(path.join(d, exe))) return d; } catch (e) {} }
   return '';
 }
-function llmModelPath(t) { return path.join(dataDir(), 'models', LLM_TIERS[llmTierOf(t)].file); }
+// 安装包自带的两档模型（extraResources → resources/models）；源码里直接跑时看 native/llm/model
+function llmBundledPath(t) {
+  const cfg = LLM_TIERS[llmTierOf(t)];
+  const cands = [];
+  if (process.resourcesPath) cands.push(path.join(process.resourcesPath, 'models', cfg.file));
+  cands.push(path.join(__dirname, '..', 'native', 'llm', 'model', cfg.file));
+  for (const p of cands) { try { if (fs.statSync(p).size === cfg.size) return p; } catch (e) {} }
+  return '';
+}
+function llmModelPath(t) { const b = llmBundledPath(t); if (b) return b; return path.join(dataDir(), 'models', LLM_TIERS[llmTierOf(t)].file); }
 
 let llmChild = null, llmChildTier = '', llmPhase = 'idle', llmProgress = 0, llmError = '', llmLogTail = '', llmBusy = null;
 function llmEmit(obj) {
@@ -565,6 +575,7 @@ function llmFetchTo(url, part, tier, redirects) {
   });
 }
 async function llmEnsureModel(tier) {
+  if (llmBundledPath(tier.id)) return true;
   const mp = llmModelPath(tier.id);
   try {
     const st = fs.statSync(mp);
@@ -635,11 +646,12 @@ async function llmStatus() {
   let anyPresent = false;
   for (const id of LLM_TIER_ORDER) {
     const t = LLM_TIERS[id];
+    const bundled = !!llmBundledPath(id);
     let bytes = 0;
-    try { const st = fs.statSync(llmModelPath(id)); bytes = st.size; } catch (e) {}
-    const present = bytes === t.size;
+    try { const st = fs.statSync(bundled ? llmBundledPath(id) : llmModelPath(id)); bytes = st.size; } catch (e) {}
+    const present = bundled || bytes === t.size;
     if (present) anyPresent = true;
-    tiers.push({ id: t.id, name: t.name, size: t.size, license: t.license, present, bytes });
+    tiers.push({ id: t.id, name: t.name, size: t.size, license: t.license, present, bundled, bytes });
   }
   const engine = !!llmRuntimeDir();
   let running = !!llmChild;
@@ -651,7 +663,7 @@ async function llmStatus() {
     port: LLM_PORT, base: 'http://127.0.0.1:' + LLM_PORT + '/v1', model: LLM_MODEL_ID,
     tier: curTier, tiers, modelName: cur.name, modelLicense: cur.license, runtime: 'llama.cpp（MIT）',
     reasoningBudget: 0, modelFile: cur.file, modelSize: cur.size,
-    modelPresent: anyPresent, modelBytes: tiers.reduce((a, x) => a + x.bytes, 0),
+    modelPresent: anyPresent, modelBundled: tiers.every(x => x.bundled), modelBytes: tiers.reduce((a, x) => a + x.bytes, 0),
     phase: running ? 'running' : (llmBusy ? llmPhase : 'idle'), progress: llmProgress, error: llmError
   };
 }

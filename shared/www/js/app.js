@@ -372,7 +372,7 @@
       const isLocalBrain = (c.preset === 'local') || /:18082(\/|$)/.test(b) || c.apiModel === 'xiaoyu-local';
       if (isLocalBrain) {
         // 明确标注：这是本地模型，跑在本机，不联网
-        const acct = (window.LocalModel && LocalModel.t) ? LocalModel.t('acct') : '🧠 本地模型（本机运行 · 不联网）';
+        const acct = (window.LocalModel && LocalModel.t) ? LocalModel.t((LocalModel.isOffline && LocalModel.isOffline()) ? 'acct_b' : 'acct') : '🧠 本地模型（本机运行 · 不联网）';
         const lmn = (window.LocalModel && LocalModel.modelName) ? LocalModel.modelName() : '本地小模型';
         el.textContent = acct + ' · ' + (b || 'http://127.0.0.1:18082/v1') + ' · 模型 ' + (c.apiModel || 'xiaoyu-local') + ' · ' + lmn + ' · llama.cpp';
         if (tag) { tag.textContent = (window.LocalModel && LocalModel.t) ? LocalModel.t('tag', lmn) : ('🧠 当前大脑：本地模型 · ' + lmn + ' · 本机运行，不联网，不用 DSH/DSHA'); tag.classList.remove('hidden'); }

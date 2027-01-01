@@ -1,6 +1,7 @@
 package com.xiaoyu.gamepet;
 
 import android.content.Context;
+import android.content.res.AssetFileDescriptor;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -12,6 +13,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.nio.channels.FileChannel;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
@@ -23,7 +25,9 @@ import java.security.MessageDigest;
  * libllama_server.so，装完会被解到 nativeLibraryDir）；Qwen3 小模型（Apache-2.0）两档：
  *   fast   = Qwen3-0.6B（极速，约 378MB）
  *   better = Qwen3-1.7B（好一点，约 1.03GB，中文更顺）
- * 模型第一次使用时下载到 App 私有目录（只下一次，选哪档下哪档），之后完全离线在本机推理，说话不上传。
+ * 离线版 APK 的两档模型随安装包自带（assets/models/，zip 不压缩存放）；首次启用选哪档就把哪档从 APK 释放到
+ * App 私有目录（不用联网，只一次），之后完全离线在本机推理，说话不上传。
+ * 标准版 APK 不带模型：首次启用走网络下载（只下一次，选哪档下哪档），之后同样完全本机离线。
  * 启动带 --reasoning-budget 0 + enable_thinking=false，不让 Qwen3 一直「想」，直接出话。
  * 启动后在 127.0.0.1:18082 提供 OpenAI 兼容接口（model = xiaoyu-local），客户端里明确标注「本地模型」。
  * 整个进程共用一个实例（主界面和悬浮窗两个 WebView 查到的是同一个引擎）。
@@ -136,7 +140,8 @@ public class LlmEngine {
                 JSONObject t = new JSONObject();
                 File f = new File(modelPath(i));
                 long bytes = f.isFile() ? f.length() : 0;
-                boolean present = bytes == TIER_SIZES[i];
+                boolean bundled = assetPresent(i);
+                boolean present = bundled || bytes == TIER_SIZES[i];
                 if (present) anyPresent = true;
                 totalBytes += bytes;
                 t.put("id", TIER_IDS[i]);
@@ -144,6 +149,7 @@ public class LlmEngine {
                 t.put("size", TIER_SIZES[i]);
                 t.put("license", "Apache-2.0");
                 t.put("present", present);
+                t.put("bundled", bundled);
                 t.put("bytes", bytes);
                 arr.put(t);
             }
@@ -162,6 +168,7 @@ public class LlmEngine {
             o.put("modelFile", TIER_FILES[cur]);
             o.put("modelSize", TIER_SIZES[cur]);
             o.put("modelPresent", anyPresent);
+            o.put("modelBundled", assetPresent(0) && assetPresent(1));
             o.put("modelBytes", totalBytes);
             o.put("phase", run ? "running" : (busy ? phase : "idle"));
             o.put("progress", progress);
@@ -187,7 +194,8 @@ public class LlmEngine {
             }
             stopLocked();
             if (!modelPresent(ti)) {
-                downloadModel(ti);
+                boolean fromAsset = extractAsset(ti);
+                if (!fromAsset) downloadModel(ti);
             }
             phase = "starting";
             progress = 100;
@@ -226,7 +234,101 @@ public class LlmEngine {
         if (p != null) { try { p.destroy(); } catch (Throwable ignored) { } }
     }
 
-    /* ---------------- 模型下载 ---------------- */
+    /* ---------------- 从安装包释放自带模型 ---------------- */
+
+    /** 离线版 APK 的 assets/models 里是否带了这个模型（优先 openFd：不压缩存放、整档 >1GB 也安全）。 */
+    private boolean assetPresent(int ti) {
+        AssetFileDescriptor afd = null;
+        try {
+            afd = ctx.getAssets().openFd("models/" + TIER_FILES[ti]);
+            return afd.getLength() == TIER_SIZES[ti];
+        } catch (Throwable ignored) {
+        } finally { try { if (afd != null) afd.close(); } catch (Throwable ignored) { } }
+        InputStream is = null;
+        try { is = ctx.getAssets().open("models/" + TIER_FILES[ti]); return true; }
+        catch (Throwable t) { return false; }
+        finally { try { if (is != null) is.close(); } catch (Throwable ignored) { } }
+    }
+
+    /** 把离线版 APK 自带的那一档模型释放到私有目录（不联网）；资产不存在返回 false 让调用方走下载兜底。 */
+    private boolean extractAsset(int ti) throws Exception {
+        AssetFileDescriptor afd = null;
+        InputStream stream = null;
+        try { afd = ctx.getAssets().openFd("models/" + TIER_FILES[ti]); } catch (Throwable t) { afd = null; }
+        if (afd == null) {
+            try { stream = ctx.getAssets().open("models/" + TIER_FILES[ti]); }
+            catch (Throwable t) { return false; }
+        }
+
+        File dir = new File(ctx.getFilesDir(), "models");
+        if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("建不了模型目录：" + dir);
+        File out = new File(dir, TIER_FILES[ti]);
+        File part = new File(dir, TIER_FILES[ti] + ".part");
+        if (part.exists()) part.delete();
+        phase = "extract";
+        progress = 0;
+        try { emit(new JSONObject().put("phase", "extract").put("tier", TIER_IDS[ti]).put("progress", 0).put("total", TIER_SIZES[ti])); } catch (Throwable ignored) { }
+        long got = 0, lastEmit = 0;
+        long total = TIER_SIZES[ti];
+        OutputStream os = new FileOutputStream(part);
+        try {
+            byte[] buf = new byte[1048576];
+            if (afd != null) {
+                // 不压缩存放的大 asset：openFd 拿真实文件偏移 + 长度，分段拷贝，不受 AssetManager 单块大小限制
+                FileInputStream fis = new FileInputStream(afd.getFileDescriptor());
+                try {
+                    FileChannel ch = fis.getChannel();
+                    ch.position(afd.getStartOffset());
+                    long left = afd.getLength();
+                    if (left <= 0) left = total;
+                    while (left > 0) {
+                        int want = (int) Math.min(buf.length, left);
+                        int n = fis.read(buf, 0, want);
+                        if (n <= 0) break;
+                        os.write(buf, 0, n);
+                        got += n; left -= n;
+                        long now = System.currentTimeMillis();
+                        if (now - lastEmit > 400) {
+                            lastEmit = now;
+                            int pc = (int) Math.min(99, got * 100 / total);
+                            progress = pc;
+                            try { emit(new JSONObject().put("phase", "extract").put("tier", TIER_IDS[ti]).put("progress", pc).put("received", got).put("total", total)); } catch (Throwable ignored) { }
+                        }
+                    }
+                } finally { try { fis.close(); } catch (Throwable ignored) { } }
+            } else {
+                InputStream is = stream;
+                try {
+                    int n;
+                    while ((n = is.read(buf)) > 0) {
+                        os.write(buf, 0, n);
+                        got += n;
+                        long now = System.currentTimeMillis();
+                        if (now - lastEmit > 400) {
+                            lastEmit = now;
+                            int pc = (int) Math.min(99, got * 100 / total);
+                            progress = pc;
+                            try { emit(new JSONObject().put("phase", "extract").put("tier", TIER_IDS[ti]).put("progress", pc).put("received", got).put("total", total)); } catch (Throwable ignored) { }
+                        }
+                    }
+                } finally { try { is.close(); } catch (Throwable ignored) { } }
+            }
+            os.flush();
+        } finally {
+            try { os.close(); } catch (Throwable ignored) { }
+            try { if (afd != null) afd.close(); } catch (Throwable ignored) { }
+        }
+        if (got != TIER_SIZES[ti]) {
+            try { if (part.exists()) part.delete(); } catch (Throwable ignored) { }
+            throw new IllegalStateException("安装包内模型不完整（" + got + " 字节）");
+        }
+        if (out.exists()) out.delete();
+        if (!part.renameTo(out)) throw new IllegalStateException("模型存盘失败");
+        progress = 100;
+        return true;
+    }
+
+    /* ---------------- 模型下载（兜底：安装包没带模型时） ---------------- */
 
     private void downloadModel(int ti) throws Exception {
         File dir = new File(ctx.getFilesDir(), "models");
