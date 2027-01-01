@@ -298,22 +298,26 @@
         return r;
       };
       // 2.9.1：桌宠不许出界面——整个角色必须完整留在可视区域里（拖不出、甩不出去、也不许缩到只剩一条边）。
-      // 底部工具栏算界面的一部分，所以下边界贴到工具栏上沿；高度不够时至少保证头在屏幕里。
-      // pad：拖动时角色会放大 1.05 并斜 6°，包围盒四周多出约 16~20px，边界要相应收进去，拎起来时也不越界
+      // 2.9.2：立绘/动画帧是 640×360，人物只画在中间一小块（idle.png 非透明像素 x 33.3%~66.6%、y 17.5%~91.7%），
+      // 两侧全是透明留白；如果按整个 <img> 的盒子算，391px 宽的透明框在 390px 宽的手机上横向余量正好是 0，
+      // 又变成 2.7.5 修过的「只能上下拖」。边界改按可见人物本体算，透明边可以出界面、人物本体不许出去。
+      const BODY = { x0: 0.333, x1: 0.666, y0: 0.175, y1: 0.917 };
       const limits = (pad) => {
         const r = baseRect();
         const m = pad || 0;
+        const bx = r.left + r.width * BODY.x0, bw = r.width * (BODY.x1 - BODY.x0);
+        const by = r.top + r.height * BODY.y0, bh = r.height * (BODY.y1 - BODY.y0);
         let bottom = window.innerHeight;
         const bar = document.getElementById('bar');
         if (bar && bar.offsetParent !== null) {
           const br = bar.getBoundingClientRect();
           if (br.height > 0 && br.top > 0 && br.top < bottom) bottom = br.top;
         }
-        const minX = m - r.left;
-        const maxX = Math.max(minX, window.innerWidth - m - r.width - r.left);
-        const minY = m - r.top;
-        const maxY = Math.max(minY, bottom - m - r.height - r.top);
-        return { minX, maxX, minY, maxY, w: r.width, h: r.height, bottom };
+        const minX = m - bx;
+        const maxX = Math.max(minX, window.innerWidth - m - bw - bx);
+        const minY = m - by;
+        const maxY = Math.max(minY, bottom - m - bh - by);
+        return { minX, maxX, minY, maxY, w: bw, h: bh, bottom };
       };
       const clampPos = () => {
         const L = limits(0);

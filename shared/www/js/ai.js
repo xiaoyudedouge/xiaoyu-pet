@@ -201,6 +201,7 @@
     /* 设置里的「测试连接」：并发探所有候选路径，边出结果边显示 */
     async probe(onLine) {
       const c = window.CFG;
+      const TT = (x) => (window.I18N && typeof I18N.t === 'function') ? I18N.t(x) : x;
       const body = { model: c.apiModel || 'x', messages: [{ role: 'user', content: 'ping' }], max_tokens: 16, stream: false };
       const base = String(c.apiBase || '').trim();
       if (!base) { const m = ['还没填接口地址：先在上面填 http://127.0.0.1:8000 这种']; if (onLine) onLine(m); return m; }
@@ -210,25 +211,60 @@
       const urls = this.candidateUrls();
       const results = new Array(urls.length).fill('');
       const flush = () => { if (onLine) onLine(results.filter(Boolean)); };
+      let anyOk = false, anyAuth = false;
       await Promise.all(urls.map(async (url, i) => {
         let line = url + ' → ';
         const t0 = Date.now();
         try {
           const res = await Bridge.http({ url, method: 'POST', headers, body: JSON.stringify(body), timeout: 8000 });
           const ms = Date.now() - t0;
-          if (!res || res.status === 0) line += '连不上（' + ((res && res.error) || '端口没开/地址不对') + '）';
-          else if ((res.status | 0) === 200) {
-            let ok = false;
-            try { const d = JSON.parse(res.text); ok = !!(d.choices || d.message || d.response || d.content); } catch (e) {}
-            line += ok ? ('✅ 通 · ' + ms + 'ms') : '200 但不是对话接口';
-            if (ok) c.apiOkUrl = url;
-          } else if (res.status === 401 || res.status === 403) line += '要鉴权（HTTP ' + res.status + '）';
-          else if (res.status === 404 || res.status === 405) line += '这个路径没接口（忽略就行）';
-          else line += 'HTTP ' + res.status;
-        } catch (e) { line += '出错：' + e.message; }
+          if (!res || res.status === 0) { line += TT('连不上') + '（' + ((res && res.error) || TT('端口没开/地址不对')) + '）'; }
+          else {
+            if ((res.status | 0) === 200) {
+              let ok = false;
+              try { const d = JSON.parse(res.text); ok = !!(d.choices || d.message || d.response || d.content); } catch (e) {}
+              line += ok ? (TT('✅ 通 ·') + ' ' + ms + 'ms') : TT(TT('200 但不是对话接口'));
+              if (ok) { c.apiOkUrl = url; anyOk = true; }
+            } else if (res.status === 401 || res.status === 403) { line += TT('要鉴权') + '（HTTP ' + res.status + '）'; anyAuth = true; }
+            else if (res.status === 404 || res.status === 405) line += TT('这个路径没接口（忽略就行）');
+            else line += 'HTTP ' + res.status;
+          }
+        } catch (e) { line += TT('出错：') + e.message; }
         results[i] = line;
         flush();
       }));
+      // 2.9.2：填的地址整个连不上（例如卸载重装后留下的 127.0.0.1:8080 旧预设，可插件其实在 8000），
+      // 顺手扫一下本机/同网段的插件和 DSH，找到就直接切过去再测一次，别让用户自己猜端口
+      if (!anyOk && !anyAuth) {
+        const d = await this.discover(m => { results.push(TT('（自动找）') + m); flush(); });
+        if (d && d.ok) {
+          if (onLine) onLine(results.slice());
+          try {
+            const c2 = window.CFG;
+            const h2 = { 'Content-Type': 'application/json' };
+            if (c2.apiKey) h2['Authorization'] = 'Bearer ' + c2.apiKey;
+            const urls2 = this.candidateUrls();
+            const res2 = [];
+            for (const url of urls2) {
+              let line = url + ' → ';
+              try {
+                const res = await Bridge.http({ url, method: 'POST', headers: h2, body: JSON.stringify(body), timeout: 8000 });
+                if (!res || res.status === 0) line += TT('连不上') + '（' + ((res && res.error) || TT('端口没开/地址不对')) + '）';
+                else if ((res.status | 0) === 200) {
+                  let ok = false;
+                  try { const dd = JSON.parse(res.text); ok = !!(dd.choices || dd.message || dd.response || dd.content); } catch (e) {}
+                  line += ok ? TT('✅ 通（已自动切到这个地址）') : TT('200 但不是对话接口');
+                  if (ok) c2.apiOkUrl = url;
+                } else if (res.status === 401 || res.status === 403) { line += TT('要鉴权') + '（HTTP ' + res.status + '）'; anyAuth = true; }
+                else line += 'HTTP ' + res.status;
+              } catch (e) { line += TT('出错：') + e.message; }
+              res2.push(line);
+            }
+            results.push(...res2);
+            flush();
+          } catch (e) {}
+        }
+      }
       try { window.CONFIG.save(); } catch (e) {}
       return results;
     },
@@ -259,14 +295,23 @@
       const pet = petHits.filter(Boolean)[0];
       if (pet) {
         const base = 'http://' + pet.host + ':' + pet.port;
-        window.CFG.apiBase = (pet.info.base || base + '/v1');
+        // 2.9.2：一律用「我们是从哪个 host:port 探到它的」拼地址。插件自报的 base 在局域网/0.0.0.0 时是它自己眼里的 127.0.0.1，
+        // 手机照着填就变成连手机自己（就是之前「自动找 DSH 后连 127.0.0.1:8080 连不上」的坑）。
+        window.CFG.apiBase = base + '/v1';
         if (pet.info.model) window.CFG.apiModel = pet.info.model;
         window.CFG.apiKey = '';
         window.CFG.apiOkUrl = '';
         window.CFG.preset = 'dsh';
+        let tok = '';
+        if (pet.info.auth_required) {
+          const r0 = await Bridge.http({ url: base + '/', method: 'GET', headers: {}, timeout: 1500 });
+          if (r0 && (r0.status | 0) === 200) { const m = String(r0.text || '').match(/id="xyTok"[^>]*>([A-Za-z0-9_\-]{16,})</); if (m) tok = m[1]; }
+          if (!tok) tok = await this._fetchLocalToken(base);
+          if (tok) window.CFG.apiKey = tok;
+        }
         try { window.CONFIG.save(); } catch (e) {}
-        say('✅ 找到小鱼插件：' + base + '（模型 ' + (window.CFG.apiModel || '未知') + '）');
-        return { ok: true, kind: 'plugin', base: base, lines: found };
+        say('✅ 找到小鱼插件：' + base + '（模型 ' + (window.CFG.apiModel || '未知') + (tok ? '，已带上鉴权 token' : '') + '）');
+        return { ok: true, kind: 'plugin', base: base, token: tok, lines: found };
       }
 
       // 第二优先：任何 OpenAI 兼容服务的 /v1/models
@@ -310,7 +355,7 @@
         const b = lan.best;
         window.CFG.apiBase = b.base || ('http://' + b.host + ':' + b.port + '/v1');
         window.CFG.apiModel = b.model || window.CFG.apiModel;
-        window.CFG.apiKey = ''; window.CFG.apiOkUrl = '';
+        window.CFG.apiKey = b.token || ''; window.CFG.apiOkUrl = '';
         window.CFG.preset = 'dsh';
         try { window.CONFIG.save(); } catch (e) {}
         say('✅ 已接上另一台设备：' + b.host + ':' + b.port + '（' + b.label + '）');

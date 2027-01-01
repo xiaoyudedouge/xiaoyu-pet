@@ -88,6 +88,12 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 
 
+### 2.9.2 (plugin 2.3.25)
+- **"Can't connect" heals itself**: if nothing answers at the saved address (for example a stale `127.0.0.1:8080` preset left after a reinstall, while the plugin is on `8000`), the test now scans local `8000` and the LAN for the Xiaoyu plugin / DSH, switches to it, grabs the token into API Key and retries.
+- **Auto-find no longer writes 127.0.0.1**: when the plugin is found over the LAN, the address uses the actual `IP:port` that answered instead of the plugin's self-reported `127.0.0.1`; the find buttons also save the token they got.
+- **Free dragging restored**: bounds are now computed from the visible character body, not the whole 16:9 frame whose transparent side padding left zero horizontal room (fixes the "vertical-only drag" regression from 2.9.1); the body still stays inside the screen and above the bottom bar.
+- **Test results follow the UI language**: no more Simplified Chinese mixed into 繁體 / English / 日本語 / 한국어 result lines.
+
 ### 2.9.1 (plugin 2.3.24)
 - **Festival skin never freezes anymore**: the festival animation no longer plays once and then sits on a still PNG for 9–18 s (introduced in 2.8.9, it looked stuck). The 2–4 seasonal actions now play back-to-back in rotation, and rotation resumes after random acts or click responses. The still image is only a fallback when every animation fails to load.
 - **Action names in all six languages**: all 115 action names and 13 group names in the action panel are now translated into Traditional Chinese (TW/HK), English, Japanese and Korean — previously most stayed Simplified Chinese in other languages.

@@ -402,7 +402,7 @@
     };
     function afterConnect(best, place) {
       AI.applyEndpoint({
-        base: best.base, model: best.model, key: '',
+        base: best.base, model: best.model, key: best.token || '',
         preset: best.kind === 'plugin' ? 'dsha' : (best.kind === 'ollama' ? 'ollama' : 'dsh'),
         label: epLabelOf(best), probe: best,
       });
@@ -766,7 +766,7 @@
       const r = await AI.discover(lines => { out.textContent = lines.join('\n'); });
       $('#apiBase').value = c.apiBase || '';
       $('#apiModel').value = c.apiModel || '';
-      $('#apiKey').value = '';
+      $('#apiKey').value = c.apiKey || '';
       out.textContent = r.lines.join('\n') + (r.ok ? '\n（已自动填好并保存，直接说话就行）' : '');
       if (r.ok) { await AI.chat('在吗？一句话回我', { forceLLM: true, noStore: true }); Pet.say('脑子通了，本鱼在。'); }
     };
