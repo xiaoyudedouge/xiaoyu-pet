@@ -79,18 +79,67 @@
   function hideVideosForPng() {
     cur = ''; curLoop = false;
     clearTimeout(actTimer);
+    clearTimeout(loadTimer);
+    clearTimeout(retryTimer);
+    playToken += 1;
     onceNext = null;
     activeEl = null;
     setHas(false);
-    for (const v of videos) { try { v.pause(); v.classList.remove('is-front'); } catch (e) {} }
+    for (const v of videos) { try { v.pause(); v.classList.remove('is-front'); v.onloadeddata = null; v.onerror = null; v.onstalled = null; v.onabort = null; v.onended = null; } catch (e) {} }
   }
   // 兜底：节日动画资源全部不可用 → 常驻皮肤 PNG 静帧（下次点/切回待机还会再试）
   function skinStill() { hideVideosForPng(); skinPaused = true; }
   function skinReset() { skinPaused = false; }
 
+  /* 2.9.10：点击回应在部分安卓 WebView 上解不出带透明的 webm，会露出 <video> 的灰底播放键占位。
+     现在每个动作加载都带 error / stalled / abort / 1.6s 超时看门狗：
+       · 某个动作失败 → 记进 badSlugs，以后不再选它，画面保留原来的待机视频（没有就退回静态 PNG）
+       · 连待机 idle 都失败 → 整个动作层退回静态 PNG，不再拿空/坏视频去占位 */
+  const badSlugs = new Set();
+  let videoDead = false;
+  let playToken = 0;
+  let loadTimer = null;
+  let retryTimer = null;
+  const failLog = [];
+
+  function clearLoadWatch() { clearTimeout(loadTimer); loadTimer = null; }
+
+  function failPlay(el, slug, token, why) {
+    if (token !== playToken) return;
+    failLog.push(slug + ':' + (why || '?')); if (failLog.length > 20) failLog.shift();
+    clearLoadWatch();
+    clearTimeout(actTimer);
+    if (festSkinOn() && festSkinPool().indexOf(slug) >= 0) {
+      // 某条节日动作加载失败：拉黑它，下一次自动换池子里的别的；全挂了才转 PNG 定格
+      skinBad.add(slug); skinPicked = '';
+      try { el.pause(); } catch (e) {}
+      el.classList.remove('is-front');
+      if (activeEl === el) activeEl = null;
+      play(PRE, { loop: true, restart: true });
+      return;
+    }
+    badSlugs.add(slug);
+    try { el.pause(); } catch (e) {}
+    el.classList.remove('is-front');
+    if (activeEl === el) activeEl = null;
+    if (slug === PRE || slug === 'idle') {
+      // 待机动画都放不了：退回静态 PNG 立绘，不再让坏掉的 <video> 留在前台
+      videoDead = true;
+      hideVideosForPng();
+      return;
+    }
+    // 点击/随机动作放不了：保留原来的待机画面；没有健康画面时才退回静态 PNG
+    const hasFront = videos.some(v => v !== el && v.classList.contains('is-front') && !v.error && v.readyState >= 2);
+    if (!hasFront) setHas(false);
+    onceNext = null;
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => { if (token === playToken) play(PRE, { loop: true, restart: true }); }, 160);
+  }
+
   function play(slug, opt) {
     opt = opt || {};
     if (!slug || !videos.length) return;
+    if (videoDead) { setHas(false); return; }
     if (slug === PRE) {
       if (!festSkinOn()) { skinReset(); }
       else if (opt.loop) {
@@ -109,6 +158,18 @@
         }
       }
     }
+    // 已确认解不了的动作直接跳过：不回视频、不露灰底占位，过一会儿回待机
+    if (badSlugs.has(slug)) {
+      if (slug === PRE || slug === 'idle') {
+        videoDead = true;
+        hideVideosForPng();
+        return;
+      }
+      const skipToken = ++playToken;
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => { if (skipToken === playToken) play(PRE, { loop: true, restart: true }); }, 200);
+      return;
+    }
     // 同一个动作、同一种播放方式（循环/一次性）已在播就不重起；
     // 一次性播完要切回同名皮肤循环动画（或反过来）时必须重起，否则会卡住不动
     const wantLoop = !!opt.loop;
@@ -120,51 +181,55 @@
     curLoop = wantLoop;
     lastOpt = opt;
     clearTimeout(actTimer);
+    clearTimeout(retryTimer);
+    clearLoadWatch();
     onceNext = opt.next || null;
 
+    const token = ++playToken;
     const el = videos[front];
     const other = videos[1 - front];
-    el.src = BASE + slug + '.webm';
     el.loop = !!opt.loop;
     el.muted = true;
     el.autoplay = true;
     el.playsInline = true;
-    el.onended = () => { if (!el.loop) backToIdle(); };
-    el.onerror = () => {
-      if (festSkinOn() && festSkinPool().indexOf(slug) >= 0) {
-        // 某条节日动作加载失败：拉黑它，下一次自动换池子里的别的；全挂了才转 PNG 定格
-        skinBad.add(slug); failed = 0; skinPicked = '';
-        play(PRE, { loop: true, restart: true });
-        return;
-      }
-      failed += 1;
-      if (failed >= 2) { setHas(false); cur = ''; }
-      else backToIdle();
-    };
+    el.onended = () => { if (token === playToken && !el.loop) backToIdle(); };
+    el.onerror = () => failPlay(el, slug, token, 'error');
+    el.onabort = null;
+    el.onstalled = () => { if (token === playToken && el.readyState < 2) failPlay(el, slug, token, 'stalled'); };
 
-    // 等新视频首帧出来再切到前台：旧视频先留着，避免空帧/两帧叠加重影
+    // 等新视频首帧出来再切到前台：旧视频先留着，避免空帧/两帧叠加重影；
+    // 没等到首帧（解码失败/卡住/超时）就一直不切前台，旧画面继续亮着，不会露出灰底播放键
     const show = () => {
+      if (token !== playToken || el.error || el.readyState < 2 || !el.videoWidth) return;
+      clearLoadWatch();
       el.classList.add('is-front');
       if (other) other.classList.remove('is-front');
       front = 1 - front;
       activeEl = el;
       setHas(true);
     };
-    if (el.readyState >= 2) show();
-    else el.addEventListener('loadeddata', show, { once: true });
+    el.onloadeddata = show;
+    el.src = BASE + slug + '.webm';
+    if (el.readyState >= 2 && el.videoWidth) show();
+    else loadTimer = setTimeout(() => { if (token === playToken && !(el.readyState >= 2 && el.videoWidth)) failPlay(el, slug, token, 'timeout'); }, 1600);
 
-    const p = el.play();
-    if (p && p.catch) p.catch(() => { /* 自动播放被拦，等用户点一下 */ });
+    try {
+      const p = el.play();
+      if (p && p.catch) p.catch((err) => {
+        // 自动播放被拦不算素材坏；NotSupported 才按失败处理
+        if (err && err.name === 'NotSupportedError') failPlay(el, slug, token, 'notsupported');
+      });
+    } catch (e) {}
 
     if (!opt.loop) {
       // 兜底超时：素材加载失败/ended 不触发时，到时也回待机（不硬编码动画长度）
       const dur = opt.ms || 3600;
-      actTimer = setTimeout(backToIdle, dur);
+      actTimer = setTimeout(() => { if (token === playToken) backToIdle(); }, dur);
       // 拿到真实时长后把兜底超时收紧到「本条约时长 + 0.8 秒」，下一条接得更顺
       const tune = () => {
-        if (!isFinite(el.duration) || el.duration <= 0) return;
+        if (token !== playToken || !isFinite(el.duration) || el.duration <= 0) return;
         clearTimeout(actTimer);
-        actTimer = setTimeout(backToIdle, Math.min(dur, Math.ceil(el.duration * 1000) + 800));
+        actTimer = setTimeout(() => { if (token === playToken) backToIdle(); }, Math.min(dur, Math.ceil(el.duration * 1000) + 800));
       };
       if (el.readyState >= 1) tune();
       else el.addEventListener('loadedmetadata', tune, { once: true });
@@ -285,7 +350,7 @@
   /* ---------- 后台回来续播：App 退后台/熄屏时 WebView 会把 <video> 停掉，
        回来不重新 play() 就一直卡在最后一帧（看着像动不了），这里统一救活 ---------- */
   function resume() {
-    if (!videos.length) return;
+    if (!videos.length || videoDead) return;
     try {
       if (!cur) { play(PRE, { loop: true, restart: true }); return; }
       const el = activeEl || document.querySelector('#petWrap .petV.is-front');
@@ -325,7 +390,7 @@
     /* 按 slug 点播一个时节/任意动作（菜单点菜、节日联动共用） */
     season: (slug) => play(slug, { ms: 4200 }),
     lastPick: () => lastPick,
-    skinState: () => ({ resting: false, still: skinPaused, failed: Array.from(skinBad), cur, curLoop, picked: skinPicked, idx: skinIdx }),
+    skinState: () => ({ resting: false, still: skinPaused || videoDead, videoDead, bad: Array.from(badSlugs), failed: Array.from(skinBad), failLog: failLog.slice(), cur, curLoop, picked: skinPicked, idx: skinIdx }),
     groups: GROUPS,
     zh,
     credits: '角色与动作素材：PC2005-cloud · https://github.com/PC2005-cloud/dsh-pet',

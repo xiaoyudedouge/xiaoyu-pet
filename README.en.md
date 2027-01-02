@@ -90,6 +90,7 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 - The plugin-market registry `app-market.json` is now an Ed25519-signed envelope `{payload, sig}`: the app verifies the signature before use, discards tampered / unsigned / oversized lists, and falls back to the 68 built-in plugins; cached lists are stored as signed envelopes and re-verified on read.
 - All 68 plugins localized in six languages; the offline edition shows `Offline Ver-2.9.10`.
+- Pet click reactions no longer show the grey video placeholder on some Android WebViews: the 5 click animations are re-encoded as VP8 with alpha, and failures are skipped with a static PNG fallback.
 
 ### 2.9.9 (plugin 2.3.32)
 
