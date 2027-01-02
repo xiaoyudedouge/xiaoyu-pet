@@ -86,6 +86,12 @@ https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
 
 ## 更新记录
 
+### 2.9.8（配套插件 2.3.31）
+
+- **插件市场扩充到 68 个插件**：保留原有 16 个精选，新增 38 个 GitHub 高星/实用 DSH 插件，并补进抖音、B 站热门的 dsh-pet 桌宠、billion-context 长上下文压缩、dsh-unlag 原地刷新、皮肤市场、过程树、产出台画廊、Minecraft Agent、STM32 固件工具、meow-memory、Design Studio 等。
+- 所有新增插件都核实过可安装，安装地址固定到具体 commit；monorepo 的 dsh-pet 用 npm 同版本固定 tarball；继续排除千问本地模型、破甲越狱和 NSFW 插件。
+- 更新检查脚本支持 monorepo 子目录和 npm tarball；离线版版本号显示 `Offline Ver-2.9.8`。
+
 ### 2.9.7（配套插件 2.3.30）
 
 - **新增「插件市场」标签页（六语同步）**：收集 GitHub 上的 DSH 社区插件（内置 16 个精选 + 远端清单更新），卡片显示来源仓库、星标、版本和说明，可搜索、刷新、复制安装地址。

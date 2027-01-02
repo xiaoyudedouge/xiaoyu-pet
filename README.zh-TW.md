@@ -86,6 +86,12 @@ https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
 
 ## 更新記錄
 
+### 2.9.8（配套外掛 2.3.31）
+
+- **外掛市集擴充到 68 個外掛**：保留原有 16 個精選，新增 38 個 GitHub 高星/實用 DSH 外掛，並補進抖音、B 站熱門的 dsh-pet 桌寵、billion-context 長上下文壓縮、dsh-unlag 原地刷新、面板面板皮膚（皮膚市集）、過程樹、產出台畫廊、Minecraft Agent、STM32 韌體工具、meow-memory、Design Studio 等。
+- 所有新增外掛都核實過可安裝，安裝位址固定到具體 commit；monorepo 的 dsh-pet 用 npm 同版本固定 tarball；繼續排除千問本地模型、破甲越獄和 NSFW 外掛。
+- 更新檢查腳本支援 monorepo 子目錄和 npm tarball；離線版版本號顯示 `Offline Ver-2.9.8`。
+
 ### 2.9.7（配套外掛 2.3.30）
 
 - **新增「插件市場」分頁（六語同步）**：收集 GitHub 上的 DSH 社群外掛（內建 16 個精選 + 遠端清單更新），卡片顯示來源倉庫、星標、版本和說明，可搜尋、重新整理、複製安裝網址。

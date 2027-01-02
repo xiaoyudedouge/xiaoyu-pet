@@ -86,6 +86,12 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 ## Changelog
 
+### 2.9.8 (plugin 2.3.31)
+
+- **Plugin market expanded from 16 to 68 GitHub DSH community plugins**: kept the original 16 picks, added 38 high-star/practical plugins, and included the popular Douyin / Bilibili picks — dsh-pet desktop pet, billion-context long-context compression, dsh-unlag in-place reload, skin market, process tree, output gallery, Minecraft Agent, STM32 firmware toolkit, meow-memory, Design Studio and more.
+- Every added entry was verified installable and its spec is pinned to a specific commit; the monorepo dsh-pet uses a pinned npm tarball of the same version; Qwen local models, jailbreak and NSFW plugins remain excluded.
+- The update checker now handles monorepo subdirectory manifests and npm tarballs; the offline edition shows `Offline Ver-2.9.8`.
+
 ### 2.9.7 (plugin 2.3.30)
 
 - **New "Plugins" tab (six languages synced)**: collects community DSH plugins from GitHub (16 built-in picks plus a remote list update). Cards show the source repo, stars, version and description, with search, refresh and copy-address controls.

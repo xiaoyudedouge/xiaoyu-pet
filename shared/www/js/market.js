@@ -233,7 +233,7 @@
       const spec = String(r.spec || '').trim();
       if (!id || !name || !spec || seen[id]) continue;
       if (isExcluded(r)) continue;
-      if (!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/(archive|releases)\/[A-Za-z0-9_./-]+$/.test(spec)) continue;
+      if (!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/(archive|releases)\/[A-Za-z0-9_./-]+$/.test(spec) && !/^https:\/\/registry\.npmjs\.org\/[A-Za-z0-9_.@/-]+\/-\/[A-Za-z0-9_.-]+\.tgz$/.test(spec)) continue;
       if (!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(String(r.repo || ''))) continue;
       seen[id] = 1;
       out.push({
