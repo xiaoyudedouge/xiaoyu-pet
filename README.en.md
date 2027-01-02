@@ -86,6 +86,11 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 ## Changelog
 
+### 2.9.9 (plugin 2.3.32)
+
+- **Plugin market content localized**: all 68 plugins now have translated names, categories and descriptions for 繁體中文 (HK), 繁體中文 (TW), English, 日本語 and 한국어; cards re-render instantly when the language changes, and Japanese / English / Korean UIs no longer show Chinese descriptions. Search matches any language.
+- The remote registry adds an `i18n` field with fallback to Chinese; the offline edition shows `Offline Ver-2.9.9`.
+
 ### 2.9.8 (plugin 2.3.31)
 
 - **Plugin market expanded from 16 to 68 GitHub DSH community plugins**: kept the original 16 picks, added 38 high-star/practical plugins, and included the popular Douyin / Bilibili picks — dsh-pet desktop pet, billion-context long-context compression, dsh-unlag in-place reload, skin market, process tree, output gallery, Minecraft Agent, STM32 firmware toolkit, meow-memory, Design Studio and more.

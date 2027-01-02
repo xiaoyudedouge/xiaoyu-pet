@@ -60,6 +60,8 @@ Plugin and app ship as a matched pair. The plugin declares the matching app vers
 
 | Plugin | Client | Notes |
 |---|---|---|
+| 2.3.32 | 2.9.9 | See CHANGELOG — 2.3.32 (no API changes, version follows; client 2.9.9: all 68 market plugins localized in six languages; offline edition shows `Offline Ver-2.9.9`) |
+|---|---|---|
 | 2.3.31 | 2.9.8 | See CHANGELOG — 2.3.31 (no API changes, version follows; client 2.9.8: plugin market expanded to 68 GitHub DSH plugins incl. Douyin/Bilibili picks; offline edition shows `Offline Ver-2.9.8`) |
 |---|---|---|
 | 2.3.25 | 2.9.2 | see CHANGELOG — 2.3.25 entry (plugin API unchanged, version sync; client 2.9.2: connection test auto-discovers the plugin and adopts token, LAN auto-find uses the real host:port + token, drag bounds use the visible body so horizontal dragging is free again, probe text localized) |

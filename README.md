@@ -86,6 +86,11 @@ https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
 
 ## 更新记录
 
+### 2.9.9（配套插件 2.3.32）
+
+- **插件市场插件内容多语言**：68 个插件的名称、分类和说明补齐 繁體中文（HK）/ 繁體中文（TW）/ English / 日本語 / 한국어 译稿，切换语言时卡片即时重绘；日文、英文、韩文界面不再显示中文说明，搜索支持任意语言。
+- 远端清单新增 `i18n` 字段，缺译稿自动回退中文；离线版显示 `Offline Ver-2.9.9`。
+
 ### 2.9.8（配套插件 2.3.31）
 
 - **插件市场扩充到 68 个插件**：保留原有 16 个精选，新增 38 个 GitHub 高星/实用 DSH 插件，并补进抖音、B 站热门的 dsh-pet 桌宠、billion-context 长上下文压缩、dsh-unlag 原地刷新、皮肤市场、过程树、产出台画廊、Minecraft Agent、STM32 固件工具、meow-memory、Design Studio 等。

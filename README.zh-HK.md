@@ -86,6 +86,11 @@ https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
 
 ## 更新記錄
 
+### 2.9.9（配套外掛 2.3.32）
+
+- **外掛市場外掛內容多語言**：68 個外掛的名稱、分類和說明補齊 繁體中文（HK）/ 繁體中文（TW）/ English / 日本語 / 한국어 譯稿，切換語言時卡片即時重繪；日文、英文、韓文介面不再顯示中文說明，搜尋支援任意語言。
+- 遠端清單新增 `i18n` 欄位，缺譯稿自動回退中文；離線版顯示 `Offline Ver-2.9.9`。
+
 ### 2.9.8（配套外掛 2.3.31）
 
 - **外掛市場擴充到 68 個外掛**：保留原有 16 個精選，新增 38 個 GitHub 高星/實用 DSH 外掛，並補進抖音、B 站熱門的 dsh-pet 桌寵、billion-context 長上下文壓縮、dsh-unlag 原地刷新、皮膚市場、過程樹、產出台畫廊、Minecraft Agent、STM32 韌體工具、meow-memory、Design Studio 等。

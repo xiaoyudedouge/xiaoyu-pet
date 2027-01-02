@@ -8,20 +8,20 @@ Unicode true
 ; 可与标准版并存；win-unpacked 由 electron-builder 用离线版参数打出，主程序名 小鱼陪你打游戏·离线版.exe。
 ; 用 zlib 压缩（GGUF 本身几乎压不动，lzma 会慢很多）；标准版仍发便携版 exe。
 !define APPNAME "小鱼陪你打游戏·离线版"
-!define APPVERSION "2.9.8"
+!define APPVERSION "2.9.9"
 
 Name "${APPNAME}"
-OutFile "../dist/小鱼陪你打游戏-2.9.8-离线版-安装版.exe"
+OutFile "../dist/小鱼陪你打游戏-2.9.9-离线版-安装版.exe"
 InstallDir "$LOCALAPPDATA\Programs\小鱼陪你打游戏 离线版"
 InstallDirRegKey HKCU "Software\小鱼陪你打游戏 离线版" "InstallDir"
 RequestExecutionLevel user
 SetCompressor zlib
 
-VIProductVersion "2.9.8.0"
+VIProductVersion "2.9.9.0"
 VIAddVersionKey /LANG=2052 "ProductName" "${APPNAME}"
 VIAddVersionKey /LANG=2052 "FileDescription" "小鱼陪你打游戏 离线版 安装程序（自带 Qwen3-0.6B / 1.7B 本地模型）"
-VIAddVersionKey /LANG=2052 "FileVersion" "2.9.8.0"
-VIAddVersionKey /LANG=2052 "ProductVersion" "2.9.8"
+VIAddVersionKey /LANG=2052 "FileVersion" "2.9.9.0"
+VIAddVersionKey /LANG=2052 "ProductVersion" "2.9.9"
 VIAddVersionKey /LANG=2052 "CompanyName" "小鱼"
 VIAddVersionKey /LANG=2052 "LegalCopyright" "小鱼陪你打游戏"
 
