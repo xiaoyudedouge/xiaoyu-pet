@@ -22,10 +22,10 @@
     "repo": "https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin",
     "category": "连接",
     "stars": 0,
-    "version": "2.3.30",
+    "version": "2.3.34",
     "pkg": "dsh-xiaoyu-plugin",
     "desc": "把「小鱼陪你打游戏」桌宠接上 DSH / DeepSeek / Ollama：固定端口、自动发现、OpenAI 兼容，也能单独 node index.js 运行。",
-    "spec": "https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/archive/03c4e86a2d86feff32c7ba48991ecb81a91f2734.tar.gz",
+    "spec": "https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/archive/75199ff7279a42fe1b1bb6b71a22423b7b676e70.tar.gz",
     "i18n": {
       "hk": {
         "name": "小魚陪你打遊戲 · DSH 插件",
@@ -99,11 +99,11 @@
     "author": "alchaincyf",
     "repo": "https://github.com/alchaincyf/nuwa-skill",
     "category": "技能",
-    "stars": 41757,
+    "stars": 41790,
     "version": "2.0.3",
     "pkg": "huashu-nuwa",
     "desc": "把一个人物或角色蒸馏成可运行的思维 Skill，让智能体按这个人的方式思考和工作。",
-    "spec": "https://github.com/alchaincyf/nuwa-skill/archive/9ea3fb2512db53860639acce36ac04873073a720.tar.gz",
+    "spec": "https://github.com/alchaincyf/nuwa-skill/archive/7f7e6e191ef09ed598e534886b7031158675d19b.tar.gz",
     "i18n": {
       "hk": {
         "name": "Nuwa 女媧 · 把任何人蒸餾成思維 Skill",
@@ -216,11 +216,11 @@
     "author": "superdesigndev",
     "repo": "https://github.com/superdesigndev/treg",
     "category": "工具",
-    "stars": 11816,
+    "stars": 11825,
     "version": "0.33.0",
     "pkg": "treg-dsh",
     "desc": "按用量付费的工具网关：把 4000 多个对智能体友好的工具接进 DSH，不用包月订阅。",
-    "spec": "https://github.com/superdesigndev/treg/archive/1ebe774f41e28605758398ee351ea04b933bf527.tar.gz",
+    "spec": "https://github.com/superdesigndev/treg/archive/8065c31a2d9f71d424caef481dad6a3bfb69c917.tar.gz",
     "i18n": {
       "hk": {
         "name": "treg · 4000+ 智能體工具網關",
@@ -255,11 +255,11 @@
     "author": "elysia395",
     "repo": "https://github.com/elysia395/dsh-wallpaper-engine",
     "category": "界面",
-    "stars": 11776,
+    "stars": 11843,
     "version": "1.5.6",
     "pkg": "dsh-plugin-wallpaper-engine",
     "desc": "把本机 Wallpaper Engine 壁纸放到 DSH 网页界面背后，带可调节模糊、边框和液体玻璃风格。",
-    "spec": "https://github.com/elysia395/dsh-wallpaper-engine/archive/1e01ff32bc289647f28db7a55018dd923e0a9667.tar.gz",
+    "spec": "https://github.com/elysia395/dsh-wallpaper-engine/archive/d271efd8a701ee6072b2625c4bdcf8042db15c86.tar.gz",
     "i18n": {
       "hk": {
         "name": "壁紙引擎 · 透明玻璃界面",
@@ -294,11 +294,11 @@
     "author": "ccch1mneyyy",
     "repo": "https://github.com/ccch1mneyyy/dsh-TUI",
     "category": "界面",
-    "stars": 10025,
+    "stars": 10049,
     "version": "0.22.2",
     "pkg": "@deepseek-harness-tui/dsh-tui",
     "desc": "DeepSeek Harness 的交互式终端界面：在命令行里管理会话、工具和智能体。",
-    "spec": "https://github.com/ccch1mneyyy/dsh-TUI/archive/8f7445c0172632c2f727988e6b74df259e6bc64c.tar.gz",
+    "spec": "https://github.com/ccch1mneyyy/dsh-TUI/archive/3b0091dc75c8973e38ad0bee1ad06567dbd5de8b.tar.gz",
     "i18n": {
       "hk": {
         "name": "DSH TUI 終端界面",
@@ -333,11 +333,11 @@
     "author": "ranxianglei",
     "repo": "https://github.com/ranxianglei/billion-context",
     "category": "记忆",
-    "stars": 9890,
+    "stars": 9903,
     "version": "0.1.219",
     "pkg": "billion-context",
     "desc": "抖音必装榜：长会话上下文压缩插件，小上下文窗口也能跑长任务，5 倍省 Token，较早记录自动整理成可引用摘要。",
-    "spec": "https://github.com/ranxianglei/billion-context/archive/f07eed54988b3dd5ee45707854942b2ad82e7dd4.tar.gz",
+    "spec": "https://github.com/ranxianglei/billion-context/archive/ed56bd9e3e052a4ea0a89095925b5e8e7ebac5f9.tar.gz",
     "i18n": {
       "hk": {
         "name": "billion-context 長上下文壓縮",
@@ -372,11 +372,11 @@
     "author": "MeteorNOX",
     "repo": "https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget",
     "category": "界面",
-    "stars": 7833,
+    "stars": 7844,
     "version": "0.5.2",
     "pkg": "dsh-whale-widget",
     "desc": "住在 DSH 界面右下角的小鲸鱼娘，帮你盯 DeepSeek 账户余额，对话结束、提问、授权时都能提醒。",
-    "spec": "https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget/archive/1cfb520646b52690c55cca4757fb40e75acb78de.tar.gz",
+    "spec": "https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget/archive/af3e409454577521f29092495315ee2bbfc85e66.tar.gz",
     "i18n": {
       "hk": {
         "name": "餘額小鯨魚掛件",
@@ -411,11 +411,11 @@
     "author": "PC2005-cloud",
     "repo": "https://github.com/PC2005-cloud/dsh-pet",
     "category": "桌宠",
-    "stars": 7555,
-    "version": "0.4.16",
+    "stars": 7567,
+    "version": "0.4.17",
     "pkg": "dsh-pet",
     "desc": "抖音/B站热门：一行命令装好即用的透明动画小桌宠，支持多开、大小位置可调，还能用 AI 视频自造专属宠物。",
-    "spec": "https://registry.npmjs.org/dsh-pet/-/dsh-pet-0.4.16.tgz",
+    "spec": "https://registry.npmjs.org/dsh-pet/-/dsh-pet-0.4.17.tgz",
     "pkgPath": "dsh-pet/package.json",
     "npm": true,
     "i18n": {
@@ -608,11 +608,11 @@
     "author": "liguobao",
     "repo": "https://github.com/liguobao/ds-harness-remote",
     "category": "远程",
-    "stars": 5470,
+    "stars": 5491,
     "version": "0.7.0",
     "pkg": "ds-harness-remote",
     "desc": "通过 P2P 端到端加密远程访问 DeepSeek Harness 等工作区，支持网页和手机客户端。",
-    "spec": "https://github.com/liguobao/ds-harness-remote/archive/d55cf8bef02139604658acee639d95439ccb8462.tar.gz",
+    "spec": "https://github.com/liguobao/ds-harness-remote/archive/fec486f7dad030166b9a1e17fd0119b63a9a965c.tar.gz",
     "i18n": {
       "hk": {
         "name": "DSH 遠程訪問 · P2P 端到端加密",
@@ -842,11 +842,11 @@
     "author": "DDDMUC",
     "repo": "https://github.com/DDDMUC/dsh-free-search",
     "category": "搜索",
-    "stars": 3313,
-    "version": "1.8.9",
+    "stars": 3355,
+    "version": "1.8.15",
     "pkg": "dsh-free-search",
     "desc": "给 DSH 加上免费网页搜索：内置 37 个搜索引擎（21 个免 Key + 16 个需 Key）和 15 个可选扩展引擎。",
-    "spec": "https://github.com/DDDMUC/dsh-free-search/archive/e870a68245c8cbd49112732a9546fe2746348ca7.tar.gz",
+    "spec": "https://github.com/DDDMUC/dsh-free-search/archive/c79a2ec44c0ef948d6bbae1f333ffb4489d9a5ee.tar.gz",
     "i18n": {
       "hk": {
         "name": "dsh-free-search 免費聯網搜索",
@@ -881,11 +881,11 @@
     "author": "dingminhua",
     "repo": "https://github.com/dingminhua/dsh-connect-workbuddy",
     "category": "接入",
-    "stars": 3179,
-    "version": "5.43.14",
+    "stars": 3194,
+    "version": "5.43.15",
     "pkg": "dsh-connect-workbuddy",
     "desc": "把本机登录的 WorkBuddy 模型（国内版与国际版）接入 DSH，支持多账号、自动换号和积分显示。",
-    "spec": "https://github.com/dingminhua/dsh-connect-workbuddy/archive/cd48c798daf7d6b1abc3e987dca5f8b5c3460ae7.tar.gz",
+    "spec": "https://github.com/dingminhua/dsh-connect-workbuddy/archive/8c6d8441c09d3c0c664eed0bbeba7448acfa9299.tar.gz",
     "i18n": {
       "hk": {
         "name": "WorkBuddy 模型接入",
@@ -1388,11 +1388,11 @@
     "author": "WNLUO",
     "repo": "https://github.com/WNLUO/dsh-mobile-plugin",
     "category": "远程",
-    "stars": 1211,
-    "version": "0.5.237",
+    "stars": 1215,
+    "version": "0.5.238",
     "pkg": "dsh-mobile-plugin",
     "desc": "为 DSH 手机 App 提供 Mobile API 和转发客户端，让电脑端 DSH 可以连手机。",
-    "spec": "https://github.com/WNLUO/dsh-mobile-plugin/archive/7ff8fbd1c45dd22b3ca52fc846a8934db9bfc0ab.tar.gz",
+    "spec": "https://github.com/WNLUO/dsh-mobile-plugin/archive/dddb9679a640fd6200583874f76d9158299a1bd2.tar.gz",
     "i18n": {
       "hk": {
         "name": "DSH 手機端移動接口",
@@ -1427,11 +1427,11 @@
     "author": "saya-ch",
     "repo": "https://github.com/saya-ch/dsh-mobile",
     "category": "远程",
-    "stars": 1198,
+    "stars": 1197,
     "version": "0.9.25",
     "pkg": "dsh-mobile",
     "desc": "开源远程访问插件与 Android App，支持局域网、7 种远程通道、iPhone/iPad PWA 和 Windows 客户端。",
-    "spec": "https://github.com/saya-ch/dsh-mobile/archive/cac1b201c27ba36bb88d67bb0caaace52e03a84c.tar.gz",
+    "spec": "https://github.com/saya-ch/dsh-mobile/archive/ce63d24d8e2eab0f7c5c30db3e83d3d8252e98cc.tar.gz",
     "i18n": {
       "hk": {
         "name": "dsh-mobile 開源移動遠程訪問",
@@ -1505,11 +1505,11 @@
     "author": "Han-1413141",
     "repo": "https://github.com/Han-1413141/dsh-cost-meter",
     "category": "工具",
-    "stars": 894,
-    "version": "1.9.156",
+    "stars": 896,
+    "version": "1.9.157",
     "pkg": "dsh-cost-meter",
     "desc": "统计 DSH 会话与每日费用、预算、历史记录、服务商余额和 Coding Plan 额度，支持多厂商价格匹配。",
-    "spec": "https://github.com/Han-1413141/dsh-cost-meter/archive/28cb3e35c4362e95b01b253b6721ccb5306d3f76.tar.gz",
+    "spec": "https://github.com/Han-1413141/dsh-cost-meter/archive/cd5f14a959f5772b81aa6018694813a277e356ea.tar.gz",
     "i18n": {
       "hk": {
         "name": "費用統計與預算提醒",
@@ -1977,7 +1977,7 @@
     "version": "2.9.1",
     "pkg": "dsh-remote",
     "desc": "用 SSH 管理远程工作区：跨主机并行项目、远程文件浏览编辑和递归搜索。",
-    "spec": "https://github.com/flymysql/dsh-remote/archive/458be0d7acedd07736ec0e87a602abc2f78d9eff.tar.gz",
+    "spec": "https://github.com/flymysql/dsh-remote/archive/ba31045fc8d638db91f9fb1f8c54b2877095cf8b.tar.gz",
     "i18n": {
       "hk": {
         "name": "SSH 遠程工作區",
@@ -2051,11 +2051,11 @@
     "author": "xiajiajun516",
     "repo": "https://github.com/xiajiajun516/dsh-config-manager",
     "category": "工具",
-    "stars": 476,
+    "stars": 477,
     "version": "0.21.0",
     "pkg": "dsh-config-manager",
     "desc": "备份、恢复、导出、导入和迁移 DSH 配置：设置、插件、MCP 服务等一起打包。",
-    "spec": "https://github.com/xiajiajun516/dsh-config-manager/archive/0866a6a24a61d66fd95a1b3a5c143f51baa6daf4.tar.gz",
+    "spec": "https://github.com/xiajiajun516/dsh-config-manager/archive/cfe58afb1f6b0660d6ad4daad5185b7db984c02e.tar.gz",
     "i18n": {
       "hk": {
         "name": "DSH 配置備份與遷移",
@@ -2090,11 +2090,11 @@
     "author": "Phant0Meow",
     "repo": "https://github.com/Phant0Meow/dsh-meow-memory",
     "category": "记忆",
-    "stars": 448,
-    "version": "0.45.0",
+    "stars": 447,
+    "version": "0.46.0",
     "pkg": "meow-memory",
     "desc": "B站教程推荐：七层结构的跨会话项目记忆，存在本地 SQLite 里，首轮自动带入长期记忆，空闲还会自己整理封存。",
-    "spec": "https://github.com/Phant0Meow/dsh-meow-memory/archive/4e64abda326d7156638d58c49bcfaa4b5aaca31d.tar.gz",
+    "spec": "https://github.com/Phant0Meow/dsh-meow-memory/archive/f3c651f49938bfa248031913ddc5dd953d47726f.tar.gz",
     "i18n": {
       "hk": {
         "name": "Meow Memory 七層 SQLite 記憶",
@@ -2637,10 +2637,10 @@
     "repo": "https://github.com/Hope2023Dcr/dsh-gallery",
     "category": "设计",
     "stars": 3,
-    "version": "1.7.6",
+    "version": "1.7.7",
     "pkg": "dsh-gallery",
     "desc": "B站作者自荐：把产出目录变成右侧实时画廊，图片/文件/音视频一生成就出现，还能在图上圈选批注让助手接着改。",
-    "spec": "https://github.com/Hope2023Dcr/dsh-gallery/archive/81a391e14fbcfcdc26ef01d89a0de255fd9559ce.tar.gz",
+    "spec": "https://github.com/Hope2023Dcr/dsh-gallery/archive/216732dedc7bbcb889eb4c313e19084bfb53afc0.tar.gz",
     "i18n": {
       "hk": {
         "name": "產出台畫廊 · 圖片視頻實時看",

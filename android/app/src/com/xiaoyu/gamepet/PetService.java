@@ -101,6 +101,8 @@ public class PetService extends Service {
 
         getSharedPreferences("xiaoyu", MODE_PRIVATE).edit().putBoolean("wantOverlay", true).apply();
         inst = this;
+        // 2.9.11：App 在前台时启动悬浮窗先藏起来，别叠在主界面上变成两层桌宠
+        if (appForeground) web.setVisibility(View.GONE);
         try { wm.addView(web, lp); } catch (Throwable t) { t.printStackTrace(); }
         startAccessGuard();
 
@@ -182,7 +184,7 @@ public class PetService extends Service {
             @Override public void run() {
                 boolean now = AccessUtil.has(PetService.this);
                 // 权限掉了就收不到窗口事件了，别让它一直藏着，恢复常显
-                if (!now) setPetVisible(true);
+                if (!now && !appForeground) setPetVisible(true);
                 if (lastAccess && !now) notifyAccessLost();
                 if (!lastAccess && now) cancelAccessLost();
                 lastAccess = now;

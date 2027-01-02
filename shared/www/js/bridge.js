@@ -3,6 +3,8 @@
   const NB = window.NativeBridge || null;         // Electron preload (window.NativeBridge)
   const AB = window.AndroidBridge || null;        // Android addJavascriptInterface('AndroidBridge')
   const platform = NB ? (NB.platform || 'windows') : (AB ? 'android' : 'browser');
+  let nativeOverlay = false;
+  try { nativeOverlay = !!(AB && typeof AB.isOverlay === 'function' && AB.isOverlay()); } catch (e) {}
 
   const listeners = { danmu: [], asr: [], overlay: [], orientation: [] };
   let __seq = 0;
@@ -46,6 +48,7 @@
 
   const Bridge = {
     platform,
+    isOverlay: nativeOverlay,
     isDesktop: platform !== 'android',
     hasNative: !!(NB || AB),
     hasNativeTTS: !!(AB && AB.tts),          // 安卓走原生 TTS

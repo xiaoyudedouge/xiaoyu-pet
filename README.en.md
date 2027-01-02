@@ -86,6 +86,14 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 ## Changelog
 
+### 2.9.11 (plugin 2.3.34)
+
+- **Android desktop overlay fixed**: the overlay page now identifies itself via native `Bridge.isOverlay()` instead of rendering as the main app — no dark gradient, bottom bar or welcome screen, and no second window layered on top of the app; the window and root are fully transparent, showing only the pet and bubble, and the bubble stays inside the window instead of being clipped at the top.
+- **The overlay can be dragged**: dragging moves the whole native window via `moveWindow` instead of shifting the image inside the page; `fitWindow` no longer stretches the overlay to a 341×390dp full-screen dark box.
+- The overlay hides while the app is in the foreground and reappears on the home screen after leaving the app.
+- Marketplace check found 18 plugins with new versions/commits; `version` and pinned-commit `spec` were updated and the list re-signed with Ed25519, with the built-in fallback synced.
+- Offline edition shows `Offline Ver-2.9.11`.
+
 ### 2.9.10 (plugin 2.3.33)
 
 - The plugin-market registry `app-market.json` is now an Ed25519-signed envelope `{payload, sig}`: the app verifies the signature before use, discards tampered / unsigned / oversized lists, and falls back to the 68 built-in plugins; cached lists are stored as signed envelopes and re-verified on read.

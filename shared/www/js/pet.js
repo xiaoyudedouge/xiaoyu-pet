@@ -275,7 +275,7 @@
       const F = window.DRAGFEEL;
       const FEEL = F.PetFeel;
       const win32 = !!(Bridge.dragStart && Bridge.platform === 'windows');
-      const overlay = !win32 && /[?&]overlay=1/.test(location.search) && !!Bridge.moveWindow;
+      const overlay = !win32 && !!(Bridge.isOverlay || /[?&]overlay=1/.test(location.search) || /[?&#]overlay=1/.test(location.hash)) && !!Bridge.moveWindow;
       const POS_KEY = 'xy_pet_pos';
       let dragging = false, moved = 0, startX = 0, startY = 0;
       let ox = 0, oy = 0, sx = 0, sy = 0;

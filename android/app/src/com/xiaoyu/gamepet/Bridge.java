@@ -95,6 +95,10 @@ public class Bridge {
     @JavascriptInterface
     public String platform() { return "android"; }
 
+    /** 当前这份 WebView 是不是桌面悬浮窗服务里的（PetService 才会 setService） */
+    @JavascriptInterface
+    public boolean isOverlay() { return service != null; }
+
     @JavascriptInterface
     public String version() { return "2.4.3"; }
 

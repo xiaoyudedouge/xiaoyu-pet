@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.xiaoyu.gamepet"
-    android:versionCode="71"
-    android:versionName="2.9.10">
+    android:versionCode="72"
+    android:versionName="2.9.11">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <!-- 重力感应：没有加速度计的手机也能装，雪只是不跟着偏 -->

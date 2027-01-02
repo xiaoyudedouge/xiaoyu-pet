@@ -2,14 +2,14 @@
 (function () {
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
-  const isOverlay = /[?&]overlay=1/.test(location.search) || (window.Bridge && Bridge.isOverlay);
+  const isOverlay = /[?&]overlay=1/.test(location.search) || /[?&#]overlay=1/.test(location.hash) || !!(window.Bridge && Bridge.isOverlay);
   const panel = $('#panel');
   const chatList = $('#chatList');
 
   /* ---------------- 启动 ---------------- */
   window.CONFIG.load();
   const c = window.CFG;
-  if (isOverlay) document.body.classList.add('overlay');
+  if (isOverlay) { document.documentElement.classList.add('overlay'); document.body.classList.add('overlay'); }
 
   // 桌面端（Electron）：html+body 一起透明，否则 html 的近黑底色会铺满整窗形成「黑边」
   if (Bridge.isDesktop || Bridge.platform === 'windows') {
@@ -179,6 +179,8 @@
     // 窗口跟着角色大小走（Windows / 安卓悬浮窗）
     Pet.fitWindow = fitWindow;
     function fitWindow(px) {
+      // 安卓悬浮窗的窗口尺寸由 PetService 按 dp 自己算；这里再调 resizeWindow 会把窗口撑成 341×390dp 占满屏幕
+      if (!(Bridge.isDesktop || Bridge.platform === 'windows')) return;
       const w = Math.max(320, Math.round(px * 1.55));
       const h = Math.round(px + 170);
       try { if (Bridge.setWindowSize) Bridge.setWindowSize(w, h); } catch (e) {}
@@ -1038,7 +1040,7 @@
     document.body.classList.toggle('portrait', !land);
     // 悬浮窗/窗口大小跟着方向走
     const px = c.petSize || 220;
-    if (Bridge.setWindowSize) {
+    if (Bridge.setWindowSize && Bridge.platform !== 'android') {
       try {
         if (land) Bridge.setWindowSize(Math.round(px * 1.55), Math.round(px * 0.92));
         else Bridge.setWindowSize(Math.max(320, Math.round(px * 1.55)), Math.round(px + 170));

@@ -22,7 +22,14 @@ html,body { width:100%; height:100%; overflow:hidden;
   background:#0d1830;
   font-family:"PingFang SC","Microsoft YaHei","HarmonyOS Sans SC",system-ui,sans-serif;
   user-select:none; cursor:default; }
-body.overlay { background:transparent; }
+html.overlay, body.overlay { background:transparent !important; }
+body.overlay #bg, body.overlay #bar, body.overlay #panel, body.overlay #sizeGrip,
+body.overlay #listen, body.overlay #accTip, body.overlay #estop, body.overlay #agentAsk,
+body.overlay #welcome { display:none !important; }
+body.overlay #root { background:transparent; }
+body.overlay #stage { background:transparent; padding-bottom:0; }
+/* 悬浮窗高度只有 桌宠高+62dp，气泡按主界面 px+62 会被顶出窗口顶部；往上收 52px 贴着头顶显示 */
+body.overlay .bubble { bottom: calc(var(--bubble-bottom, 258px) - 52px); max-width:calc(100vw - 24px); }
 /* 桌面端（Electron 无边框透明窗口）：html 元素也必须透明，
    否则 html 的 #0d1830 会被 Chromium 当作窗口底色铺满 → 四周一圈近黑「黑边」 */
 html.desk, body.desk { background:transparent; }
