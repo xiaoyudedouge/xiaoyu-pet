@@ -3,7 +3,7 @@
    松手按位移/速度决定切过去还是弹回；缓动与桌宠拖拽同源（见 dragfeel.js）。
    方向：向左滑进下一页（内容向左走），向右滑回上一页。 */
 (function () {
-  const PANES = ['chat', 'ai', 'voice', 'act', 'live', 'gongyi', 'about'];
+  const PANES = ['chat', 'ai', 'voice', 'act', 'live', 'market', 'gongyi', 'about'];
 
   const SWIPE_RATIO = 0.28;     // 位移超过面板宽度的这个比例就切页
   const SWIPE_VEL = 0.42;       // 或者甩得够快也算（px/ms）

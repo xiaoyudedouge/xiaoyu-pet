@@ -35,16 +35,20 @@ public class PetService extends Service {
     private android.os.Handler guard;
     private Bridge bridge;
     private int sw, sh;
+    /** 状态栏/导航栏/刘海等系统安全区内缩：悬浮窗必须留在安全区里，不能被拖到屏幕外或压在导航条下面 */
+    private int inLeft = 0, inTop = 0, inRight = 0, inBottom = 0;
+    /** 悬浮窗里桌宠是主界面 65% 大小：默认 220dp → 143dp，窗口也一起收紧，不占大半个屏幕 */
+    private static final float OVERLAY_SCALE = 0.65f;
+    /** 悬浮窗窗口在密度间移动的余数，避免 2.75x 屏每个小步都被四舍五入吃掉/放大 */
+    private double moveResX = 0, moveResY = 0;
 
     @Override
     public void onCreate() {
         super.onCreate();
-        startForegroundNotif();
+        if (!startForegroundNotif()) { stopSelf(); return; }
         registerScreenRx();
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-        sw = dm.widthPixels;
-        sh = dm.heightPixels;
+        refreshScreenSize();
 
         web = new WebView(this);
         web.setBackgroundColor(0x00000000);
@@ -78,8 +82,9 @@ public class PetService extends Service {
 
         // 窗口只包住角色本身，别拿一大块透明矩形挡住别的 App
         int petPx = getSharedPreferences("xiaoyu", MODE_PRIVATE).getInt("petPx", 220);
-        int w = (int) (Math.max(190, petPx * 1.34) * dm.density);
-        int h = (int) ((petPx + 62) * dm.density);
+        boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        int[] sz = overlayWindowSize(petPx, land);
+        int w = sz[0], h = sz[1];
         int type = Build.VERSION.SDK_INT >= 26
                 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                 : WindowManager.LayoutParams.TYPE_PHONE;
@@ -91,8 +96,10 @@ public class PetService extends Service {
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.BOTTOM | Gravity.END;
-        lp.x = (int) (10 * dm.density);
-        lp.y = (int) (110 * dm.density);
+        float dens = getResources().getDisplayMetrics().density;
+        lp.x = (int) (10 * dens);
+        lp.y = (int) (110 * dens);
+        clampInset();
 
         // 默认「不挡操作」：整个悬浮窗不接收触摸，别的 App 照常点
         touchThrough = getSharedPreferences("xiaoyu", MODE_PRIVATE).getBoolean("through", false);
@@ -114,34 +121,124 @@ public class PetService extends Service {
     }
 
     /** 点穿：整个悬浮窗变成不接收触摸，屏幕上其他地方完全不受影响 */
-    public void setTouchThrough(boolean on) {
+    public void setTouchThrough(final boolean on) {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                @Override public void run() { try { setTouchThrough(on); } catch (Throwable t) {} }
+            });
+            return;
+        }
         touchThrough = on;
-        if (lp == null || web == null) return;
+        if (lp == null) return;
         if (on) lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         else lp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-        try { wm.updateViewLayout(web, lp); } catch (Throwable t) {}
+        // WebView 已销毁/没挂在窗口上时只改 lp，等下次 addView/updateViewLayout 生效，别对死窗口调 WindowManager
+        if (wm == null || web == null) return;
+        try {
+            if (web.isAttachedToWindow()) wm.updateViewLayout(web, lp);
+        } catch (Throwable t) {}
     }
 
     public boolean isTouchThrough() { return touchThrough; }
 
     /** 静态入口：App 内也能切换「点穿透」，并记住选择 */
-    public static void setThrough(Context ctx, boolean on) {
-        ctx.getSharedPreferences("xiaoyu", MODE_PRIVATE).edit().putBoolean("through", on).apply();
-        if (inst != null) inst.setTouchThrough(on);
+    public static void storeTouchThrough(Context ctx, boolean on) {
+        try { ctx.getSharedPreferences("xiaoyu", MODE_PRIVATE).edit().putBoolean("through", on).apply(); } catch (Throwable t) {}
+    }
+
+    public static void setThrough(final Context ctx, final boolean on) {
+        storeTouchThrough(ctx, on);
+        final PetService s = inst;
+        if (s != null) s.setTouchThrough(on);
     }
 
     /** 桌宠大小变了：窗口跟着收紧，别留一大块透明区域 */
     public static void setPx(Context ctx, int px) {
-        ctx.getSharedPreferences("xiaoyu", MODE_PRIVATE).edit().putInt("petPx", px).apply();
-        if (inst != null) inst.applySize(px);
+        try { ctx.getSharedPreferences("xiaoyu", MODE_PRIVATE).edit().putInt("petPx", px).apply(); } catch (Throwable t) {}
+        final PetService s = inst;
+        if (s == null) return;
+        final int v = px;
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) { try { s.applySize(v); } catch (Throwable t) {} }
+        else new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+            @Override public void run() { try { s.applySize(v); } catch (Throwable t) {} }
+        });
+    }
+
+    /** 按当前屏幕方向算悬浮窗尺寸（px）：竖屏是窄竖窗，横屏交换宽高给网页旋转 90° 留位置 */
+    private int[] overlayWindowSize(int basePetPx, boolean land) {
+        float d = getResources().getDisplayMetrics().density;
+        int px = Math.max(120, Math.round(basePetPx * OVERLAY_SCALE));
+        int w = (int) (Math.max(150, Math.round(px * 1.18f)) * d);
+        int h = (int) ((px + 60) * d);
+        return land ? new int[]{h, w} : new int[]{w, h};
+    }
+
+    private void refreshScreenSize() {
+        try {
+            android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+            if (wm != null) wm.getDefaultDisplay().getRealMetrics(dm);
+            else dm = getResources().getDisplayMetrics();
+            sw = dm.widthPixels;
+            sh = dm.heightPixels;
+        } catch (Throwable t) {
+            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+            sw = dm.widthPixels; sh = dm.heightPixels;
+        }
+        refreshInsets();
+    }
+
+    private void refreshInsets() {
+        inLeft = inTop = inRight = inBottom = 0;
+        try {
+            if (Build.VERSION.SDK_INT >= 30 && wm != null) {
+                android.view.WindowMetrics wmtr = wm.getCurrentWindowMetrics();
+                android.view.WindowInsets wi = wmtr.getWindowInsets();
+                android.graphics.Insets ins = wi.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                inLeft = ins.left; inTop = ins.top; inRight = ins.right; inBottom = ins.bottom;
+            } else if (Build.VERSION.SDK_INT >= 23) {
+                int resId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+                if (resId > 0) inTop = getResources().getDimensionPixelSize(resId);
+                int navId = getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+                if (navId > 0) inBottom = getResources().getDimensionPixelSize(navId);
+            }
+        } catch (Throwable t) { inLeft = inTop = inRight = inBottom = 0; }
+    }
+
+    /** 把悬浮窗坐标夹进系统安全区（BOTTOM|END 重力下 x/y 越大越往左/上，x=0 贴右、y=0 贴底） */
+    private void clampInset() {
+        if (lp == null) return;
+        int minX = inRight;
+        int maxX = Math.max(minX, sw - lp.width - inLeft);
+        int minY = inBottom;
+        int maxY = Math.max(minY, sh - lp.height - inTop);
+        lp.x = Math.max(minX, Math.min(maxX, lp.x));
+        lp.y = Math.max(minY, Math.min(maxY, lp.y));
+    }
+
+    private void clampPos() {
+        clampInset();
     }
 
     public void applySize(int petPx) {
         if (lp == null || wm == null || web == null) return;
-        float d = getResources().getDisplayMetrics().density;
-        lp.width = (int) (Math.max(190, petPx * 1.34) * d);
-        lp.height = (int) ((petPx + 62) * d);
-        try { wm.updateViewLayout(web, lp); } catch (Throwable t) {}
+        boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        int[] sz = overlayWindowSize(petPx, land);
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                @Override public void run() { try { applySize(petPx); } catch (Throwable t) {} }
+            });
+            return;
+        }
+        lp.width = sz[0];
+        lp.height = sz[1];
+        clampPos();
+        try { if (web.isAttachedToWindow()) wm.updateViewLayout(web, lp); } catch (Throwable t) {}
+        final int base = petPx;
+        try {
+            web.post(new Runnable() { @Override public void run() {
+                try { web.evaluateJavascript("window.Pet&&window.Pet.applySize(" + base + ")", null); } catch (Throwable t) {}
+            } });
+        } catch (Throwable t) {}
     }
 
     public static boolean isThroughOn(Context ctx) {
@@ -150,28 +247,23 @@ public class PetService extends Service {
 
     public static PetService get() { return inst; }
 
-    /** 横竖屏切换：窗口收紧，并把方向告诉网页（网页自己也会用传感器算一遍，双保险） */
+    /** 横竖屏切换：窗口改成对应方向的大小并交换宽高，通知网页把桌宠一起转 90° */
     @Override public void onConfigurationChanged(android.content.res.Configuration cfg) {
         super.onConfigurationChanged(cfg);
         try {
             boolean land = cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-            int petPx = getSharedPreferences("xiaoyu", MODE_PRIVATE).getInt("petPx", 220);
-            float d = getResources().getDisplayMetrics().density;
             if (lp != null && wm != null && web != null) {
-                if (land) {
-                    lp.width = (int) (Math.max(190, petPx * 1.34) * d);
-                    lp.height = (int) ((petPx * 0.78 + 52) * d);
-                    lp.y = (int) (26 * d);
-                } else {
-                    lp.width = (int) (Math.max(190, petPx * 1.34) * d);
-                    lp.height = (int) ((petPx + 62) * d);
-                    lp.y = (int) (110 * d);
-                }
-                wm.updateViewLayout(web, lp);
+                refreshScreenSize();
+                int petPx = getSharedPreferences("xiaoyu", MODE_PRIVATE).getInt("petPx", 220);
+                int[] sz = overlayWindowSize(petPx, land);
+                lp.width = sz[0];
+                lp.height = sz[1];
+                clampPos();
+                try { if (web.isAttachedToWindow()) wm.updateViewLayout(web, lp); } catch (Throwable t) {}
                 final String o = land ? "landscape" : "portrait";
-                web.post(new Runnable() { @Override public void run() {
+                web.postDelayed(new Runnable() { @Override public void run() {
                     try { web.evaluateJavascript("window.__nativeEvent&&__nativeEvent('orientation','" + o + "')", null); } catch (Throwable t) {}
-                } });
+                } }, 120);
             }
         } catch (Throwable t) { }
     }
@@ -188,9 +280,9 @@ public class PetService extends Service {
                 if (lastAccess && !now) notifyAccessLost();
                 if (!lastAccess && now) cancelAccessLost();
                 lastAccess = now;
-                guard.postDelayed(this, 60000);
+                guard.postDelayed(this, 5000);
             }
-        }, 60000);
+        }, 1500);
     }
 
     private void notifyAccessLost() {
@@ -222,7 +314,7 @@ public class PetService extends Service {
         } catch (Throwable t) { }
     }
 
-    private void startForegroundNotif() {
+    private boolean startForegroundNotif() {
         String ch = "xiaoyu_pet";
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
@@ -240,13 +332,31 @@ public class PetService extends Service {
                 .setSmallIcon(android.R.drawable.ic_menu_compass)
                 .setOngoing(true)
                 .setContentIntent(pi);
-        startForeground(1001, b.build());
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                // 悬浮窗不用麦克风：改用 specialUse 前台服务类型，避免 Android 14+ 按 microphone 类型校验 RECORD_AUDIO 时抛 SecurityException 直接带走进程
+                startForeground(1001, b.build(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(1001, b.build());
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;   // 通知权限/后台启动受限等：宁可不显示悬浮窗，也别让整个 App 崩掉清后台
+        }
     }
 
     public void moveBy(int dx, int dy) {
         if (lp == null) return;
-        lp.x = Math.max(-lp.width + 100, Math.min(sw - 80, lp.x + dx));
-        lp.y = Math.max(-100, Math.min(sh - 80, lp.y + dy));
+        float d = getResources().getDisplayMetrics().density;
+        // 网页传过来的是 dp（CSS px），原生窗口坐标是物理 px；不乘 density 手指拖 1dp 窗口只动 1px（像拖不动）
+        double fx = dx * (double) d + moveResX;
+        double fy = dy * (double) d + moveResY;
+        int ax = (int) Math.round(fx), ay = (int) Math.round(fy);
+        moveResX = fx - ax; moveResY = fy - ay;
+        // 窗口挂的是 BOTTOM|END：x/y 越大窗口越往左/往上，手指往右/往下拖要反过来减；贴边按系统安全区夹住不出屏
+        lp.x = lp.x - ax;
+        lp.y = lp.y - ay;
+        clampInset();
         try { wm.updateViewLayout(web, lp); } catch (Throwable t) {}
     }
 
@@ -261,10 +371,9 @@ public class PetService extends Service {
         if (w == lp.width && h == lp.height) return;
         lp.x = lp.x + (lp.width - w);
         lp.y = lp.y + (lp.height - h);
-        if (lp.x < -w + 100) lp.x = Math.max(0, sw - w);
-        if (lp.y < 0) lp.y = Math.max(0, sh - h);
         lp.width = w;
         lp.height = h;
+        clampInset();
         try { wm.updateViewLayout(web, lp); } catch (Throwable t) {}
     }
 
@@ -357,8 +466,11 @@ public class PetService extends Service {
 
     @Override
     public void onDestroy() {
+        if (inst == this) inst = null;
         try { unregisterReceiver(screenRx); } catch (Throwable t) {}
+        try { if (guard != null) guard.removeCallbacksAndMessages(null); } catch (Throwable t) {}
         try { if (web != null) { wm.removeView(web); web.destroy(); } } catch (Throwable t) {}
+        web = null;
         super.onDestroy();
     }
 

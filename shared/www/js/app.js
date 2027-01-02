@@ -1033,11 +1033,23 @@
   }
 
   /* ---------------- 横竖屏 / 设备倾斜（不用服务器） ---------------- */
-  function applyOrientation() {
+  function applyOrientation(nativeDir) {
     const w = window.innerWidth, h = window.innerHeight;
-    const land = w > h * 1.12;                 // 轻微偏宽也算横屏，避免来回跳
+    let land;
+    if (isOverlay && (nativeDir === 'landscape' || nativeDir === 'portrait')) land = nativeDir === 'landscape';
+    else land = w > h * 1.12;                 // 轻微偏宽也算横屏，避免来回跳
     document.body.classList.toggle('landscape', land);
     document.body.classList.toggle('portrait', !land);
+    if (isOverlay) {
+      // 悬浮窗整页跟着设备横过来：旋转角取系统方向角（90/270），拿不到时退回 90°
+      let ang = 90;
+      try {
+        if (screen.orientation && typeof screen.orientation.angle === 'number') ang = screen.orientation.angle;
+        else if (typeof window.orientation === 'number') ang = window.orientation;
+      } catch (e) {}
+      if (ang !== 90 && ang !== 270) ang = 90;
+      document.documentElement.style.setProperty('--overlay-rot', ang + 'deg');
+    }
     // 悬浮窗/窗口大小跟着方向走
     const px = c.petSize || 220;
     if (Bridge.setWindowSize && Bridge.platform !== 'android') {
@@ -1056,7 +1068,10 @@
     if (screen.orientation && screen.orientation.addEventListener) {
       screen.orientation.addEventListener('change', () => setTimeout(applyOrientation, 260));
     }
-    if (Bridge.on) Bridge.on('orientation', applyOrientation);
+    if (Bridge.on) Bridge.on('orientation', dir => {
+      applyOrientation(dir);
+      if (isOverlay) { setTimeout(() => applyOrientation(dir), 150); setTimeout(() => applyOrientation(dir), 400); }
+    });
 
     // 设备倾斜：只给角色一点歪头，节流 120ms，省电模式不做
     if (isAndroid && window.DeviceOrientationEvent) {

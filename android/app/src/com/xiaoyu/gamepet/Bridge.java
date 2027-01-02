@@ -462,8 +462,11 @@ public class Bridge {
     @JavascriptInterface
     public void setTouchThrough(final boolean on) {
         main.post(new Runnable() { @Override public void run() {
-            PetService svc = PetService.get();
-            if (svc != null) svc.setTouchThrough(on);
+            try {
+                PetService svc = PetService.get();
+                if (svc != null) svc.setTouchThrough(on);
+                else PetService.storeTouchThrough(ctx, on);
+            } catch (Throwable t) {}
         }});
     }
 
@@ -523,10 +526,13 @@ public class Bridge {
     }
 
     @JavascriptInterface
-    public void setClickThrough(boolean on) { PetService.setThrough(ctx, on); }
+    public void setClickThrough(final boolean on) {
+        // 和 setTouchThrough 一样切回主线程；在 JavaBridge 线程直接 updateViewLayout 会抛 CalledFromWrongThread，个别 ROM 上会直接带走进程
+        main.post(() -> { try { PetService.setThrough(ctx, on); } catch (Throwable t) {} });
+    }
 
     @JavascriptInterface
-    public void setPetPx(int px) { PetService.setPx(ctx, px); }
+    public void setPetPx(final int px) { main.post(() -> { try { PetService.setPx(ctx, px); } catch (Throwable t) {} }); }
 
     @JavascriptInterface
     public boolean getClickThrough() { return PetService.isThroughOn(ctx); }

@@ -40,7 +40,7 @@ public class AgentService extends AccessibilityService {
             si.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
             si.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC;
             si.flags = AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
-            si.notificationTimeout = 600;
+            si.notificationTimeout = 50;
             setServiceInfo(si);
         } catch (Throwable t) { }
     }

@@ -86,6 +86,15 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 ## Changelog
 
+### 2.9.12 (plugin 2.3.35)
+
+- **Android overlay drag/size/landscape**: fixed reversed dragging, feeling stuck and snapping back; the overlay is now 65% size; in landscape the pet and bubble rotate 90° with the screen.
+- **Language flags & notice**: flag images added before language options (none for Follow System); 繁體中文（TW） uses a neutral globe icon; choosing English shows a notice that DeepSeek is banned in the U.S.
+- **Tap-through / random exit & background-clear fixes**: foreground service type changed from microphone to specialUse; all WindowManager layout updates moved to the main thread; WebView renderer loss no longer finishes the task; main UI animations pause in background.
+- **Panel swipe & overlay timing**: restored the missing Plugin Market page in the swipe order; the overlay now appears immediately when leaving the app instead of waiting tens of seconds.
+- Pet movement is clamped to the system safe area and plays the dsh-pet walking animation pool while dragging or roaming.
+- Plugin market check updated 7 plugins and re-signed with Ed25519; offline edition shows `Offline Ver-2.9.12`.
+
 ### 2.9.11 (plugin 2.3.34)
 
 - **Android desktop overlay fixed**: the overlay page now identifies itself via native `Bridge.isOverlay()` instead of rendering as the main app — no dark gradient, bottom bar or welcome screen, and no second window layered on top of the app; the window and root are fully transparent, showing only the pet and bubble, and the bubble stays inside the window instead of being clipped at the top.

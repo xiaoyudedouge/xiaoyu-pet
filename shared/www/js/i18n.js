@@ -3581,6 +3581,13 @@ DeepSeek 公式に切り替えました（${m[2]}、モデル ${m[3]}）`,
     document.querySelectorAll('#langPills .pill').forEach((p) => {
       p.classList.toggle('on', p.dataset.lang === cur);
     });
+    // 选了 English（或系统语言解析成 English）时提醒：DeepSeek 在美国被禁用，别直接依赖官方服务
+    const warn = document.getElementById('langWarn');
+    if (warn) {
+      const en = Lang.code === 'en';
+      warn.hidden = !en;
+      if (en) warn.textContent = 'Reminder: DeepSeek is banned in the United States. If you are in the U.S., use the built-in local model or connect your own API endpoint instead of relying on DeepSeek\'s official service.';
+    }
   }
   document.addEventListener('click', (e) => {
     const pill = e.target.closest && e.target.closest('#langPills .pill');

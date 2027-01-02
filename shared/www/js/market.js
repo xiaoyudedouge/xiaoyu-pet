@@ -22,10 +22,10 @@
     "repo": "https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin",
     "category": "连接",
     "stars": 0,
-    "version": "2.3.34",
+    "version": "2.3.35",
     "pkg": "dsh-xiaoyu-plugin",
     "desc": "把「小鱼陪你打游戏」桌宠接上 DSH / DeepSeek / Ollama：固定端口、自动发现、OpenAI 兼容，也能单独 node index.js 运行。",
-    "spec": "https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/archive/75199ff7279a42fe1b1bb6b71a22423b7b676e70.tar.gz",
+    "spec": "https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin/archive/e703ace935a3360e378368ae75c197c26f8f9585.tar.gz",
     "i18n": {
       "hk": {
         "name": "小魚陪你打遊戲 · DSH 插件",
@@ -608,11 +608,11 @@
     "author": "liguobao",
     "repo": "https://github.com/liguobao/ds-harness-remote",
     "category": "远程",
-    "stars": 5491,
+    "stars": 5492,
     "version": "0.7.0",
     "pkg": "ds-harness-remote",
     "desc": "通过 P2P 端到端加密远程访问 DeepSeek Harness 等工作区，支持网页和手机客户端。",
-    "spec": "https://github.com/liguobao/ds-harness-remote/archive/fec486f7dad030166b9a1e17fd0119b63a9a965c.tar.gz",
+    "spec": "https://github.com/liguobao/ds-harness-remote/archive/12b9e047f0ffc4971f3025367ad46cc4bfa620ee.tar.gz",
     "i18n": {
       "hk": {
         "name": "DSH 遠程訪問 · P2P 端到端加密",
@@ -842,11 +842,11 @@
     "author": "DDDMUC",
     "repo": "https://github.com/DDDMUC/dsh-free-search",
     "category": "搜索",
-    "stars": 3355,
-    "version": "1.8.15",
+    "stars": 3359,
+    "version": "1.8.16",
     "pkg": "dsh-free-search",
     "desc": "给 DSH 加上免费网页搜索：内置 37 个搜索引擎（21 个免 Key + 16 个需 Key）和 15 个可选扩展引擎。",
-    "spec": "https://github.com/DDDMUC/dsh-free-search/archive/c79a2ec44c0ef948d6bbae1f333ffb4489d9a5ee.tar.gz",
+    "spec": "https://github.com/DDDMUC/dsh-free-search/archive/10d261853ae3e6aca9ba5e4d441ec8a6bc5fe92c.tar.gz",
     "i18n": {
       "hk": {
         "name": "dsh-free-search 免費聯網搜索",
@@ -998,11 +998,11 @@
     "author": "shanliuling",
     "repo": "https://github.com/shanliuling/dsh-image-gen",
     "category": "视觉",
-    "stars": 2262,
+    "stars": 2267,
     "version": "0.16.1",
     "pkg": "dsh-image-gen",
     "desc": "在 DSH 里生成图片：支持 Gemini、OpenAI、Seedream、DashScope 和本地 ComfyUI 等。",
-    "spec": "https://github.com/shanliuling/dsh-image-gen/archive/458e6b5ebb8c1bb43069237fce646adb757f93db.tar.gz",
+    "spec": "https://github.com/shanliuling/dsh-image-gen/archive/5c02f1ccc98923de35c2fe7ded7dfb8871c94e8a.tar.gz",
     "i18n": {
       "hk": {
         "name": "dsh-image-gen AI 圖像生成",
@@ -1271,11 +1271,11 @@
     "author": "Yu-tao-Li",
     "repo": "https://github.com/Yu-tao-Li/dsh-computer-use-win",
     "category": "自动化",
-    "stars": 1348,
+    "stars": 1349,
     "version": "0.7.4",
     "pkg": "dsh-computer-use-win",
     "desc": "Windows 桌面与浏览器的 Computer Use MCP 服务，让 DSH 能看屏幕、点鼠标和操作浏览器。",
-    "spec": "https://github.com/Yu-tao-Li/dsh-computer-use-win/archive/3e94a39a528f0841c41c8ce9b068fe01c7d69984.tar.gz",
+    "spec": "https://github.com/Yu-tao-Li/dsh-computer-use-win/archive/4e82bcd9fc37733d5beb096d4092ac98c83931cb.tar.gz",
     "i18n": {
       "hk": {
         "name": "Windows Computer Use",
@@ -1977,7 +1977,7 @@
     "version": "2.9.1",
     "pkg": "dsh-remote",
     "desc": "用 SSH 管理远程工作区：跨主机并行项目、远程文件浏览编辑和递归搜索。",
-    "spec": "https://github.com/flymysql/dsh-remote/archive/ba31045fc8d638db91f9fb1f8c54b2877095cf8b.tar.gz",
+    "spec": "https://github.com/flymysql/dsh-remote/archive/c03e07e90299c962b45ba7067a1f1d12addd91b9.tar.gz",
     "i18n": {
       "hk": {
         "name": "SSH 遠程工作區",
@@ -2091,10 +2091,10 @@
     "repo": "https://github.com/Phant0Meow/dsh-meow-memory",
     "category": "记忆",
     "stars": 447,
-    "version": "0.46.0",
+    "version": "0.47.0",
     "pkg": "meow-memory",
     "desc": "B站教程推荐：七层结构的跨会话项目记忆，存在本地 SQLite 里，首轮自动带入长期记忆，空闲还会自己整理封存。",
-    "spec": "https://github.com/Phant0Meow/dsh-meow-memory/archive/f3c651f49938bfa248031913ddc5dd953d47726f.tar.gz",
+    "spec": "https://github.com/Phant0Meow/dsh-meow-memory/archive/ef2d52271d01fea824e8430b3bb9e08b58e2335c.tar.gz",
     "i18n": {
       "hk": {
         "name": "Meow Memory 七層 SQLite 記憶",
@@ -2637,10 +2637,10 @@
     "repo": "https://github.com/Hope2023Dcr/dsh-gallery",
     "category": "设计",
     "stars": 3,
-    "version": "1.7.7",
+    "version": "1.7.8",
     "pkg": "dsh-gallery",
     "desc": "B站作者自荐：把产出目录变成右侧实时画廊，图片/文件/音视频一生成就出现，还能在图上圈选批注让助手接着改。",
-    "spec": "https://github.com/Hope2023Dcr/dsh-gallery/archive/216732dedc7bbcb889eb4c313e19084bfb53afc0.tar.gz",
+    "spec": "https://github.com/Hope2023Dcr/dsh-gallery/archive/a67f52f0d451c50f78da49a0ec3b7cbd1c523b65.tar.gz",
     "i18n": {
       "hk": {
         "name": "產出台畫廊 · 圖片視頻實時看",

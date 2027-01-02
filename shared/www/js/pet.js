@@ -44,12 +44,16 @@
     setSkin() {},
 
     applySize(px) {
-      img.style.height = px + 'px';
-      if (imgB) imgB.style.height = px + 'px';
+      // 悬浮窗里只显示桌宠，按配置大小再缩到 65%（默认 220 → 143dp），不占大半个屏幕；窗口由原生同步收紧
+      const overlayMode = !!(window.Bridge && Bridge.isOverlay);
+      const real = overlayMode ? Math.max(120, Math.round(px * 0.65)) : px;
+      img.style.height = real + 'px';
+      if (imgB) imgB.style.height = real + 'px';
       const v = document.getElementById('petV');
-      if (v) v.style.height = px + 'px';
+      if (v) v.style.height = real + 'px';
       this.basePx = px;
-      document.documentElement.style.setProperty('--bubble-bottom', (px + 62) + 'px');
+      document.documentElement.style.setProperty('--pet-px', real + 'px');
+      document.documentElement.style.setProperty('--bubble-bottom', (real + 62) + 'px');
       // 变大号时别把角色顶出界面
       try { if (this.clampPosNow) this.clampPosNow(); } catch (e) {}
     },
@@ -170,9 +174,10 @@
     /* ---------- 动作 ---------- */
     async walk(dx) {
       if (this.busy) return;
-      const dist = dx == null ? (Math.random() > .5 ? 1 : -1) * (80 + Math.random() * 140) : dx;
+      const dist = dx == null ? (Math.random() > .5 ? 1 : -1) * (120 + Math.random() * 140) : dx;
       this.setState('walk');
-      await this.moveBy(dist, 26); // 26ms/帧
+      // 和 dsh-pet 一样按步子走一会儿（约 1.3~2.7 秒），走路动画不是一闪而过
+      await this.moveBy(dist, 64); // 64ms/帧
       this.setState('idle');
     },
 
@@ -280,7 +285,7 @@
       let dragging = false, moved = 0, startX = 0, startY = 0;
       let ox = 0, oy = 0, sx = 0, sy = 0;
       let trail = [], dragL = null;
-      let follow = null, flight = null;
+      let follow = null, flight = null, walkingShown = false;
       let ovSent = { x: 0, y: 0 };
 
       // 边界按角色那张图算，不按 #petWrap 算：主界面里 wrap 是全屏宽的 flex 容器，
@@ -331,10 +336,12 @@
       const applyPos = () => {
         if (win32) return;
         if (overlay) {
-          const dx = ox - ovSent.x, dy = oy - ovSent.y;
-          if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+          // 以整数累计位移发给原生，避免每帧四舍五入丢步/多走；ovSent 记的是已经发出去的整数总位移
+          const tx = Math.round(ox), ty = Math.round(oy);
+          const dx = tx - ovSent.x, dy = ty - ovSent.y;
+          if (!dx && !dy) return;
           try { Bridge.moveWindow(dx, dy); } catch (e) {}
-          ovSent.x += dx; ovSent.y += dy;
+          ovSent.x = tx; ovSent.y = ty;
           return;
         }
         wrap.style.transform = 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px)';
@@ -434,10 +441,12 @@
 
       const down = (e) => {
         if (e.target && e.target.id === 'sizeGrip') return;
-        dragging = true; moved = 0; this.dragging = true;
+        dragging = true; moved = 0; this.dragging = true; walkingShown = false;
         stopFlight(); stopFollow();
         const p = e.touches ? e.touches[0] : e;
         startX = px(p); startY = py(p);
+        // 悬浮窗的 ox/oy 只表示「本次拖动累计位移」，每次按下从 0 算；原生窗口已经在上次位置，不能再把旧偏移当增量发一遍
+        if (overlay) { ox = 0; oy = 0; }
         sx = ox; sy = oy; ovSent = { x: 0, y: 0 };
         dragL = (win32 || overlay) ? null : limits(18);  // 悬浮窗只有相对位移，读不到屏幕尺寸，别夹；页内拖动预留放大/倾斜的余量
         trail = [{ t: performance.now(), x: startX, y: startY }];
@@ -456,6 +465,11 @@
         const p = e.touches ? e.touches[0] : e;
         const dx = px(p) - startX, dy = py(p) - startY;
         moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
+        // 真正在移动（不是按住不动）时播 dsh-pet 的走路动作池，别一直举着「悬空拖拽」姿势
+        if (!walkingShown && moved > 8) {
+          walkingShown = true;
+          try { window.PetAct && PetAct.walking && PetAct.walking(); } catch (e) {}
+        }
         push(px(p), py(p));
         if (!win32 && follow) {
           const L = dragL;
@@ -481,13 +495,19 @@
           // 抛飞由主进程接着跑（窗口级），这里只等它的 tilt / impact / rest 事件
           if (!v) FEEL.rest();
         } else {
+          const finX = follow ? follow.tx : ox, finY = follow ? follow.ty : oy;
           stopFollow();
           const vel = F.estimateReleaseVelocity(trail, performance.now(), 1);
           if (vel && !overlay) {
             const sp = Math.hypot(vel.vx, vel.vy);
             startFlight(vel);
             // 甩得够快 = 甩飞，播一段害怕反应
-            if (sp > 1600) { try { window.PetAct && window.PetAct.scared(); } catch (e) {} }
+            if (sp > 1600) { try { window.PetAct && PetAct.scared(); } catch (e) {} }
+          } else if (overlay) {
+            // 悬浮窗不夹页内边界，把最后没追上的位移补齐后清零计数（原生记窗口位置，下次拖动继续从 0 增量走）
+            FEEL.rest();
+            ox = finX; oy = finY; applyPos();
+            ox = 0; oy = 0; ovSent = { x: 0, y: 0 };
           } else { FEEL.rest(); clampPos(); applyPos(); savePos(); }
         }
         if (moved < 10) {

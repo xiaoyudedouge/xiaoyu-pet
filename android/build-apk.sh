@@ -10,8 +10,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 node "$ROOT/scripts/stamp-version.mjs" || exit 1
 OUT=$ROOT/dist
 NAME="小鱼陪你打游戏"
-VERSION="2.9.11"
-VERSION_CODE="72"
+VERSION="2.9.12"
+VERSION_CODE="73"
 # 用法：bash android/build-apk.sh            → 标准版 APK（不含模型，首次启用时联网下载）
 #       bash android/build-apk.sh offline    → 离线版 APK（自带 Qwen3-0.6B + Qwen3-1.7B 两档模型，不用下载）
 # 标准版和离线版是两个独立的应用：包名不同（com.xiaoyu.gamepet / com.xiaoyu.gamepet.offline）、应用名不同，

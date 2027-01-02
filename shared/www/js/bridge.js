@@ -278,8 +278,6 @@
       window.open('https://qun.qq.com/', '_blank');
       return false;
     },
-    setTouchThrough(on) { if (AB && AB.setTouchThrough) { try { AB.setTouchThrough(!!on); } catch (e) {} } },
-    isTouchThrough() { if (AB && AB.isTouchThrough) { try { return !!AB.isTouchThrough(); } catch (e) {} } return false; },
     openBrowser(url) {
       if (NB && NB.openBrowser) return NB.openBrowser(url);
       if (AB && AB.openBrowser) return AB.openBrowser(url);
@@ -338,8 +336,12 @@
       window.open('https://qun.qq.com/', '_blank');
       return false;
     },
+    isTouchThrough() { if (AB && AB.isTouchThrough) { try { return !!AB.isTouchThrough(); } catch (e) {} } return false; },
     setTouchThrough(on) {
+      // 安卓走主线程的 AB.setTouchThrough（Bridge.java 里 post 到 UI 线程再改 WindowManager 布局）
+      if (AB && AB.setTouchThrough) { try { return AB.setTouchThrough(!!on); } catch (e) {} }
       if (AB && AB.setClickThrough) { try { return AB.setClickThrough(!!on); } catch (e) {} }
+      if (NB && NB.setTouchThrough) { try { return NB.setTouchThrough(!!on); } catch (e) {} }
       if (NB && NB.setClickThrough) { try { return NB.setClickThrough(!!on); } catch (e) {} }
     },
     orientation() {

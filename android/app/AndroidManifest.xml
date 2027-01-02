@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.xiaoyu.gamepet"
-    android:versionCode="72"
-    android:versionName="2.9.11">
+    android:versionCode="73"
+    android:versionName="2.9.12">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <!-- 重力感应：没有加速度计的手机也能装，雪只是不跟着偏 -->
@@ -15,7 +15,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
@@ -65,7 +65,11 @@
         <service
             android:name=".PetService"
             android:exported="false"
-            android:foregroundServiceType="microphone" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="桌面悬浮桌宠（仅显示悬浮窗和气泡，不采集麦克风）" />
+        </service>
         <activity
             android:name=".DsLoginActivity"
             android:exported="false"

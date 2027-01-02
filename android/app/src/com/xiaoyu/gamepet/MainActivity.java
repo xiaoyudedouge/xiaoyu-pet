@@ -28,6 +28,8 @@ public class MainActivity extends Activity {
     private static final int REQ_GEO = 13;
     private GeolocationPermissions.Callback geoCb = null;
     private String geoOrigin = null;
+    private boolean rendererDead = false;
+    private boolean resumed = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,7 +62,14 @@ public class MainActivity extends Activity {
             // 返回 true 接住，然后重建界面（本地页面，重开很快）。
             @Override
             public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
-                try { if (CUR == MainActivity.this) { recreate(); } else { finish(); } } catch (Throwable t) { finish(); }
+                // 不要 finish()：在后台被回收渲染进程时 finish 会把整个任务从最近任务里清掉，用户回来 App 就没了
+                rendererDead = true;
+                try {
+                    if (resumed && hasWindowFocus()) {
+                        rendererDead = false;
+                        recreate();
+                    }
+                } catch (Throwable t) {}
                 return true;
             }
         });
@@ -193,15 +202,34 @@ public class MainActivity extends Activity {
      */
     @Override protected void onPause() {
         super.onPause();
+        resumed = false;
         PetService.appForeground = false;
+        // 进后台先停掉主界面这层动画/视频，别和桌面悬浮窗两份同时解码把 WebView 渲染进程撑崩
+        try { if (web != null) web.evaluateJavascript("(window.Pet&&Pet.pauseAll&&Pet.pauseAll())", null); } catch (Throwable t) {}
+        // 离开 App 立刻把悬浮窗亮出来，不再等无障碍窗口事件或 60 秒兜底轮询
+        try {
+            new android.os.Handler(getMainLooper()).postDelayed(() -> {
+                try {
+                    if (!PetService.appForeground && !isFinishing() && !isDestroyed()) {
+                        PetService svc = PetService.get();
+                        if (svc != null) svc.setPetVisible(true);
+                    }
+                } catch (Throwable t) {}
+            }, 80);
+        } catch (Throwable t) {}
         // 不调用 web.onPause()：个别 ROM 上暂停后 onResume 不恢复渲染，界面就成一张死图
     }
 
     @Override protected void onResume() {
         super.onResume();
+        resumed = true;
+        if (rendererDead) {
+            rendererDead = false;
+            try { recreate(); return; } catch (Throwable t) {}
+        }
         try { if (web != null) web.onResume(); } catch (Throwable t) { }
         // 通知网页「回前台了」：把被系统停掉的桌宠动画视频续播
-        try { if (web != null) web.evaluateJavascript("window.__nativeEvent && window.__nativeEvent('resume','')", null); } catch (Throwable t) { }
+        try { if (web != null) web.evaluateJavascript("(window.Pet&&Pet.resumeAll&&Pet.resumeAll());window.__nativeEvent && window.__nativeEvent('resume','')", null); } catch (Throwable t) { }
         // 从别的界面回来强制重绘一次，避免 WebView 表面被系统回收后一片黑
         try { web.postInvalidateOnAnimation(); } catch (Throwable t) { }
         // 回到自己界面时把桌面那只收起来：屏幕上一只就够，少一层合成

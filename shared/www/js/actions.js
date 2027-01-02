@@ -311,7 +311,7 @@
     if (s === 'sleep') { play('sleep-in', { ms: 1400, next: 'sleep-loop' }); return; }
     if (s === 'talk') { play('mumble', { loop: true }); return; }
     if (s === 'happy') { play('work-cheer', { ms: 3000 }); return; }
-    if (s === 'walk') { play('anim-016', { ms: 2000 }); return; }
+    if (s === 'walk') { walkingAnim(); return; }
     if (s === 'hiss') { play('click-pout', { ms: 1600 }); return; }
     if (s === 'dance') { play('anim-020', { loop: true }); return; }
     play(PRE, { loop: true });
@@ -370,6 +370,15 @@
   // 兜底：点/摸桌宠时如果视频是停着的，先把它续上
   wrap.addEventListener('pointerdown', () => { const el = curEl(); if (el && el.paused) resume(); }, true);
 
+  /* dsh-pet 的 moves 动作池：螃蟹走路 / 原地漂浮踏步 / 原地左转奔跑；移动期间循环播放 */
+  const MOVE_POOL = ['anim-073', 'float-step', 'anim-016'];
+  let moveIdx = 0;
+  function walkingAnim() {
+    const slug = MOVE_POOL[moveIdx % MOVE_POOL.length];
+    moveIdx += 1;
+    play(slug, { loop: true, restart: true });
+  }
+
   /* ---------- 对外接口 ---------- */
   window.PetAct = {
     resume,
@@ -382,6 +391,7 @@
     busy: () => play('work-busy', { loop: true }),
     tired: () => play('work-tired', { ms: 2600 }),
     drag: () => play('drag', { loop: true }),
+    walking: () => walkingAnim(),
     bump: () => play('anim-066', { ms: 1600 }),
     clickRandom,
     scared: () => play('scared', { ms: 1500 }),

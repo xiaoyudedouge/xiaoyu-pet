@@ -787,3 +787,31 @@ body.app #wxLayer.on{ display:block; }
 #wxLayer.wx-snow{ background:linear-gradient(180deg, rgba(150,185,235,.10), rgba(20,36,70,.06)); }
 body.lowfx #wxLayer{ opacity:.9; }
 body.still #wxLayer, body.still #wxCanvas{ display:none !important; }
+
+
+/* ===== 安卓悬浮窗 v2.9.12：小尺寸透明桌宠 + 横屏整页转 90° ===== */
+body.overlay #pet, body.overlay #petWrap #pet,
+body.overlay #petWrap .petV, body.overlay .petV { height: var(--pet-px, 143px) !important; }
+body.overlay .bubble {
+  bottom: calc(var(--pet-px, 143px) * 0.82 + 8px);
+  max-width: calc(100% - 14px);
+  max-height: calc(var(--pet-px, 143px) * 0.82 + 4px);
+  overflow: hidden;
+  font-size: 13px; line-height: 1.38; padding: 8px 10px;
+}
+body.overlay.landscape { overflow: hidden; }
+body.overlay.landscape #root {
+  position: absolute; left: 50%; top: 50%;
+  width: 100vh; height: 100vw;
+  transform: translate(-50%, -50%) rotate(var(--overlay-rot, 90deg));
+  transform-origin: 50% 50%;
+}
+body.overlay.landscape #stage { padding-bottom: 0; }
+
+
+/* ===== 语言胶囊前的国旗图片（不用 emoji） ===== */
+.pill { display:inline-flex; align-items:center; gap:5px; }
+.lang-flag { width:16px; height:11px; object-fit:cover; border-radius:2px; display:inline-block; flex:0 0 auto;
+  box-shadow:0 0 0 1px rgba(20,40,90,.14); }
+.lang-warn { margin-top:8px; padding:8px 10px; border-radius:10px; font-size:12px; line-height:1.55;
+  color:#8a4b00; background:rgba(255,196,87,.18); border:1px solid rgba(210,130,20,.32); }
