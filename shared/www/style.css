@@ -815,3 +815,12 @@ body.overlay.landscape #stage { padding-bottom: 0; }
   box-shadow:0 0 0 1px rgba(20,40,90,.14); }
 .lang-warn { margin-top:8px; padding:8px 10px; border-radius:10px; font-size:12px; line-height:1.55;
   color:#8a4b00; background:rgba(255,196,87,.18); border:1px solid rgba(210,130,20,.32); }
+
+/* 2.9.12：<video> 在 playing 之前保持完全透明，隐藏 WebView 自带的灰底播放键/控制条占位 */
+#petWrap .petV { background: transparent !important; }
+#petWrap .petV::-webkit-media-controls,
+#petWrap .petV::-webkit-media-controls-enclosure,
+#petWrap .petV::-webkit-media-controls-panel,
+#petWrap .petV::-webkit-media-controls-overlay-play-button,
+#petWrap .petV::-webkit-media-controls-play-button,
+#petWrap .petV::-webkit-media-controls-start-playback-button { display:none !important; -webkit-appearance:none !important; opacity:0 !important; }

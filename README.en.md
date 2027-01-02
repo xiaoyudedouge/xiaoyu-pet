@@ -93,6 +93,7 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 - **Tap-through / random exit & background-clear fixes**: foreground service type changed from microphone to specialUse; all WindowManager layout updates moved to the main thread; WebView renderer loss no longer finishes the task; main UI animations pause in background.
 - **Panel swipe & overlay timing**: restored the missing Plugin Market page in the swipe order; the overlay now appears immediately when leaving the app instead of waiting tens of seconds.
 - Pet movement is clamped to the system safe area and plays the dsh-pet walking animation pool while dragging or roaming.
+- Click-response videos now stay hidden until the `playing` event, removing WebView grey/play-button placeholders; standard and offline APKs ship the same VP8 alpha click animations.
 - Plugin market check updated 7 plugins and re-signed with Ed25519; offline edition shows `Offline Ver-2.9.12`.
 
 ### 2.9.11 (plugin 2.3.34)

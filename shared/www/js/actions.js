@@ -85,7 +85,7 @@
     onceNext = null;
     activeEl = null;
     setHas(false);
-    for (const v of videos) { try { v.pause(); v.classList.remove('is-front'); v.onloadeddata = null; v.onerror = null; v.onstalled = null; v.onabort = null; v.onended = null; } catch (e) {} }
+    for (const v of videos) { try { v.pause(); v.classList.remove('is-front'); v.onloadeddata = null; v.onplaying = null; v.onerror = null; v.onstalled = null; v.onabort = null; v.onended = null; } catch (e) {} }
   }
   // 兜底：节日动画资源全部不可用 → 常驻皮肤 PNG 静帧（下次点/切回待机还会再试）
   function skinStill() { hideVideosForPng(); skinPaused = true; }
@@ -192,15 +192,20 @@
     el.muted = true;
     el.autoplay = true;
     el.playsInline = true;
+    el.controls = false;
+    try { el.removeAttribute('controls'); } catch (e) {}
     el.onended = () => { if (token === playToken && !el.loop) backToIdle(); };
     el.onerror = () => failPlay(el, slug, token, 'error');
     el.onabort = null;
     el.onstalled = () => { if (token === playToken && el.readyState < 2) failPlay(el, slug, token, 'stalled'); };
 
-    // 等新视频首帧出来再切到前台：旧视频先留着，避免空帧/两帧叠加重影；
-    // 没等到首帧（解码失败/卡住/超时）就一直不切前台，旧画面继续亮着，不会露出灰底播放键
+    // 2.9.12：<video> 一开始 CSS 就是 opacity:0 / visibility:hidden，绝不因为 loadeddata 提前亮出来
+    // （WebView 在首帧真正提交前会先画灰底/播放键占位）；等 playing 事件真正开始播了才加 .is-front。
+    // 没等到 playing（解码失败/卡住/超时）就一直不切前台，旧画面继续亮着，也不会露出占位框。
+    let revealed = false;
     const show = () => {
-      if (token !== playToken || el.error || el.readyState < 2 || !el.videoWidth) return;
+      if (revealed || token !== playToken || el.error || el.readyState < 2 || !el.videoWidth) return;
+      revealed = true;
       clearLoadWatch();
       el.classList.add('is-front');
       if (other) other.classList.remove('is-front');
@@ -208,10 +213,12 @@
       activeEl = el;
       setHas(true);
     };
-    el.onloadeddata = show;
+    el.onloadeddata = null;
+    el.onplaying = () => { if (token === playToken) show(); };
     el.src = BASE + slug + '.webm';
-    if (el.readyState >= 2 && el.videoWidth) show();
-    else loadTimer = setTimeout(() => { if (token === playToken && !(el.readyState >= 2 && el.videoWidth)) failPlay(el, slug, token, 'timeout'); }, 1600);
+    loadTimer = setTimeout(() => {
+      if (token === playToken && !(revealed && el.readyState >= 2 && el.videoWidth)) failPlay(el, slug, token, 'timeout');
+    }, 1600);
 
     try {
       const p = el.play();

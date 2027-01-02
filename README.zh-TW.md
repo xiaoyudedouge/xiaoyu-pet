@@ -93,6 +93,7 @@ https://github.com/xiaoyudedouge/dsh-xiaoyu-plugin
 - **點穿模式/點擊退出與清後臺修復**：前景服務類型由 microphone 改為 specialUse，所有 WindowManager 佈局更新切回主執行緒，渲染程序回收不再 finish 清任務，背景暫停主畫面動畫。
 - **面板滑動與懸浮窗時機**：補回滑動切頁順序裡漏掉的「外掛市場」頁；離開 App 立即顯示懸浮窗，不再延遲數十秒。
 - 桌寵移動按系統安全區夾住不出螢幕，拖曳/漫遊時播放 dsh-pet 走路動作池動畫。
+- 點擊回應影片改為 `playing` 後才顯示，徹底隱藏 WebView 灰底/播放鍵佔位；標準版與離線版共用同一套 VP8 alpha 點擊動畫。
 - 外掛市場巡檢更新 7 個外掛並重新 Ed25519 簽章；離線版顯示 `Offline Ver-2.9.12`。
 
 ### 2.9.11（配套外掛 2.3.34）
