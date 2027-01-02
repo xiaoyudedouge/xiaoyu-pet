@@ -64,10 +64,14 @@
   const paneOf = name => document.querySelector('.pane[data-pane="' + name + '"]');
   const W = () => pbody.clientWidth || window.innerWidth;
 
-  // 与标签栏点击同一套逻辑：按钮高亮 + 只留一个 pane
+  // 与标签栏点击同一套逻辑：按钮高亮 + 只留一个 pane（同时清掉可能残留的手势位移）
   function setTab(name) {
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
-    panes().forEach(p => p.classList.toggle('hidden', p.dataset.pane !== name));
+    panes().forEach(p => {
+      p.classList.toggle('hidden', p.dataset.pane !== name);
+      resetPane(p);
+    });
+    slideState = null;
   }
   const resetPane = el => { if (el) { el.style.transition = ''; el.style.transform = ''; el.style.willChange = ''; } };
 
@@ -116,8 +120,28 @@
   let from = null, to = null, toName = '', width = 0;
   let pull = 0;
   let closeMode = false;
+  // 切页/回弹动画进行中又起手：先把上一段动画立即结算，避免两个 pane 同时可见时
+  // querySelector 选到旧页、或被上一段 setTimeout 的 setTab 中途藏掉当前页（表现为滑动突然失效）
+  let slideTimer = null;
+  let slideState = null;
+
+  function commitSlide(commitTab) {
+    if (!slideTimer) return;
+    clearTimeout(slideTimer);
+    slideTimer = null;
+    const st0 = slideState;
+    slideState = null;
+    if (!st0) return;
+    if (commitTab && st0.name) setTab(st0.name);
+    else {
+      resetPane(st0.f);
+      if (st0.t) { st0.t.classList.add('hidden'); resetPane(st0.t); }
+    }
+  }
 
   function begin(x, y) {
+    // 上一段切页动画还没走完就再次滑动：立刻结算到目标页（或回弹原位），再从干净状态起手
+    if (slideTimer) commitSlide(!!(slideState && slideState.name));
     tipPlace();
     sx = x; sy = y; st = performance.now(); moved = 0; mode = null; pull = 0; closeMode = false;
     from = busy ? null : curPaneEl();
@@ -194,7 +218,10 @@
     }
     const f = from, t = to;
     from = null; to = null; toName = '';
-    setTimeout(() => {
+    slideState = { f: f, t: t, name: '' };
+    slideTimer = setTimeout(() => {
+      slideTimer = null;
+      slideState = null;
       resetPane(f);
       if (t) { t.classList.add('hidden'); resetPane(t); }
     }, SLIDE_MS + 20);
@@ -208,7 +235,10 @@
     to.style.transform = 'translateX(0px)';
     const f = from, t = to, name = toName;
     from = null; to = null; toName = '';
-    setTimeout(() => {
+    slideState = { f: f, t: t, name: name };
+    slideTimer = setTimeout(() => {
+      slideTimer = null;
+      slideState = null;
       setTab(name);
       resetPane(f); resetPane(t);
     }, SLIDE_MS);
@@ -250,15 +280,19 @@
   }
 
   // ---------- 触摸 ----------
-  // 命中可交互控件时手势层让路：否则面板顶部的按钮/开关被手指轻微下移误判成「下拉」，
-  // touchmove 一 preventDefault 就把 click 吞掉（表现为 App 内点击有时失效）。
-  const INTERACTIVE = 'button, .sw, input, textarea, select, a, .pill, .btn, [data-act], .x, label';
-  const isInteractive = t => !!(t && t.closest && t.closest(INTERACTIVE));
+  // 2.9.12：设置页几乎整页都是开关/下拉/输入框/滑块，之前起点落在任意控件上就直接不起手，
+  // 所以设置页「有时」左右滑完全没反应。现在只对需要横向拖动的滑块（range）和文本域让路；
+  // 按钮/开关/下拉/标签仍允许起手，轻点不 preventDefault 不吞 click，横向滑够 8px 才接管切页。
+  const NO_SWIPE = 'input[type="range"], textarea';
+  const isSwipeBlocked = t => !!(t && t.closest && t.closest(NO_SWIPE));
+  // 鼠标保持旧行为：命中可交互控件让路，避免在输入框里拖选文字时误切页。
+  const MOUSE_INTERACTIVE = 'button, .sw, input, textarea, select, a, .pill, .btn, [data-act], .x, label';
+  const isMouseInteractive = t => !!(t && t.closest && t.closest(MOUSE_INTERACTIVE));
 
   let touching = false;
   pbody.addEventListener('touchstart', e => {
     if (e.touches.length !== 1) return;
-    if (isInteractive(e.target)) return;
+    if (isSwipeBlocked(e.target)) return;
     touching = true;
     begin(e.touches[0].clientX, e.touches[0].clientY);
   }, { passive: true });
@@ -285,7 +319,7 @@
   let mdown = false;
   pbody.addEventListener('mousedown', e => {
     if (e.button !== 0) return;
-    if (isInteractive(e.target)) return;
+    if (isMouseInteractive(e.target)) return;
     mdown = true;
     begin(e.clientX, e.clientY);
   });
