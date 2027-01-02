@@ -232,6 +232,31 @@
     },
     onLlm(cb) { this.on('llm', cb); },
 
+    /* ---------- 插件市场：把安装直接交给 DSHA / 电脑上的 DSH ---------- */
+    async installDshPlugin(spec, name, version) {
+      spec = String(spec || '').trim();
+      if (!spec) return { ok: false, code: 'BAD_SPEC', msg: 'empty spec' };
+      if (AB && AB.installDshPlugin) {
+        try {
+          const raw = AB.installDshPlugin(spec, String(name || ''), String(version || ''));
+          return raw ? JSON.parse(String(raw)) : { ok: false, code: 'ERROR', msg: 'no response' };
+        } catch (e) { return { ok: false, code: 'ERROR', msg: String(e && e.message || e) }; }
+      }
+      if (NB && NB.dshInstallPlugin) {
+        try { return await NB.dshInstallPlugin({ spec, name: String(name || ''), version: String(version || '') }); }
+        catch (e) { return { ok: false, code: 'ERROR', msg: String(e && e.message || e) }; }
+      }
+      return { ok: false, code: 'UNSUPPORTED', msg: '当前平台不支持直接安装' };
+    },
+    async copyText(text) {
+      try {
+        if (AB && AB.copyText) { AB.copyText(String(text || '')); return true; }
+        if (NB && NB.clipboardWrite) { await NB.clipboardWrite(String(text || '')); return true; }
+        if (navigator.clipboard) { await navigator.clipboard.writeText(String(text || '')); return true; }
+      } catch (e) {}
+      return false;
+    },
+
     /* ---------- 系统能力 ---------- */
     openUrl(url) {
       if (NB && NB.openUrl) return NB.openUrl(url);

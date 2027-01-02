@@ -154,12 +154,13 @@ body.overlay #bar { display:none; }
 .ph h1 { font-size:15px; font-weight:700; letter-spacing:.5px; }
 .ph .x { width:28px; height:28px; border-radius:9px; border:0; background:rgba(255,255,255,.2);
   color:#fff; font-size:15px; cursor:pointer; }
-.tabs { display:flex; gap:4px; padding:8px 10px 0; background:#f3f7ff; }
-.tabs button { flex:1; border:0; background:transparent; padding:7px 0; font-size:12.5px; color:#5a6b8c;
-  border-radius:8px 8px 0 0; cursor:pointer; font-weight:600;
+.tabs { display:flex; flex-wrap:wrap; gap:3px 3px; padding:7px 8px 0; background:#f3f7ff; }
+.tabs button { flex:1 1 auto; min-width:max-content; border:0; background:transparent; padding:6px 4px; font-size:12px; color:#5a6b8c;
+  border-radius:8px 8px 0 0; cursor:pointer; font-weight:600; white-space:nowrap;
   transition:color 200ms var(--mo-ease), background 200ms var(--mo-ease); }
 .tabs button.on { background:#fff; color:#2b62e0; box-shadow:0 -1px 0 #dfe8fb inset; }
-.tabs button[data-tab="gongyi"] { flex:2.5; min-width:0; padding-left:2px; padding-right:2px; font-size:11px; line-height:1.15; white-space:normal; overflow-wrap:anywhere; }
+.tabs button[data-tab="gongyi"] { flex:1.5; min-width:max-content; padding-left:2px; padding-right:2px; font-size:10.5px; line-height:1.15; white-space:nowrap; overflow-wrap:normal; }
+.tabs button[data-tab="market"] { flex:1.25; }
 .pane.hidden { display:none; }
 .row input { flex:1 1 auto; min-width:0; }
 .row .btn { flex:0 0 auto; white-space:nowrap; }
@@ -192,6 +193,24 @@ textarea { resize:vertical; min-height:64px; line-height:1.5; }
   transition:transform var(--mo-fast) var(--mo-ease), background 200ms var(--mo-ease), border-color 200ms var(--mo-ease), color 200ms var(--mo-ease); }
 .pill.on { background:#e6efff; border-color:#6f9df5; color:#2255cc; font-weight:600; }
 .pill:active, .pill.pressed { transform:scale(.93); }
+
+/* 插件市场 */
+.mkt-tools { margin-top:6px; }
+.mkt-list { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+.mkt-card { border:1px solid rgba(120,150,220,.25); border-radius:12px; padding:10px 11px; background:rgba(255,255,255,.72); box-shadow:0 4px 12px rgba(40,80,180,.06); }
+.mkt-head { display:flex; align-items:flex-start; justify-content:space-between; gap:6px; }
+.mkt-title { display:flex; flex-wrap:wrap; align-items:center; gap:5px; min-width:0; }
+.mkt-title b { font-size:13.5px; color:#22345c; }
+.mkt-cat { font-size:10px; color:#3a63c8; background:rgba(90,130,230,.12); border-radius:6px; padding:1px 6px; white-space:nowrap; }
+.mkt-stars { font-size:11px; color:#c27b16; white-space:nowrap; padding-top:2px; }
+.mkt-repo { font-size:10.5px; color:#8a98b3; margin-top:3px; overflow-wrap:anywhere; }
+.mkt-desc { font-size:12px; color:#42547a; line-height:1.55; margin-top:5px; }
+.mkt-foot { display:flex; align-items:center; gap:6px; margin-top:8px; flex-wrap:wrap; }
+.mkt-ver { font-size:10.5px; color:#7a8aa8; }
+.mkt-sp { flex:1; }
+.mkt-foot .btn { font-size:11.5px; padding:5px 10px; border-radius:8px; }
+.mkt-copy { padding:5px 8px; }
+.mkt-err { color:#c0392b !important; }
 
 /* 对话记录 */
 #chatList { display:flex; flex-direction:column; gap:8px; padding-bottom:10px; }

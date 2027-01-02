@@ -86,6 +86,12 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 ## Changelog
 
+### 2.9.7 (plugin 2.3.30)
+
+- **New "Plugins" tab (six languages synced)**: collects community DSH plugins from GitHub (16 built-in picks plus a remote list update). Cards show the source repo, stars, version and description, with search, refresh and copy-address controls.
+- **Install goes straight to DSHA / DSH**: on Android it opens DSHA's native install entry via `dsha://install`; on Windows / Linux it runs `dsh plugin --profile ... add <tarball>`. Clear hints appear when DSHA is missing, the dsh command is not found, or DSH Desktop is holding the profile.
+- The Qwen local model is excluded from the plugin market (it remains the app's built-in "Local mini model" feature). The offline edition shows `Offline Ver-2.9.7`.
+
 ### 2.9.6 (plugin 2.3.29)
 
 - **The "Public Service" tab is now "Blue Whale Plan · Safeguard"**: the tab label, section heading and bottom note use the new name in all six languages (Simplified Chinese / Traditional Chinese HK / Traditional Chinese TW / English / Japanese / Korean); the tab bar gives the longer label its own width and wraps cleanly on narrow phones without squeezing other tabs. The public-service content, source notes, charity platform links and the "Go to an official charity platform" button are unchanged.

@@ -546,6 +546,30 @@ public class Bridge {
         } catch (Throwable t) { toast(L10n.t("打不开：", "開不到：", "無法開啟：", "開けません：", "Can't open: ") + url); }
     }
 
+    /** 插件市场：唤起 DSHA 的原生安装入口（dsha://install?url=...&name=...&version=...） */
+    @JavascriptInterface
+    public String installDshPlugin(String url, String name, String version) {
+        String u = url == null ? "" : url.trim();
+        if (u.isEmpty()) return "{\"ok\":false,\"code\":\"BAD_SPEC\"}";
+        try {
+            StringBuilder sb = new StringBuilder("dsha://install?url=").append(Uri.encode(u));
+            if (name != null && !name.trim().isEmpty()) sb.append("&name=").append(Uri.encode(name.trim()));
+            if (version != null && !version.trim().isEmpty()) sb.append("&version=").append(Uri.encode(version.trim()));
+            final Intent it = new Intent(Intent.ACTION_VIEW, Uri.parse(sb.toString()));
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (it.resolveActivity(ctx.getPackageManager()) == null) {
+                return "{\"ok\":false,\"code\":\"NO_DSHA\"}";
+            }
+            main.post(() -> {
+                try { ctx.startActivity(it); }
+                catch (Throwable t) { toast(L10n.t("打不开 DSHA：", "開不到 DSHA：", "無法開啟 DSHA：", "DSHA を開けません：", "Can't open DSHA: ") + t.getMessage()); }
+            });
+            return "{\"ok\":true}";
+        } catch (Throwable t) {
+            return "{\"ok\":false,\"code\":\"ERROR\",\"msg\":" + JSONObject.quote(String.valueOf(t.getMessage())) + "}";
+        }
+    }
+
     @JavascriptInterface
     public String launchApp(String name) {
         String pkg = mapPkg(name);

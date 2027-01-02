@@ -49,6 +49,7 @@
       <button data-tab="voice">耳朵嘴巴</button>
       <button data-tab="act">动作</button>
       <button data-tab="live">直播</button>
+      <button data-tab="market">插件市场</button>
       <button data-tab="gongyi">蓝鲸守护计划·护航</button>
       <button data-tab="about">关于</button>
     </div>
@@ -307,6 +308,21 @@
         <div class="row"><button class="btn ghost" id="liveSave">保存</button></div>
       </div>
 
+      <!-- 插件市场 -->
+      <div class="pane hidden" data-pane="market">
+        <div class="sec">
+          <label>DSH 插件市场（来自 GitHub）</label>
+          <div class="hint">这里只收录 GitHub 上的 DSH 社区插件；点「安装」会直接交给 DSHA 或电脑上的 DSH 安装。千问本地模型不在这里，它是 App 自带的「本地小模型」功能。</div>
+          <div class="row mkt-tools">
+            <input id="mktSearch" type="text" placeholder="搜索插件名、作者或功能">
+            <button class="btn ghost" id="mktRefresh">刷新</button>
+          </div>
+          <div class="hint" id="mktState"></div>
+          <div id="mktList" class="mkt-list"></div>
+          <div class="hint">装插件会运行第三方代码，请先确认来源可信；安装本身由 DSH / DSHA 完成并弹窗确认。部分插件要求新版 DSH / Node，宿主会自己检查兼容性。</div>
+        </div>
+      </div>
+
       <!-- 公益 -->
       <div class="pane hidden" data-pane="gongyi">
         <div class="sec">
@@ -367,7 +383,7 @@
       <div class="pane hidden" data-pane="about">
         <div class="sec">
           <p style="font-size:13px;line-height:1.75;color:#3a4a68">
-          <b>小鱼陪你打游戏</b> <span id="aboutVer">v2.9.6</span><br>
+          <b>小鱼陪你打游戏</b> <span id="aboutVer">v2.9.7</span><br>
           形象与全部动作动画来自开源桌宠 dsh-pet（原作者 PC2005-cloud），共 115 段透明动画。<br><br>
           · 双端同一份界面：Windows / 安卓（含安卓悬浮窗）<br>
           · 节日限定界面：到节日只换底色、角落装饰和雪，除夕春节这些农历节日按农历表算<br>
@@ -385,7 +401,8 @@
           · 麦克风免点击监听，说话就回<br>
           · 能接 DSH / DSHA / DeepSeek / Ollama 当大脑<br>
           · 内置本地小模型：不用 DSH / DSHA / 联网，可选 Qwen3-0.6B（极速，约 378MB）/ Qwen3-1.7B（好一点，约 1.03GB）；离线版安装包自带两档模型，标准版首次下载后完全本机离线聊天（llama.cpp + Qwen3，Apache-2.0，默认关思考）<br>
-          · 支持 DeepSeek 账号登录、自动识别手机 DSHA 和电脑 DSH<br>
+          · 支持 DeepSeek 账号登录、自动识别手机 DSHA 和电脑 DSH<br>          · 插件市场：收集 GitHub 上的 DSH 社区插件，点一下直接安装到 DSHA / 电脑上的 DSH（千问本地模型除外，本地小模型是 App 自带功能）<br>
+
           · 有 Agent 能力：自己开网页、开程序、记事、做动作<br>
           · 直播模式自动接评论回话<br>
           · 全局液体玻璃界面 + Agent 无障碍操控
@@ -499,6 +516,7 @@
 <script src="js/version.js"></script>
 <script src="js/vendor/nacl-fast.min.js"></script>
 <script src="js/gongyi.js"></script>
+<script src="js/market.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

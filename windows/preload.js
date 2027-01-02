@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld('NativeBridge', {
   openQQGroup: (c) => ipcRenderer.invoke('openQQGroup', c),
   notify: (t, b) => ipcRenderer.invoke('notify', t, b),
   clipboardRead: () => ipcRenderer.invoke('clipboardRead'),
+  clipboardWrite: (t) => ipcRenderer.invoke('clipboardWrite', t),
+  dshInstallPlugin: (o) => ipcRenderer.invoke('dsh:installPlugin', o),
   clipboardWatch: (on) => ipcRenderer.invoke('clipboardWatch', on),
   danmuBridge: (on, port) => ipcRenderer.invoke('danmuBridge', on, port),
   saveConfig: (json) => ipcRenderer.invoke('saveConfig', json),

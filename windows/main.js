@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const http = require('http');
 const https = require('https');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const os = require('os');
 const net = require('net');
 
@@ -1046,6 +1046,68 @@ ipcMain.handle('openQQGroup', (_e, code) => {
 });
 
 ipcMain.handle('openUrl', (_e, url) => { try { shell.openExternal(url); return { ok: true }; } catch (e) { return { ok: false, msg: e.message }; } });
+
+/* ---------- 插件市场：调用本机 DSH 的插件命令安装到 DSH ---------- */
+function findDshExe() {
+  try {
+    const out = spawnSync(isWin ? 'where.exe' : 'which', ['dsh'], { encoding: 'utf8', windowsHide: true, timeout: 4000 }).stdout || '';
+    const first = out.split(/\r?\n/).map(x => x.trim()).find(Boolean);
+    if (first) return first;
+  } catch (e) {}
+  const home = os.homedir();
+  const cands = isWin ? [
+    process.env.APPDATA ? path.join(process.env.APPDATA, 'npm', 'dsh.cmd') : '',
+    process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'pnpm', 'dsh.exe') : '',
+    process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'pnpm', 'dsh.cmd') : '',
+    process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Programs', 'dsh', 'dsh.exe') : '',
+    path.join(home, '.dsh', 'bin', 'dsh.cmd')
+  ] : [
+    '/usr/local/bin/dsh', '/usr/bin/dsh',
+    path.join(home, '.local', 'bin', 'dsh'), path.join(home, '.npm-global', 'bin', 'dsh'),
+    path.join(home, '.bun', 'bin', 'dsh'), path.join(home, '.dsh', 'bin', 'dsh')
+  ];
+  for (const c of cands) { try { if (c && fs.existsSync(c)) return c; } catch (e) {} }
+  return null;
+}
+function pickDshProfile() {
+  try {
+    if (fs.existsSync(path.join(os.homedir(), '.dsh', 'profiles', 'desktop'))) return 'desktop';
+  } catch (e) {}
+  return 'web';
+}
+ipcMain.handle('dsh:installPlugin', async (_e, payload) => {
+  const spec = String(payload && payload.spec || '').trim();
+  if (!spec || spec.length > 600 || !/^[A-Za-z0-9@._:/-]+(?:\?[A-Za-z0-9@._=&%+/-]*)?$/.test(spec) || spec.includes('..')) {
+    return { ok: false, code: 'BAD_SPEC' };
+  }
+  const exe = findDshExe();
+  if (!exe) return { ok: false, code: 'NO_DSH' };
+  const profile = pickDshProfile();
+  return await new Promise((resolve) => {
+    let out = '', err = '', done = false;
+    let child;
+    const finish = (r) => { if (done) return; done = true; try { clearTimeout(timer); } catch (e) {} resolve(r); };
+    try {
+      if (isWin) {
+        const line = '"' + exe + '" plugin --profile ' + profile + ' add "' + spec + '"';
+        child = spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', line], { windowsHide: true });
+      } else {
+        child = spawn(exe, ['plugin', '--profile', profile, 'add', spec], { windowsHide: true });
+      }
+    } catch (e) { return finish({ ok: false, code: 'SPAWN', msg: String(e.message || e) }); }
+    const timer = setTimeout(() => { try { child.kill(); } catch (e) {} finish({ ok: false, code: 'TIMEOUT', profile }); }, 120000);
+    child.stdout.on('data', d => { out += String(d || ''); });
+    child.stderr.on('data', d => { err += String(d || ''); });
+    child.on('error', e => finish({ ok: false, code: e.code === 'ENOENT' ? 'NO_DSH' : 'SPAWN', msg: String(e.message || e) }));
+    child.on('close', code => {
+      const log = (out + err).trim();
+      if (code === 0) return finish({ ok: true, code: 'OK', profile, log: log.slice(-1200) });
+      const running = /lock|already running|in use|busy|占用/i.test(log);
+      finish({ ok: false, code: running ? 'DSH_RUNNING' : 'FAILED', profile, exitCode: code, log: log.slice(-1500) });
+    });
+  });
+});
+ipcMain.handle('clipboardWrite', (_e, text) => { try { clipboard.writeText(String(text == null ? '' : text)); return true; } catch (e) { return false; } });
 
 const APP_ALIAS = {
   '浏览器': 'chrome', 'chrome': 'chrome', '谷歌浏览器': 'chrome', 'edge': 'msedge',
