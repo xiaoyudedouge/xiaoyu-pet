@@ -11,6 +11,9 @@
   ];
   const LS_LIST = 'xy.market.list.v1';
   const LS_USED = 'xy.market.used.v1';
+  // Ed25519 公钥（spki der, base64），与公益广告清单同一把发布机密钥；私钥只在发布机。
+  const PUBLIC_KEY_B64 = 'MCowBQYDK2VwAyEAVjnImahu1++ifIYYE+c3AzhusCTGZgSWE3gNZ/d7Zfg=';
+  const MAX_REMOTE_BYTES = 512 * 1024;
   const BUILTIN = [
   {
     "id": "dsh-xiaoyu-plugin",
@@ -2740,6 +2743,41 @@
     if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
     return String(n || 0);
   }
+  function canonical(v) {
+    if (v === null || typeof v !== 'object') return JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
+    return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canonical(v[k])).join(',') + '}';
+  }
+  function b64bytes(str) {
+    const bin = atob(String(str || ''));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function verifyPayload(payload, sig) {
+    try {
+      if (!window.nacl || !nacl.sign || !nacl.sign.detached) return false;
+      const sigB = b64bytes(sig);
+      if (sigB.length !== 64) return false;
+      const pubAll = b64bytes(PUBLIC_KEY_B64);
+      const pub = pubAll.slice(pubAll.length - 32);
+      return nacl.sign.detached.verify(new TextEncoder().encode(canonical(payload)), sigB, pub);
+    } catch (e) { return false; }
+  }
+  function verCmp(a, b) {
+    const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
+    return 0;
+  }
+  function acceptPayload(p) {
+    if (!p || typeof p !== 'object' || !Array.isArray(p.items)) return false;
+    if (p.schema && Number(p.schema) > 2) return false;
+    if (p.min_version) {
+      const cur = window.XY_APP_VERSION || '0.0.0';
+      if (verCmp(cur, p.min_version) < 0) return false;
+    }
+    return true;
+  }
   function mergeBuiltin(list) {
     const byId = {};
     for (const b of BUILTIN) byId[b.id] = b;
@@ -2760,8 +2798,11 @@
     try {
       const raw = localStorage.getItem(LS_LIST);
       if (!raw) return;
+      if (raw.length > MAX_REMOTE_BYTES) return;
       const o = JSON.parse(raw);
-      const list = mergeBuiltin(clean(o && o.items));
+      // 只认发布机 Ed25519 签名过的缓存；旧的不带签名的缓存直接丢弃
+      if (!o || !o.payload || typeof o.sig !== 'string' || !verifyPayload(o.payload, o.sig) || !acceptPayload(o.payload)) return;
+      const list = mergeBuiltin(clean(o.payload.items));
       if (list.length) { items = list; source = 'cache'; }
     } catch (e) {}
   }
@@ -2829,13 +2870,15 @@
     for (const url of REMOTE_URLS) {
       try {
         const r = await window.Bridge.http({ url: url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), method: 'GET', timeout: 12000 });
-        if (!r || r.status !== 200 || !r.text) continue;
+        if (!r || r.status !== 200 || !r.text || String(r.text).length > MAX_REMOTE_BYTES) continue;
         const o = JSON.parse(r.text);
-        const list = mergeBuiltin(clean(o.items || (o.payload && o.payload.items)));
+        // 拉回来先验签：签名不对或内容被改，当没收到，继续试下一个镜像；都不行就留内置清单
+        if (!o || !o.payload || typeof o.sig !== 'string' || !verifyPayload(o.payload, o.sig) || !acceptPayload(o.payload)) continue;
+        const list = mergeBuiltin(clean(o.payload.items));
         if (!list.length) continue;
         items = list;
         source = 'remote';
-        saveCache({ schema: 1, updated: o.updated || '', items: list });
+        saveCache({ payload: o.payload, sig: o.sig, fetchedAt: Date.now() });
         got = true;
         break;
       } catch (e) {}

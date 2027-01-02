@@ -60,6 +60,7 @@ Plugin and app ship as a matched pair. The plugin declares the matching app vers
 
 | Plugin | Client | Notes |
 |---|---|---|
+| 2.3.33 | 2.9.10 | See CHANGELOG — 2.3.33 (no API changes, version follows; client 2.9.10: plugin-market registry is Ed25519-signed and verified by the app, falling back to the built-in list on failure; all 68 plugins localized in six languages; offline edition shows `Offline Ver-2.9.10`) |
 | 2.3.32 | 2.9.9 | See CHANGELOG — 2.3.32 (no API changes, version follows; client 2.9.9: all 68 market plugins localized in six languages; offline edition shows `Offline Ver-2.9.9`) |
 |---|---|---|
 | 2.3.31 | 2.9.8 | See CHANGELOG — 2.3.31 (no API changes, version follows; client 2.9.8: plugin market expanded to 68 GitHub DSH plugins incl. Douyin/Bilibili picks; offline edition shows `Offline Ver-2.9.8`) |

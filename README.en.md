@@ -86,6 +86,11 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 
 ## Changelog
 
+### 2.9.10 (plugin 2.3.33)
+
+- The plugin-market registry `app-market.json` is now an Ed25519-signed envelope `{payload, sig}`: the app verifies the signature before use, discards tampered / unsigned / oversized lists, and falls back to the 68 built-in plugins; cached lists are stored as signed envelopes and re-verified on read.
+- All 68 plugins localized in six languages; the offline edition shows `Offline Ver-2.9.10`.
+
 ### 2.9.9 (plugin 2.3.32)
 
 - **Plugin market content localized**: all 68 plugins now have translated names, categories and descriptions for 繁體中文 (HK), 繁體中文 (TW), English, 日本語 and 한국어; cards re-render instantly when the language changes, and Japanese / English / Korean UIs no longer show Chinese descriptions. Search matches any language.
