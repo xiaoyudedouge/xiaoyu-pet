@@ -494,30 +494,16 @@
   </div>
 </div>
 
-<script src="js/config.js"></script>
-<script src="js/bridge.js"></script>
-<script src="js/dragfeel.js"></script>
-<script src="js/pet.js"></script>
-<script src="js/pet-names.js"></script>
-<script src="js/actions.js"></script>
-<script src="js/cmd.js"></script>
-    <script src="js/menu.js"></script>
-<script src="js/i18n.js"></script>
-<script src="js/ai.js"></script>
-<script src="js/localmodel.js"></script>
-<script src="js/voice.js"></script>
-<script src="js/live.js"></script>
-<script src="js/gesture.js"></script>
-<script src="js/lunar-data.js"></script>
-<script src="js/lunar.js"></script>
-<script src="js/gravity.js"></script>
-<script src="js/snow.js"></script>
-<script src="js/wx.js"></script>
-<script src="js/festival.js"></script>
-<script src="js/version.js"></script>
-<script src="js/vendor/nacl-fast.min.js"></script>
-<script src="js/gongyi.js"></script>
-<script src="js/market.js"></script>
-<script src="js/app.js"></script>
+<script>
+/* 2.9.12：悬浮窗只需要宠物本体 + 动作 + 方向，绝不加载插件市场/i18n 全量翻译/直播/下雪/天气/重力/公益等重模块；
+   以前悬浮窗页面在后台照样跑 market 验签、DOM 翻译、天气请求和降雪 rAF，和主界面抢主线程导致卡死/白块/重建循环。 */
+(function () {
+  var ov = /[?&]overlay=1/.test(location.search) || /[?&#]overlay=1/.test(location.hash);
+  var files = ov
+    ? ['config', 'bridge', 'dragfeel', 'pet', 'pet-names', 'actions', 'version', 'app']
+    : ['config', 'bridge', 'dragfeel', 'pet', 'pet-names', 'actions', 'cmd', 'menu', 'i18n', 'ai', 'localmodel', 'voice', 'live', 'gesture', 'lunar-data', 'lunar', 'gravity', 'snow', 'wx', 'festival', 'version', 'vendor/nacl-fast.min', 'gongyi', 'market', 'app'];
+  for (var i = 0; i < files.length; i++) document.write('<script src="js/' + files[i] + '.js"><\/script>');
+})();
+</script>
 </body>
 </html>

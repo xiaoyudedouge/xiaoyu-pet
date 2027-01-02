@@ -437,8 +437,20 @@ public class Bridge {
         main.post(() -> {
             try {
                 ctx.getSharedPreferences("xiaoyu", Context.MODE_PRIVATE).edit().putBoolean("wantOverlay", true).apply();
+                if (PetService.get() != null) return;   // 已有悬浮窗服务，别重复拉起/叠 WebView
                 Intent i = new Intent(ctx, PetService.class);
                 if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
+            } catch (Throwable t) {}
+        });
+    }
+
+    /** 悬浮窗网页首帧画好后回调：PetService 收到后才把 alpha 0 的 WebView 亮相 */
+    @JavascriptInterface
+    public void overlayReady() {
+        main.post(() -> {
+            try {
+                PetService svc = PetService.get();
+                if (svc != null) svc.onOverlayReady();
             } catch (Throwable t) {}
         });
     }

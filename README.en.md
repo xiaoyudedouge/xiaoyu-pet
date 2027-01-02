@@ -94,6 +94,7 @@ No DSH? Unzip the plugin, run `启动.bat`, and it serves through `node index.js
 - **Panel swipe & overlay timing**: restored the missing Plugin Market page in the swipe order; the overlay now appears immediately when leaving the app instead of waiting tens of seconds.
 - Pet movement is clamped to the system safe area and plays the dsh-pet walking animation pool while dragging or roaming.
 - Click-response videos now stay hidden until the `playing` event, removing WebView grey/play-button placeholders; standard and offline APKs ship the same VP8 alpha click animations.
+- Overlay freeze/white-flash fix: the overlay page now loads only 8 core scripts, the WebView fades in only after `overlayReady()`, and WebView destruction is deferred; toggling overlay/touch-through no longer stalls the whole app.
 - Settings-page swipe fix: swiping now works even when starting on switches/buttons/selects (except range sliders and textareas), taps are preserved, and in-flight slide animations are committed before a new gesture starts.
 - Plugin market check updated 7 plugins and re-signed with Ed25519; offline edition shows `Offline Ver-2.9.12`.
 

@@ -51,6 +51,22 @@
     $('#petWrap').addEventListener(ev, () => clearTimeout(pressTimer), { passive: true });
   });
 
+  // 2.9.12：悬浮窗只跑轻量启动：宠物本体 + 长按开 App + 方向同步；
+  // 设置页/输入框绑定/无障碍轮询/手势/下雪/节日/市场/直播都不在悬浮窗里初始化。
+  if (isOverlay) {
+    try { setupOrientation(); } catch (e) {}
+    let readySent = false;
+    const sendReady = () => {
+      if (readySent) return;
+      readySent = true;
+      try { if (Bridge._ab && Bridge._ab.overlayReady) Bridge._ab.overlayReady(); } catch (e) {}
+    };
+    requestAnimationFrame(() => requestAnimationFrame(sendReady));
+    window.addEventListener('load', () => setTimeout(sendReady, 120), { once: true });
+    setTimeout(sendReady, 900);
+    return;
+  }
+
   bindUI();
   fillForm();
   if (c.firstRun) $('#welcome').classList.remove('hidden');

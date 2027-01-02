@@ -32,6 +32,9 @@ public class PetService extends Service {
     private static String homePkg = null;
     private boolean touchThrough = false;
     private boolean lastAccess = false;
+    /** 页面首帧画出来之前整个 WebView alpha=0，避免露出默认白底（白块闪一下） */
+    private boolean pageReady = false;
+    private boolean wantShow = true;
     private android.os.Handler guard;
     private Bridge bridge;
     private int sw, sh;
@@ -52,6 +55,8 @@ public class PetService extends Service {
 
         web = new WebView(this);
         web.setBackgroundColor(0x00000000);
+        // 先完全透明加载：等悬浮页双 rAF 后回调 overlayReady() 再淡入；加载失败/慢也不会先露出白块
+        try { web.setAlpha(0f); } catch (Throwable t) {}
         // 悬浮窗同理，交回 WebView 自身分块合成
         // 不让系统无障碍去遍历这个 WebView（DOM 上千节点 + 动画，一开无障碍就卡整机）
         web.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -70,7 +75,16 @@ public class PetService extends Service {
         bridge = new Bridge(this, web, false);   // 悬浮窗不碰麦克风/TTS，语音只由主界面那一份负责
         bridge.setService(this);
         web.addJavascriptInterface(bridge, "AndroidBridge");
+        wantShow = !appForeground;
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                // 兜底通知：app.js 自己也会在双 rAF 后调 overlayReady，这里重复调无害（幂等）
+                try {
+                    view.evaluateJavascript("(function(){function s(){try{window.AndroidBridge&&AndroidBridge.overlayReady&&AndroidBridge.overlayReady()}catch(e){}}if(document.readyState==='complete')requestAnimationFrame(function(){requestAnimationFrame(s)});else window.addEventListener('load',function(){requestAnimationFrame(function(){requestAnimationFrame(s)})});})()", null);
+                } catch (Throwable t) {}
+            }
             @Override
             public boolean onRenderProcessGone(android.webkit.WebView view, android.webkit.RenderProcessGoneDetail detail) {
                 // 悬浮窗的渲染进程被回收：销毁旧 WebView，稍后重启服务换一个新的
@@ -108,8 +122,7 @@ public class PetService extends Service {
 
         getSharedPreferences("xiaoyu", MODE_PRIVATE).edit().putBoolean("wantOverlay", true).apply();
         inst = this;
-        // 2.9.11：App 在前台时启动悬浮窗先藏起来，别叠在主界面上变成两层桌宠
-        if (appForeground) web.setVisibility(View.GONE);
+        // 先保持 VISIBLE + alpha 0 让网页正常布局/跑 rAF 报 ready；ready 后按 wantShow 决定显示或 GONE
         try { wm.addView(web, lp); } catch (Throwable t) { t.printStackTrace(); }
         startAccessGuard();
 
@@ -396,16 +409,52 @@ public class PetService extends Service {
         return homePkg;
     }
 
-    public void setPetVisible(final boolean show) {
+    /** 网页首帧已画好（app.js 双 rAF 后回调）：此时才允许从 alpha 0 淡入，杜绝白块 */
+    public void onOverlayReady() {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                @Override public void run() { onOverlayReady(); }
+            });
+            return;
+        }
+        pageReady = true;
         if (web == null) return;
+        if (wantShow) showOverlayNow(); else { try { web.setVisibility(View.GONE); } catch (Throwable t) {} }
+    }
+
+    private void showOverlayNow() {
+        if (web == null) return;
+        try {
+            if (web.getVisibility() != View.VISIBLE) web.setVisibility(View.VISIBLE);
+            if (web.getAlpha() < 0.99f) {
+                web.animate().cancel();
+                web.animate().alpha(1f).setDuration(140).start();
+            }
+        } catch (Throwable t) {}
+        try { web.evaluateJavascript("(window.Pet&&Pet.resumeAll&&Pet.resumeAll())", null); } catch (Throwable t) {}
+    }
+
+    public void setPetVisible(final boolean show) {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                @Override public void run() { setPetVisible(show); }
+            });
+            return;
+        }
+        wantShow = show;
+        if (web == null) return;
+        // 还没画好先不显示（alpha 0），等 onOverlayReady 再按 wantShow 处理
+        if (!pageReady) return;
         web.post(new Runnable() { @Override public void run() {
             try {
-                int want = show ? View.VISIBLE : View.GONE;
-                if (web.getVisibility() != want) web.setVisibility(want);
-                // 收起时让网页里的动画也彻底停（GONE 只是不画，rAF/定时器还在跑）
-                web.evaluateJavascript(show
-                        ? "(window.Pet&&Pet.resumeAll&&Pet.resumeAll())"
-                        : "(window.Pet&&Pet.pauseAll&&Pet.pauseAll())", null);
+                if (show) {
+                    showOverlayNow();
+                } else {
+                    // 收起时让网页里的动画也彻底停（GONE 只是不画，rAF/定时器还在跑）
+                    web.evaluateJavascript("(window.Pet&&Pet.pauseAll&&Pet.pauseAll())", null);
+                    try { web.animate().cancel(); web.setAlpha(1f); } catch (Throwable t) {}
+                    if (web.getVisibility() != View.GONE) web.setVisibility(View.GONE);
+                }
             } catch (Throwable t) { }
         } });
     }
@@ -419,8 +468,12 @@ public class PetService extends Service {
     private void rebuildLater() {
         if (rebuilding) return;
         rebuilding = true;
-        try { if (web != null) { wm.removeView(web); web.destroy(); } } catch (Throwable t) { }
+        final WebView old = web;
         web = null;
+        try { if (old != null) { wm.removeView(old); old.stopLoading(); } } catch (Throwable t) { }
+        if (old != null) new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            try { old.destroy(); } catch (Throwable t) {}
+        }, 120);
         stopSelf();
         try {
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
@@ -469,8 +522,17 @@ public class PetService extends Service {
         if (inst == this) inst = null;
         try { unregisterReceiver(screenRx); } catch (Throwable t) {}
         try { if (guard != null) guard.removeCallbacksAndMessages(null); } catch (Throwable t) {}
-        try { if (web != null) { wm.removeView(web); web.destroy(); } } catch (Throwable t) {}
+        final WebView old = web;
         web = null;
+        // 先摘窗再异步 destroy，别在开关切换的主线程回调里同步销毁 WebView（会卡成白屏/ANR）
+        try { if (old != null) { wm.removeView(old); old.stopLoading(); old.setVisibility(View.GONE); } } catch (Throwable t) {}
+        if (old != null) {
+            try {
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                    try { old.destroy(); } catch (Throwable t) {}
+                }, 120);
+            } catch (Throwable t) {}
+        }
         super.onDestroy();
     }
 
